@@ -33,10 +33,14 @@ export class Connection {
     if (document.hidden) {
       this.hiddenAt = Date.now();
     } else if (this.socket.readyState > WebSocket.OPEN || Date.now() - this.hiddenAt > STALE_AFTER) {
-      const old = this.socket;
-      this.connect();
-      old.close();
+      this.restart();
     }
+  }
+
+  restart() {
+    const old = this.socket;
+    this.connect();
+    old.close();
   }
 
   send(type, details = {}) {

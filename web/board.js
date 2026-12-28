@@ -10,6 +10,7 @@ class Board {
   constructor(quiz) {
     this.quiz = quiz;
     this.shown = new Map();
+    this.claims = new Map();
   }
 
   /** `found` maps slot numbers to answers. Only brings a slot into view if it's news. */
@@ -19,19 +20,32 @@ class Board {
     if (fresh.length > 0 && fresh.length <= 3) this.bringIntoView(+fresh.at(-1)[0]);
   }
 
+  /** During a race: colours in who has each slot, without giving the answer away. */
+  showClaimed(claimed) {
+    const fresh = Object.entries(claimed).filter(([slot, finders]) => this.claims.get(+slot)?.length !== finders.length);
+    for (const [slot, finders] of fresh) this.claim(+slot, finders);
+    if (fresh.length > 0 && fresh.length <= 3) this.bringIntoView(+fresh.at(-1)[0]);
+  }
+
+  claim(slot, finders) {
+    this.claims.set(slot, finders);
+    this.paint(slot, finders.map((id) => this.colours.get(id)));
+  }
+
   /** `viewerId` marks one player's hits and misses. Without it, slots show who got them. */
   showReveal(reveal, viewerId = null) {
     if (this.revealed) return;
     this.revealed = true;
     reveal.forEach(({ answer, foundBy }, slot) => {
       const hit = viewerId === null ? foundBy.length > 0 : foundBy.includes(viewerId);
-      this.fill(slot, answer, hit ? "found" : "missed", viewerId === null ? foundBy : []);
+      if (viewerId === null && hit) this.claim(slot, foundBy);
+      this.fill(slot, answer, hit ? "found" : "missed");
     });
   }
 
-  fill(slot, answer, look, foundBy = []) {
+  fill(slot, answer, look) {
     this.shown.set(slot, answer);
-    this.draw(slot, answer, look, foundBy);
+    this.draw(slot, answer, look);
   }
 }
 
@@ -46,17 +60,18 @@ class ListBoard extends Board {
     this.node = el("ol", { className: "list-board" + (quiz.hintLabel ? " has-hints" : "") }, ...this.items);
   }
 
-  draw(slot, answer, look, foundBy) {
+  draw(slot, answer, look) {
     const item = this.items[slot];
     item.classList.add(look);
     item.querySelector(".answer").replaceChildren(answer);
-    if (foundBy.length) {
-      item.append(el("span", { className: "finders" }, ...foundBy.map((id) => {
-        const dot = el("i");
-        dot.style.background = colourOf(id);
-        return dot;
-      })));
-    }
+  }
+
+  /** Splits the row evenly between everyone's colours. */
+  paint(slot, colours) {
+    const share = 100 / colours.length;
+    const bands = colours.map((colour, index) => `${colour} ${index * share}% ${(index + 1) * share}%`);
+    this.items[slot].style.background = `linear-gradient(100deg, ${bands.join(", ")})`;
+    this.items[slot].classList.add("claimed");
   }
 
   bringIntoView(slot) {
@@ -143,6 +158,7 @@ const DOT_LABEL = 30;
 const AREA_LABEL = 23;
 const LINE_HEIGHT = 0.95;
 const DOT = 11;
+const STRIPE = 9;
 const WIDE = 20;
 
 /** Map colours that change between light and dark. Any other colour is used as it is. */
@@ -230,6 +246,33 @@ class MapBoard extends Board {
     return (outside ? 1e6 : 0) + labels * 8 + dots + lines * 60;
   }
 
+  /** One colour fills the place. Several share it in stripes, which show up whatever its shape. */
+  paint(slot, colours) {
+    const marker = this.markers[slot];
+    marker.style.setProperty("--claim", colours.length === 1 ? colours[0] : `url(#${this.stripes(colours)})`);
+    marker.classList.add("claimed");
+  }
+
+  stripes(colours) {
+    const id = `stripes${colours.join("")}`.replaceAll("#", "-");
+    if (!this.svg.getElementById(id)) {
+      const pattern = shape("pattern", { id, width: STRIPE * colours.length, height: STRIPE, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+      pattern.append(...colours.map((colour, index) => shape("rect", { x: index * STRIPE, width: STRIPE, height: STRIPE, fill: colour })));
+      this.svg.prepend(pattern);
+    }
+    return id;
+  }
+
+  showClaimed(claimed) {
+    this.svg.classList.add("race");
+    super.showClaimed(claimed);
+  }
+
+  showReveal(reveal, viewerId = null) {
+    this.svg.classList.toggle("race", viewerId === null);
+    super.showReveal(reveal, viewerId);
+  }
+
   settle() {
     this.centreOn({ x: this.quiz.map.width / 2, y: this.quiz.map.height / 2 }, "instant");
   }
@@ -300,7 +343,9 @@ export class BoardHolder {
   }
 
   show(state, viewerId) {
-    if (state.reveal) this.board.showReveal(state.reveal, viewerId);
-    else this.board.showFound(state.found);
+    this.board.colours = new Map(state.players.map((player) => [player.id, colourOf(player)]));
+    if (state.reveal) return this.board.showReveal(state.reveal, viewerId);
+    this.board.showClaimed(state.claimed);
+    this.board.showFound(state.found);
   }
 }

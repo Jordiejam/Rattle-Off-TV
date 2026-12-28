@@ -135,4 +135,47 @@ class GameServerTest {
         assertEquals(1, recordFor("pack-p-same")?.score)
         assertEquals(null, recordFor("pack-p-new"))
     }
+
+    @Test
+    fun `in a race the TV learns who has what, but not the answer, and phones aren't told`() = serverTest {
+        val tv = screen("/screen?tv")
+        val ann = screen()
+        ann.send("""{"type":"join","name":"Ann"}""")
+        val annId = ann.await<Update.Joined>().id
+        val bob = screen()
+        bob.send("""{"type":"join","name":"Bob"}""")
+        val bobId = bob.await<Update.Joined>().id
+        tv.send("""{"type":"select","id":"countries-south-america"}""")
+        tv.send("""{"type":"start"}""")
+        ann.await<Update.State> { it.phase == Phase.PLAYING }
+        ann.send("""{"type":"guess","text":"brazil","entry":"enter"}""")
+        ann.await<Update.Guessed>()
+        bob.send("""{"type":"guess","text":"brazil","entry":"enter"}""")
+        val onTv = tv.await<Update.State> { state -> state.claimed.values.any { it.size == 2 } }
+        assertEquals(setOf(annId, bobId), onTv.claimed.values.single().toSet())
+        assertEquals(emptyMap(), onTv.found)
+        assertEquals(null, onTv.reveal)
+        assertEquals(2, onTv.players.map { it.colour }.toSet().size)
+        assertEquals(emptyMap(), bob.await<Update.State> { it.found.isNotEmpty() }.claimed)
+        tv.send("""{"type":"end"}""")
+        val over = tv.await<Update.State> { it.phase == Phase.FINISHED }
+        assertEquals(listOf(listOf(annId, bobId)), over.reveal!!.map { it.foundBy }.filter { it.isNotEmpty() })
+    }
+
+    @Test
+    fun `someone who leaves can come back as someone else, in a colour nobody is using`() = serverTest {
+        val team = screen()
+        team.send("""{"type":"join","name":"Team"}""")
+        team.await<Update.Joined>()
+        val other = screen()
+        other.send("""{"type":"join","name":"Bob"}""")
+        other.await<Update.Joined>()
+        team.close()
+        other.await<Update.State> { it.players.size == 1 }
+        val me = screen()
+        me.send("""{"type":"join","name":"Me"}""")
+        val players = me.await<Update.State> { it.players.size == 2 }.players
+        assertEquals(setOf("Bob", "Me"), players.map { it.name }.toSet())
+        assertEquals(2, players.map { it.colour }.toSet().size)
+    }
 }

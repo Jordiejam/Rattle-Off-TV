@@ -1,8 +1,10 @@
 import { Connection } from "./connection.js";
+import { joinAs, keepPlayer, memory } from "./player.js";
 import { followDevice } from "./theme.js";
 import { $, el } from "./ui.js";
 
 followDevice();
+keepPlayer();
 
 const instructions = (topic) => `Make a "name them all" quiz about: ${topic}
 
@@ -95,8 +97,11 @@ $("packs").onchange = async () => {
   $("packs").value = "";
 };
 
-new Connection("", {
+// Anyone already playing stays in the game while they're here.
+const connection = new Connection("", {
+  onOpen: () => memory.get("token") && joinAs(connection),
   onUpdate(update) {
+    if (update.type === "joined") memory.set("token", update.token);
     if (update.type !== "library") return;
     const rows = update.additions.map(row);
     $("mine").replaceChildren(...(rows.length ? rows : [el("li", { className: "quiet", textContent: "Nothing yet." })]));

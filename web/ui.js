@@ -41,7 +41,7 @@ export class Countdown {
 }
 
 const COLOURS = ["#ffb52e", "#6fd8b0", "#ff8a73", "#8fb8ff", "#e79bf0", "#d3e05c", "#59d3e8", "#ffc6a0"];
-export const colourOf = (playerId) => COLOURS[(playerId - 1) % COLOURS.length];
+export const colourOf = (player) => COLOURS[player.colour % COLOURS.length];
 
 /** Leave out `total` before a round, when there are no scores to show. */
 export function leaderboard(players, { total, finished = false } = {}) {
@@ -51,9 +51,19 @@ export function leaderboard(players, { total, finished = false } = {}) {
       el("span", { className: "name", textContent: player.name }),
       el("span", { className: "note", textContent: finished ? "" : !player.connected ? "reconnecting" : player.done ? "done" : "" }),
       el("span", { className: "score", textContent: total ? player.score : "" }));
-    row.style.setProperty("--colour", colourOf(player.id));
+    row.style.setProperty("--colour", colourOf(player));
     row.style.setProperty("--progress", total ? player.score / total : 0);
     return row;
+  });
+}
+
+/** Everyone's colour and score in one line, for above a race. */
+export function scoreStrip(players) {
+  return players.map((player) => {
+    const chip = el("li", { className: player.connected ? "" : "away" },
+      el("span", { textContent: player.name }), el("strong", { textContent: player.score }), player.done ? "✓" : null);
+    chip.style.setProperty("--colour", colourOf(player));
+    return chip;
   });
 }
 

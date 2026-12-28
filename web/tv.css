@@ -10,7 +10,7 @@ button { font-size: 1.9rem; }
 #qr { width: 20rem; aspect-ratio: 1; border-radius: 1rem; background: #fff; }
 #address { display: block; color: var(--strong); font-size: 2.1rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; overflow: hidden; }
-.chips li { background: var(--colour); color: #14231e; font-weight: 800; border-radius: 2rem; padding: 0.25rem 1.2rem; }
+.chips li { background: var(--colour); color: var(--on-colour); font-weight: 800; border-radius: 2rem; padding: 0.25rem 1.2rem; }
 
 .choose { display: flex; flex-direction: column; min-height: 0; gap: 1.5rem; }
 .quizzes { flex: 1; overflow: hidden; padding: 0.4rem; }
@@ -43,9 +43,11 @@ button { font-size: 1.9rem; }
 #source { font-size: 1.15rem; margin-top: auto; }
 #board { flex: 1; min-width: 0; min-height: 0; }
 
-/* During a race the board stays private to phones, so the scores fill the screen. */
-.racing #side { width: 100%; }
-.racing #racers { font-size: 2.8rem; }
+.strip { display: flex; gap: 0.8rem; }
+/* Everyone gets an equal share of the width at most, so long names are cut short but never short ones. */
+.strip li { display: flex; gap: 0.7rem; flex: none; max-width: calc((100% + 0.8rem) / var(--players) - 0.8rem); background: var(--colour); color: var(--on-colour); border-radius: 2rem; padding: 0.15rem 1.2rem; }
+.strip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip .away { opacity: 0.5; }
 
 .paged-board { height: 100%; display: flex; flex-direction: column; }
 .paged-board .list-board { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; gap: 0.4rem 0.8rem;

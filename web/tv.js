@@ -1,7 +1,7 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { followButton } from "./theme.js";
-import { $, colourOf, Countdown, clockText, el, leaderboard, recordText, showOnly } from "./ui.js";
+import { $, colourOf, Countdown, clockText, el, leaderboard, recordText, scoreStrip, showOnly } from "./ui.js";
 
 const CONFIRM_MILLIS = 3000;
 
@@ -84,7 +84,7 @@ function render(previous) {
   if (phase === "countdown") {
     if (moved) board.reset(quiz);
     $("countdown-title").textContent = quiz.title;
-    $("countdown-note").textContent = players.length > 1 ? "Your answers stay on your phone" : "Type your answers on your phone";
+    $("countdown-note").textContent = players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
     countdown.set(state.remaining, (left) => Math.ceil(left / 1000) || "Go!");
   }
   if (phase === "playing" || phase === "finished") renderRound(phase === "finished");
@@ -94,7 +94,7 @@ function render(previous) {
 function renderLobby() {
   $("lobby-players").replaceChildren(...state.players.map((player) => {
     const chip = el("li", { textContent: player.name });
-    chip.style.setProperty("--colour", colourOf(player.id));
+    chip.style.setProperty("--colour", colourOf(player));
     return chip;
   }));
   $("start").disabled = !state.players.length || !state.selected;
@@ -109,13 +109,14 @@ function renderRound(finished) {
   const { players } = state;
   const total = quiz.slots.length;
   const solo = players.length === 1;
-  document.body.classList.toggle("racing", !solo && !finished);
   $("round-title").textContent = quiz.title;
   $("round-clock").hidden = finished;
   clock.set(state.remaining);
   $("round-count").textContent = solo ? `${players[0].score} / ${total}` : finished ? "" : `out of ${total}`;
-  $("side").hidden = solo && !finished;
-  $("board").hidden = !solo && !finished;
+  $("side").hidden = !finished;
+  $("strip").hidden = solo || finished;
+  $("strip").style.setProperty("--players", players.length);
+  $("strip").replaceChildren(...scoreStrip(players));
   $("racers").replaceChildren(...leaderboard(players, { total, finished }));
   $("racers").hidden = solo;
   for (const id of ["verdict", "after", "record", "source"]) $(id).hidden = !finished;

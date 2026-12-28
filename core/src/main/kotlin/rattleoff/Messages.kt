@@ -66,6 +66,8 @@ sealed interface Update {
         val newRecord: Boolean,
         /** The answers this screen may show so far, by slot. */
         val found: Map<Int, String>,
+        /** During a race, which players have each slot. Only the TV gets this, and never with the answer. */
+        val claimed: Map<Int, List<Int>>,
         /** Every answer and who got it, once the round is over. */
         val reveal: List<Revealed>?,
     ) : Update
@@ -89,7 +91,7 @@ data class AdditionSummary(val id: String, val title: String, val isPack: Boolea
 data class Blank(val hint: String?, val x: Double?, val y: Double?, val shape: String?)
 
 @Serializable
-data class PlayerSummary(val id: Int, val name: String, val score: Int, val connected: Boolean, val done: Boolean)
+data class PlayerSummary(val id: Int, val name: String, val colour: Int, val score: Int, val connected: Boolean, val done: Boolean)
 
 @Serializable
 data class Revealed(val answer: String, val foundBy: List<Int>)
@@ -105,6 +107,7 @@ fun LibraryQuiz.board() = with(quiz) {
 /** The game as seen by one [viewer], or by the TV when null. */
 fun Game.stateFor(viewer: Player?): Update.State {
     val slots = selected?.quiz?.slots.orEmpty()
+    val finders = { slot: Int -> players.filter { slot in it.found }.map { it.id } }
     // The TV shows answers live only when there's nobody else to copy them.
     val visible = viewer ?: players.singleOrNull()
     val inRound = phase == Phase.PLAYING || phase == Phase.FINISHED
@@ -112,13 +115,16 @@ fun Game.stateFor(viewer: Player?): Update.State {
         phase = phase,
         remaining = remaining,
         selected = selected?.id,
-        players = ranked.map { PlayerSummary(it.id, it.name, it.score, it.connected, it.done) },
+        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, it.score, it.connected, it.done) },
         hostId = host?.id,
         record = record,
         newRecord = isNewRecord,
         found = if (inRound && visible != null) visible.found.associateWith { slots[it].answer } else emptyMap(),
+        claimed = if (phase == Phase.PLAYING && viewer == null && players.size > 1) {
+            slots.indices.associateWith(finders).filterValues { it.isNotEmpty() }
+        } else emptyMap(),
         reveal = if (phase == Phase.FINISHED) {
-            slots.mapIndexed { index, slot -> Revealed(slot.answer, players.filter { index in it.found }.map { it.id }) }
+            slots.mapIndexed { index, slot -> Revealed(slot.answer, finders(index)) }
         } else null,
     )
 }

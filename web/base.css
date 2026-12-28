@@ -10,6 +10,7 @@
   --strong: #ffb52e;
   --chosen: #3b3a1c;
   --water: #1f4a5c;
+  --on-colour: #14231e; /* Text on any player's colour, in both themes */
   color-scheme: dark;
 }
 
@@ -95,8 +96,7 @@ ol, ul { list-style: none; padding: 0; }
 .slot .answer { flex: 1; font-weight: 700; min-width: 0; }
 .slot.found .answer { color: var(--found); }
 .slot.missed .answer { color: var(--missed); }
-.finders { display: flex; gap: 0.2em; }
-.finders i { width: 0.6em; height: 0.6em; border-radius: 50%; }
+.slot.claimed > *, .slot.claimed > .answer { color: var(--on-colour); }
 
 .map polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .map circle { fill: var(--ground); stroke: var(--text); stroke-width: 3; }
@@ -110,3 +110,8 @@ ol, ul { list-style: none; padding: 0; }
 .map .area.missed { fill: var(--missed); fill-opacity: 0.35; }
 .map text { font-weight: 700; fill: var(--found); paint-order: stroke; stroke: var(--ground); stroke-width: 0.23em; stroke-linejoin: round; }
 .map text.missed { fill: var(--missed); }
+/* In a race, colour means a player has it. So the ones nobody got stay blank, and names are plain. */
+.map .claimed, .map .claimed.found { fill: var(--claim); fill-opacity: 1; }
+.map.race .area.missed { fill: var(--raised); fill-opacity: 1; }
+.map.race circle.missed { fill: var(--ground); }
+.map.race text.found { fill: var(--text); }

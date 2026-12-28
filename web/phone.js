@@ -1,5 +1,6 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
+import { joinAs, keepPlayer, memory } from "./player.js";
 import { followDevice } from "./theme.js";
 import { $, Countdown, el, leaderboard, recordText, showOnly } from "./ui.js";
 
@@ -7,12 +8,7 @@ const PAUSE_MILLIS = 900;
 
 followDevice();
 
-/** Remembers this player between visits. `?player=2` gives a computer several players to test with. */
-const slot = new URLSearchParams(location.search).get("player") ?? "";
-const memory = {
-  get: (key) => localStorage.getItem(key + slot),
-  set: (key, value) => localStorage.setItem(key + slot, value),
-};
+keepPlayer();
 
 const board = new BoardHolder($("board"));
 const clock = new Countdown($("clock"));
@@ -58,7 +54,7 @@ const updates = {
 
 function join() {
   joining = true;
-  connection.send("join", { name: $("name").value, token: memory.get("token") });
+  joinAs(connection);
 }
 
 $("join").onsubmit = (event) => {
@@ -128,6 +124,18 @@ function ordinal(n) {
   const ending = { one: "st", two: "nd", few: "rd", other: "th" }[new Intl.PluralRules("en", { type: "ordinal" }).select(n)];
   return n + ending;
 }
+
+/** Back to the name box, with nothing tying this phone to who it was. */
+function leave() {
+  memory.forget("token");
+  joining = false;
+  me = null;
+  state = null;
+  showOnly("join");
+  connection.restart();
+}
+
+document.querySelectorAll(".leave").forEach((button) => (button.onclick = leave));
 
 /* Guessing: checked on every keystroke, again after a pause, and most forgivingly on enter. */
 

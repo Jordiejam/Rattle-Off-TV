@@ -22,7 +22,7 @@ enum class Outcome {
 class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
 
 /** Someone on a phone, and their progress in the current round. */
-class Player(val id: Int, var name: String) {
+class Player(val id: Int, var name: String, val colour: Int) {
     /** Private to this player's phone. It lets them back in after a dropped connection. */
     val token: String = UUID.randomUUID().toString()
 
@@ -92,10 +92,13 @@ class Game(private val records: Records, private val clock: () -> Long) {
     fun join(name: String, token: String?): Player {
         val cleanName = name.trim().take(MAX_NAME).ifEmpty { "Player" }
         val player = everyone.find { it.token == token }?.also { it.name = cleanName }
-            ?: Player(nextId++, cleanName).also { everyone += it }
+            ?: Player(nextId++, cleanName, rarestColour()).also { everyone += it }
         player.connections++
         return player
     }
+
+    /** Two people only share a colour once they've all been taken. */
+    private fun rarestColour() = (0 until COLOURS).minBy { colour -> everyone.count { it.colour == colour } }
 
     fun leave(player: Player) {
         player.connections--
@@ -183,6 +186,8 @@ class Game(private val records: Records, private val clock: () -> Long) {
     }
 
     companion object {
+        /** How many the pages have to give out. */
+        const val COLOURS = 8
         const val COUNTDOWN_MILLIS = 3_000L
         const val MAX_NAME = 16
     }
