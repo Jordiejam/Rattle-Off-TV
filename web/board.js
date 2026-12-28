@@ -156,6 +156,7 @@ class PagedListBoard extends ListBoard {
 /** Text sizes: areas need theirs smaller, to fit names inside countries. */
 const DOT_LABEL = 30;
 const AREA_LABEL = 23;
+const BOX_MARGIN = 5;
 const LINE_HEIGHT = 0.95;
 const DOT = 11;
 const STRIPE = 9;
@@ -201,12 +202,15 @@ class MapBoard extends Board {
     const isNew = !this.markers[slot].classList.contains("found");
     this.markers[slot].classList.add(look);
     if (!isNew) return;
-    const spot = this.clearestSpot(this.quiz.slots[slot], answer);
+    const box = boxOf(this.quiz.slots[slot].shape);
+    const spot = box ? fitted(box, answer) : this.clearestSpot(this.quiz.slots[slot], answer);
     this.boxes.push(spot);
+    const size = spot.size ?? this.size;
     const x = { start: spot.x, middle: spot.x + spot.width / 2, end: spot.x + spot.width }[spot.anchor];
-    const label = shape("text", { "font-size": this.size, "text-anchor": spot.anchor, class: look });
+    const label = shape("text", { "font-size": size, "text-anchor": spot.anchor, class: look });
+    if (spot.turned) label.setAttribute("transform", `rotate(-90 ${x} ${spot.y + spot.height / 2})`);
     spot.rows.forEach((row, index) => {
-      const line = shape("tspan", { x, y: spot.y + this.size * (0.8 + index * LINE_HEIGHT) });
+      const line = shape("tspan", { x, y: spot.y + size * (0.8 + index * LINE_HEIGHT) });
       line.append(row);
       label.append(line);
     });
@@ -221,7 +225,7 @@ class MapBoard extends Board {
     const gaps = area ? [0, this.size] : [DOT + 5];
     const choices = [[answer], inTwo(answer)].filter(Boolean).flatMap((rows) => gaps.map((gap) => [rows, gap]));
     const spots = choices.flatMap(([rows, gap]) => {
-      const width = Math.max(...rows.map((row) => row.length)) * this.size * 0.54;
+      const width = Math.max(...rows.map(widthOf)) * this.size;
       const height = rows.length * this.size * LINE_HEIGHT;
       const near = gap * 0.7;
       return [
@@ -300,6 +304,44 @@ function inTwo(text) {
   if (!spaces.length) return null;
   const middle = spaces.reduce((best, at) => (Math.abs(at - text.length / 2) < Math.abs(best - text.length / 2) ? at : best));
   return [text.slice(0, middle), text.slice(middle + 1)];
+}
+
+/** The box an area makes if it's a plain one, drawn like "M0,0H100V50H0Z". */
+function boxOf(path) {
+  const corners = path?.match(/^M([\d.]+),([\d.]+)H([\d.]+)V([\d.]+)H\1Z$/)?.slice(1).map(Number);
+  if (!corners) return null;
+  const [left, top, right, bottom] = corners;
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** The largest way to write a name inside a box, on its side if that's what it takes. */
+function fitted(box, answer) {
+  const across = box.width - BOX_MARGIN * 2;
+  const down = box.height - BOX_MARGIN * 2;
+  const fits = everySplit(answer.split(" ")).flatMap((rows) => {
+    const longestRow = Math.max(...rows.map(widthOf));
+    const size = (width, height) => Math.min(DOT_LABEL, width / longestRow, height / (rows.length * LINE_HEIGHT));
+    return [{ rows, longestRow, size: size(across, down) }, { rows, longestRow, size: size(down, across), turned: true }];
+  });
+  const { rows, longestRow, size, turned } = fits.reduce((best, fit) => (fit.size > best.size ? fit : best));
+  const width = longestRow * size;
+  const height = rows.length * size * LINE_HEIGHT;
+  return { x: box.x + (box.width - width) / 2, y: box.y + (box.height - height) / 2, width, height, anchor: "middle", rows, size, turned };
+}
+
+/** Every way to share words out over rows, fewest rows first. */
+function everySplit(words) {
+  const splits = words.length === 1 ? [] : everySplit(words.slice(1)).flatMap(([first, ...rest]) =>
+    [[`${words[0]} ${first}`, ...rest], [words[0], first, ...rest]]);
+  return words.length === 1 ? [words] : splits.sort((a, b) => a.length - b.length);
+}
+
+const pen = document.createElement("canvas").getContext("2d");
+
+/** How wide a name is when its letters are 1 high. */
+function widthOf(text) {
+  pen.font = `700 100px ${getComputedStyle(document.body).fontFamily}`;
+  return pen.measureText(text).width / 100;
 }
 
 /** Points every few steps along a path, for spotting what a label would cover. */
