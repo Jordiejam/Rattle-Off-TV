@@ -1,0 +1,78 @@
+package rattleoff
+
+import java.io.File
+
+/** A quiz plus how the library knows it. */
+class LibraryQuiz(val id: String, val quiz: Quiz) {
+    val matcher = AnswerMatcher(quiz)
+}
+
+/** Something people added: a pack, or a single quiz they made. */
+class Addition(val id: String, val title: String, val isPack: Boolean, val quizzes: List<LibraryQuiz>)
+
+/** The built-in quizzes, plus the packs and quizzes people have added, which are kept in [addedDir]. */
+class QuizLibrary(private val addedDir: File) {
+    private val builtIn = loadBuiltIn()
+    private val added = loadAdded()
+
+    val additions: List<Addition> get() = added.values.sortedBy { it.title }
+
+    fun all(): List<LibraryQuiz> = (builtIn + added.values.flatMap { it.quizzes })
+        .sortedWith(compareBy({ it.quiz.category }, { it.quiz.title }))
+
+    operator fun get(id: String): LibraryQuiz? = all().find { it.id == id }
+
+    /** Saves a pack, or a pasted quiz. The same name replaces the earlier version. Throws [InvalidQuiz] if it can't be played. */
+    fun add(text: String): Addition {
+        val file = QuizFormat.withoutChatter(text)
+        val addition: Addition
+        val saved: String
+        if (QuizFormat.isPack(file)) {
+            val pack = QuizFormat.pack(file)
+            addition = additionOf(pack)
+            saved = QuizFormat.write(pack)
+        } else {
+            val quiz = QuizFormat.quiz(file)
+            addition = additionOf(quiz)
+            saved = QuizFormat.write(quiz)
+        }
+        addedDir.mkdirs()
+        fileFor(addition.id).writeText(saved)
+        added[addition.id] = addition
+        return addition
+    }
+
+    fun remove(id: String): Boolean {
+        added.remove(id) ?: return false
+        fileFor(id).delete()
+        return true
+    }
+
+    private fun fileFor(id: String) = File(addedDir, "$id.json")
+
+    private fun additionOf(pack: Pack): Addition {
+        val id = "pack-${slugOf(pack.name)}"
+        return Addition(id, pack.name, isPack = true, pack.quizzes.map { LibraryQuiz("$id-${slugOf(it.title)}", it) })
+    }
+
+    private fun additionOf(quiz: Quiz): Addition {
+        val id = "my-${slugOf(quiz.title).ifEmpty { "quiz" }}"
+        return Addition(id, quiz.title, isPack = false, listOf(LibraryQuiz(id, quiz)))
+    }
+
+    private fun loadBuiltIn(): List<LibraryQuiz> =
+        resource("quizzes/index.txt").lines().filter { it.isNotBlank() }
+            .map { name -> LibraryQuiz(name.removeSuffix(".json"), QuizFormat.quiz(resource("quizzes/$name"))) }
+
+    private fun loadAdded(): MutableMap<String, Addition> =
+        addedDir.listFiles { file -> file.extension == "json" }.orEmpty().mapNotNull { file ->
+            // One damaged file shouldn't stop the app from opening.
+            runCatching {
+                val text = file.readText()
+                if (QuizFormat.isPack(text)) additionOf(QuizFormat.pack(text)) else additionOf(QuizFormat.quiz(text))
+            }.getOrNull()
+        }.associateByTo(mutableMapOf()) { it.id }
+
+    private fun resource(path: String): String =
+        checkNotNull(javaClass.classLoader.getResource(path)) { "Missing $path" }.readText()
+}

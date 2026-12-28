@@ -1,1 +1,75 @@
-# Rattle-Off-TV
+# Rattle Off
+
+"Name them all" quizzes on your TV, using your phones to type. Play alone against the clock, or race each other.
+
+The TV app runs the game itself, so there are no accounts and nothing to install on phones. Everyone just needs to be on the same Wi-Fi.
+
+## Play on a TV
+
+For Android TV and Google TV, including Chromecast with Google TV.
+
+1. Install **Downloader** from the TV's app store, and allow it to install unknown apps in the TV's settings.
+2. In Downloader, open `github.com/Jordiejam/Rattle-Off-TV/releases/latest/download/rattle-off.apk`
+3. Open Rattle Off and scan the QR code with your phone.
+
+## Play on a computer
+
+You need Java 17 or newer.
+
+```
+./gradlew :desktop:run
+```
+
+Open <http://localhost:8080/tv> as the TV, and <http://localhost:8080> as a phone. For more players in the same browser, add `?player=2`, `?player=3` and so on. Arrow keys, Enter and Escape work like the TV remote.
+
+Pages in `web/` are served straight from disk, so edit one and refresh to see the change.
+
+## Add quizzes
+
+The app comes with the countries of each continent. To add more, tap "Add quizzes" on your phone.
+
+- **Quiz packs:** one file holding any number of quizzes. Save it on your phone, then choose it. Adding a newer version replaces the old one, and keeps best scores for quizzes that haven't changed.
+- **Make your own:** it writes instructions for any AI chat, then checks what you paste back.
+
+Both stay on that TV, including when the app updates.
+
+### Make a pack
+
+Put quiz files in a folder named after the pack, then:
+
+```
+./gradlew :desktop:run --args="pack 'path/to/My pack' path/for/the/result"
+```
+
+It checks every quiz first and says what to fix. Each quiz file looks like this:
+
+```json
+{
+  "title": "The Beatles",
+  "category": "Music",
+  "seconds": 60,
+  "answerLabel": "Beatle",
+  "hintLabel": "Instrument",
+  "source": "Where the facts came from",
+  "slots": [
+    { "answer": "Ringo Starr", "accept": ["Ringo"], "hint": "Drums" }
+  ]
+}
+```
+
+Only `title` and `slots` are required. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. A map line's colour can be `text` or `water` to suit both light and dark mode. `tools/make-country-maps.mjs` draws the country maps.
+
+## How it fits together
+
+| Folder | What's in it |
+|---|---|
+| `core/` | The rules, answer matching and server, with tests |
+| `web/` | The TV, phone and quiz-making pages |
+| `quizzes/` | Built-in quizzes |
+| `desktop/`, `android/` | Small launchers around `core` |
+
+## Release a new version
+
+Push a tag such as `v1.0`. GitHub tests it, builds the APK and publishes it.
+
+Android only installs an update signed with the same key as before. Keep one in the repository's secrets as `SIGNING_KEY` (the keystore file in base64, with the alias `rattle-off`) and `SIGNING_PASSWORD`.

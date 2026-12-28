@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rattle Off</title>
+  <link rel="stylesheet" href="/web/base.css">
+  <link rel="stylesheet" href="/web/phone.css">
+</head>
+<body>
+  <p id="offline" role="status" hidden>Reconnecting to the TV…</p>
+
+  <main data-view="join">
+    <h1 class="wordmark">Rattle Off</h1>
+    <form id="join">
+      <label for="name">What should we call you?</label>
+      <input id="name" maxlength="16" autocomplete="nickname" enterkeyhint="go" required>
+      <button class="primary">Join</button>
+    </form>
+  </main>
+
+  <main data-view="lobby" hidden>
+    <h1 id="greeting"></h1>
+    <p id="lobby-note" class="quiet"></p>
+    <ol id="lobby-players"></ol>
+    <div id="host-tools">
+      <label for="quiz">Quiz</label>
+      <select id="quiz"></select>
+      <button id="start" class="primary">Start</button>
+    </div>
+    <p><a href="/create">Add quizzes, or make your own</a></p>
+  </main>
+
+  <main data-view="countdown" class="countdown" hidden>
+    <h2 id="countdown-title"></h2>
+    <p id="countdown-number" class="big"></p>
+  </main>
+
+  <main data-view="round" hidden>
+    <header id="play-bar">
+      <div class="status">
+        <span id="count"></span>
+        <span id="feedback" role="status"></span>
+        <span id="clock" class="clock"></span>
+      </div>
+      <form id="guess-form">
+        <input id="guess" aria-label="Your answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+      </form>
+    </header>
+    <section id="results">
+      <h1 id="verdict"></h1>
+      <p id="record" class="quiet"></p>
+      <ol id="racers"></ol>
+      <div id="host-after" class="actions">
+        <button id="again" class="primary">Play again</button>
+        <button id="another">Another quiz</button>
+      </div>
+    </section>
+    <div id="board"></div>
+    <button id="give-up">Give up</button>
+    <p id="source" class="quiet"></p>
+  </main>
+
+  <script type="module" src="/web/phone.js"></script>
+</body>
+</html>

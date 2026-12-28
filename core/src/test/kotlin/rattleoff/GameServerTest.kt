@@ -1,0 +1,138 @@
+package rattleoff
+
+import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
+import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.plugins.websocket.webSocketSession
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import io.ktor.websocket.readText
+import io.ktor.websocket.send
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+
+class GameServerTest {
+    private val server = GameServer(Files.createTempDirectory("rattle").toFile())
+
+    private fun serverTest(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+        application { with(server) { configure() } }
+        block()
+    }
+
+    private suspend fun ApplicationTestBuilder.screen(path: String = "/screen") =
+        createClient { install(WebSockets) }.webSocketSession(path)
+
+    private suspend inline fun <reified T : Update> DefaultClientWebSocketSession.await(crossinline wanted: (T) -> Boolean = { true }): T =
+        withTimeout(6000) {
+            while (true) {
+                val update = Json.decodeFromString(Update.serializer(), (incoming.receive() as Frame.Text).readText())
+                if (update is T && wanted(update)) return@withTimeout update
+            }
+            error("unreachable")
+        }
+
+    @Test
+    fun `a phone can join, play, drop out and carry on`() = serverTest {
+        val tv = screen("/screen?tv")
+        val phone = screen()
+        phone.send("""{"type":"join","name":"Ann"}""")
+        val token = phone.await<Update.Joined>().token
+        tv.send("""{"type":"select","id":"countries-south-america"}""")
+        tv.send("""{"type":"start"}""")
+        phone.await<Update.State> { it.phase == Phase.PLAYING }
+        phone.send("""{"type":"guess","text":"brazil","entry":"typing"}""")
+        assertEquals("Brazil", phone.await<Update.Guessed>().answer)
+        phone.close()
+
+        val again = screen()
+        again.send("""{"type":"join","name":"Ann","token":"$token"}""")
+        assertEquals(listOf("Brazil"), again.await<Update.State>().found.values.toList())
+    }
+
+    @Test
+    fun `only the TV and the host's phone have the controls`() = serverTest {
+        val host = screen()
+        host.send("""{"type":"join","name":"Ann"}""")
+        host.await<Update.Joined>()
+        val guest = screen()
+        guest.send("""{"type":"join","name":"Bob"}""")
+        guest.await<Update.Joined>()
+        guest.send("""{"type":"select","id":"countries-europe"}""")
+        host.send("""{"type":"select","id":"countries-asia"}""")
+        assertEquals("countries-asia", guest.await<Update.State> { it.selected != null }.selected)
+    }
+
+    @Test
+    fun `answers aren't sent to phones before the end`() = serverTest {
+        val phone = screen()
+        phone.send("""{"type":"join","name":"Ann"}""")
+        phone.send("nonsense")
+        phone.send("""{"type":"select","id":"countries-south-america"}""")
+        phone.send("""{"type":"start"}""")
+        val seen = StringBuilder()
+        withTimeout(6000) {
+            while (!seen.contains("\"phase\":\"playing\"")) seen.append((phone.incoming.receive() as Frame.Text).readText())
+        }
+        assertFalse(seen.contains("Brazil"))
+    }
+
+    @Test
+    fun `serves pages, but nothing outside the web folder`() = serverTest {
+        assertContains(client.get("/").bodyAsText(), "Rattle Off")
+        assertContains(client.get("/join.svg").bodyAsText(), "<svg")
+        assertEquals(HttpStatusCode.NotFound, client.get("/web/..%2Fquizzes%2Findex.txt").status)
+    }
+
+    @Test
+    fun `adds a quiz only from its own page`() = serverTest {
+        val quiz = """{"title": "Mine", "slots": [{"answer": "One"}]}"""
+        assertEquals(HttpStatusCode.UnsupportedMediaType, client.post("/quizzes") { setBody(quiz) }.status)
+        val reply = client.post("/quizzes") {
+            contentType(ContentType.Application.Json)
+            setBody(quiz)
+        }.bodyAsText()
+        assertContains(reply, "\"title\":\"Mine\"")
+        assertContains(screen().await<Update.Library>().quizzes.map { it.id }, "my-mine")
+    }
+
+    @Test
+    fun `adding a pack again keeps best scores only where the quiz is the same`() = serverTest {
+        suspend fun add(answer: String) = client.post("/quizzes") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name": "P", "quizzes": [{"title": "Same", "slots": [{"answer": "Ann"}]}, {"title": "New", "slots": [{"answer": "$answer"}]}]}""")
+        }
+        add("Bob")
+        val phone = screen()
+        phone.send("""{"type":"join","name":"Ann"}""")
+        suspend fun recordFor(id: String): Record? {
+            phone.send("""{"type":"select","id":"$id"}""")
+            return phone.await<Update.State> { it.selected == id && it.phase == Phase.LOBBY }.record
+        }
+        for ((id, answer) in listOf("pack-p-same" to "Ann", "pack-p-new" to "Bob")) {
+            recordFor(id)
+            phone.send("""{"type":"start"}""")
+            phone.await<Update.State> { it.phase == Phase.PLAYING }
+            phone.send("""{"type":"guess","text":"$answer","entry":"enter"}""")
+            phone.await<Update.State> { it.phase == Phase.FINISHED }
+            phone.send("""{"type":"lobby"}""")
+            phone.await<Update.State> { it.phase == Phase.LOBBY }
+        }
+        add("Cat")
+        phone.await<Update.Library> { it.additions.isNotEmpty() }
+        assertEquals(1, recordFor("pack-p-same")?.score)
+        assertEquals(null, recordFor("pack-p-new"))
+    }
+}

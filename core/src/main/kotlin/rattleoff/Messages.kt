@@ -1,0 +1,124 @@
+package rattleoff
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** What the screens can ask for. */
+@Serializable
+sealed interface Request {
+    @Serializable @SerialName("join")
+    data class Join(val name: String, val token: String? = null) : Request
+
+    @Serializable @SerialName("guess")
+    data class Guess(val text: String, val entry: Entry) : Request
+
+    @Serializable @SerialName("giveUp")
+    data object GiveUp : Request
+
+    /** These need the controls: the TV, or the host's phone. */
+    @Serializable
+    sealed interface Control : Request
+
+    @Serializable @SerialName("select")
+    data class Select(val id: String) : Control
+
+    @Serializable @SerialName("start")
+    data object Start : Control
+
+    @Serializable @SerialName("end")
+    data object End : Control
+
+    @Serializable @SerialName("lobby")
+    data object Lobby : Control
+}
+
+/** What the screens are told. Answers are only ever sent to those allowed to see them. */
+@Serializable
+sealed interface Update {
+    @Serializable @SerialName("joined")
+    data class Joined(val id: Int, val token: String) : Update
+
+    @Serializable @SerialName("library")
+    data class Library(val quizzes: List<QuizSummary>, val additions: List<AdditionSummary>) : Update
+
+    @Serializable @SerialName("quiz")
+    data class QuizBoard(
+        val title: String,
+        val seconds: Int,
+        val answerLabel: String,
+        val hintLabel: String?,
+        val source: String?,
+        val map: QuizMap?,
+        val slots: List<Blank>,
+    ) : Update
+
+    @Serializable @SerialName("guess")
+    data class Guessed(val text: String, val outcome: Outcome, val answer: String?, val slots: Set<Int>) : Update
+
+    @Serializable @SerialName("state")
+    data class State(
+        val phase: Phase,
+        val remaining: Long?,
+        val selected: String?,
+        val players: List<PlayerSummary>,
+        val hostId: Int?,
+        val record: Record?,
+        val newRecord: Boolean,
+        /** The answers this screen may show so far, by slot. */
+        val found: Map<Int, String>,
+        /** Every answer and who got it, once the round is over. */
+        val reveal: List<Revealed>?,
+    ) : Update
+}
+
+@Serializable
+data class QuizSummary(
+    val id: String,
+    val title: String,
+    val category: String,
+    val seconds: Int,
+    val total: Int,
+    val isMap: Boolean,
+)
+
+/** A pack or quiz someone added, so that it can be listed and deleted. */
+@Serializable
+data class AdditionSummary(val id: String, val title: String, val isPack: Boolean, val total: Int)
+
+@Serializable
+data class Blank(val hint: String?, val x: Double?, val y: Double?, val shape: String?)
+
+@Serializable
+data class PlayerSummary(val id: Int, val name: String, val score: Int, val connected: Boolean, val done: Boolean)
+
+@Serializable
+data class Revealed(val answer: String, val foundBy: List<Int>)
+
+fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, quiz.seconds, quiz.slots.size, quiz.map != null)
+
+fun Addition.summary() = AdditionSummary(id, title, isPack, total = if (isPack) quizzes.size else quizzes.single().quiz.slots.size)
+
+fun LibraryQuiz.board() = with(quiz) {
+    Update.QuizBoard(title, seconds, answerLabel, hintLabel, source, map, slots.map { Blank(it.hint, it.x, it.y, it.shape) })
+}
+
+/** The game as seen by one [viewer], or by the TV when null. */
+fun Game.stateFor(viewer: Player?): Update.State {
+    val slots = selected?.quiz?.slots.orEmpty()
+    // The TV shows answers live only when there's nobody else to copy them.
+    val visible = viewer ?: players.singleOrNull()
+    val inRound = phase == Phase.PLAYING || phase == Phase.FINISHED
+    return Update.State(
+        phase = phase,
+        remaining = remaining,
+        selected = selected?.id,
+        players = ranked.map { PlayerSummary(it.id, it.name, it.score, it.connected, it.done) },
+        hostId = host?.id,
+        record = record,
+        newRecord = isNewRecord,
+        found = if (inRound && visible != null) visible.found.associateWith { slots[it].answer } else emptyMap(),
+        reveal = if (phase == Phase.FINISHED) {
+            slots.mapIndexed { index, slot -> Revealed(slot.answer, players.filter { index in it.found }.map { it.id }) }
+        } else null,
+    )
+}

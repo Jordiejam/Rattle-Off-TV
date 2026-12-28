@@ -1,0 +1,112 @@
+:root {
+  --ground: #11241f;
+  --raised: #1a342d;
+  --line: #2d5146;
+  --text: #f7f0df;
+  --quiet: #a5bdb2;
+  --accent: #ffb52e;
+  --found: #6fd8b0;
+  --missed: #ff8a73;
+  --strong: #ffb52e;
+  --chosen: #3b3a1c;
+  --water: #1f4a5c;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --ground: #fbf8f0;
+  --raised: #efe9da;
+  --line: #d3cab4;
+  --text: #17231f;
+  --quiet: #5a685f;
+  --found: #0a6b4b;
+  --missed: #b93620;
+  --strong: #8f5200;
+  --chosen: #ffe7b3;
+  --water: #bfe0ee;
+  color-scheme: light;
+}
+/* These player colours suit bars and chips, but are too pale to read as text on a light page. */
+:root[data-theme="light"] .racer .place { color: var(--text); }
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+body {
+  background: var(--ground);
+  color: var(--text);
+  font-family: system-ui, Roboto, sans-serif;
+  line-height: 1.3;
+}
+
+h1, h2, .wordmark { font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+.wordmark { color: var(--strong); font-style: italic; }
+.quiet { color: var(--quiet); }
+.clock { font-weight: 800; font-variant-numeric: tabular-nums; }
+.clock.hurry { color: var(--missed); }
+
+button, .button {
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--raised);
+  border: 2px solid var(--line);
+  border-radius: 0.6em;
+  padding: 0.6em 1em;
+  cursor: pointer;
+}
+.primary { background: var(--accent); border-color: var(--accent); color: #2a1c00; }
+button:disabled { opacity: 0.4; cursor: default; }
+button:focus-visible { outline: 0.2em solid var(--text); outline-offset: 0.1em; }
+
+ol, ul { list-style: none; padding: 0; }
+
+.racer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.45em 0.7em;
+  margin-bottom: 0.35em;
+  background: var(--raised);
+  border-radius: 0.5em;
+  overflow: hidden;
+}
+.racer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--colour);
+  opacity: 0.32;
+  transform-origin: left;
+  transform: scaleX(var(--progress));
+  transition: transform 0.3s;
+}
+.racer > * { position: relative; }
+.racer.away { opacity: 0.55; }
+.racer .place { color: var(--colour); font-weight: 800; }
+.racer .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.racer .note { flex: 1; color: var(--quiet); font-size: 0.75em; }
+.racer .score { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.slot { display: flex; align-items: center; gap: 0.5em; background: var(--raised); border-radius: 0.35em; padding: 0 0.6em; min-width: 0; }
+.slot .number { color: var(--quiet); font-size: 0.75em; min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.slot .hint { color: var(--strong); font-weight: 700; font-variant-numeric: tabular-nums; }
+.slot .answer { flex: 1; font-weight: 700; min-width: 0; }
+.slot.found .answer { color: var(--found); }
+.slot.missed .answer { color: var(--missed); }
+.finders { display: flex; gap: 0.2em; }
+.finders i { width: 0.6em; height: 0.6em; border-radius: 50%; }
+
+.map polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.map circle { fill: var(--ground); stroke: var(--text); stroke-width: 3; }
+.map circle.found { fill: var(--found); }
+.map circle.missed { fill: var(--missed); }
+.map .land { fill: var(--line); fill-opacity: 0.35; }
+.map .inset { fill: var(--ground); stroke: var(--quiet); stroke-width: 2; }
+.map .zoomed { fill: none; stroke: var(--strong); stroke-width: 2.5; stroke-dasharray: 8 6; }
+.map .area { fill: var(--raised); stroke: var(--quiet); stroke-width: 1.5; stroke-linejoin: round; }
+.map .area.found { fill: var(--found); fill-opacity: 0.5; }
+.map .area.missed { fill: var(--missed); fill-opacity: 0.35; }
+.map text { font-weight: 700; fill: var(--found); paint-order: stroke; stroke: var(--ground); stroke-width: 0.23em; stroke-linejoin: round; }
+.map text.missed { fill: var(--missed); }

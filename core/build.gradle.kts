@@ -1,0 +1,43 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+// Android can't run newer bytecode than this.
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+kotlin {
+    compilerOptions { jvmTarget = JvmTarget.JVM_17 }
+}
+
+dependencies {
+    api(libs.ktor.server.cio)
+    implementation(libs.ktor.server.websockets)
+    implementation(libs.serialization.json)
+    implementation(libs.zxing.core)
+
+    testImplementation(kotlin("test"))
+    testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.ktor.client.websockets)
+}
+
+val quizFiles = rootProject.fileTree("quizzes") { include("*.json") }
+
+// The web pages and quizzes are packed into the jar, so the APK carries them too.
+// Folders inside a jar can't be listed, hence the index.
+tasks.processResources {
+    from(rootProject.file("web")) { into("web") }
+    from(quizFiles) { into("quizzes") }
+    val names = quizFiles.files.map { it.name }.sorted()
+    inputs.property("quizNames", names)
+    val index = destinationDir.resolve("quizzes/index.txt")
+    doLast { index.apply { parentFile.mkdirs() }.writeText(names.joinToString("\n")) }
+}
+
+tasks.test {
+    useJUnitPlatform()
+}

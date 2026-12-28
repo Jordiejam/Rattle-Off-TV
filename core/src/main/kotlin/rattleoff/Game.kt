@@ -1,0 +1,189 @@
+package rattleoff
+
+import java.util.UUID
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class Phase {
+    @SerialName("lobby") LOBBY,
+    @SerialName("countdown") COUNTDOWN,
+    @SerialName("playing") PLAYING,
+    @SerialName("finished") FINISHED,
+}
+
+@Serializable
+enum class Outcome {
+    @SerialName("found") FOUND,
+    @SerialName("already") ALREADY,
+    @SerialName("miss") MISS,
+}
+
+class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
+
+/** Someone on a phone, and their progress in the current round. */
+class Player(val id: Int, var name: String) {
+    /** Private to this player's phone. It lets them back in after a dropped connection. */
+    val token: String = UUID.randomUUID().toString()
+
+    /** Open connections. The same phone can briefly have two while it reconnects. */
+    var connections = 0
+    val connected get() = connections > 0
+
+    private val foundAt = mutableMapOf<Int, Long>()
+    val found: Set<Int> get() = foundAt.keys
+    val score get() = foundAt.size
+
+    /** When the latest answer went in, which settles ties: the first to reach a score is ahead. */
+    val lastFoundAt get() = foundAt.values.maxOrNull() ?: 0
+
+    var done = false
+        private set
+
+    fun startRound() {
+        foundAt.clear()
+        done = false
+    }
+
+    fun fill(slots: Set<Int>, millis: Long, total: Int) {
+        slots.forEach { foundAt.putIfAbsent(it, millis) }
+        if (score == total) done = true
+    }
+
+    fun giveUp() {
+        done = true
+    }
+}
+
+/**
+ * The rules. One round at a time: lobby, countdown, playing, finished.
+ * Solo is simply a round with one player. Not thread-safe; [GameServer] takes turns.
+ */
+class Game(private val records: Records, private val clock: () -> Long) {
+    private val everyone = mutableListOf<Player>()
+    private var nextId = 1
+
+    var phase = Phase.LOBBY
+        private set
+    var selected: LibraryQuiz? = null
+        private set
+    var isNewRecord = false
+        private set
+
+    /** When the countdown or round ends. Null when nothing is being timed. */
+    var deadline: Long? = null
+        private set
+
+    private var startedAt = 0L
+
+    /** Mid-round, dropped players keep their place. In the lobby only those present count. */
+    val players: List<Player> get() = if (phase == Phase.LOBBY) everyone.filter { it.connected } else everyone
+
+    val ranked: List<Player> get() = players.sortedWith(compareByDescending<Player> { it.score }.thenBy { it.lastFoundAt })
+
+    /** The longest-standing player who is still connected gets the controls. */
+    val host: Player? get() = everyone.firstOrNull { it.connected }
+
+    val record: Record? get() = selected?.let { records[it.id] }
+
+    val remaining: Long? get() = deadline?.let { (it - clock()).coerceAtLeast(0) }
+
+    /** Lets someone in, or back in if their [token] is known. Joining mid-round is fine. */
+    fun join(name: String, token: String?): Player {
+        val cleanName = name.trim().take(MAX_NAME).ifEmpty { "Player" }
+        val player = everyone.find { it.token == token }?.also { it.name = cleanName }
+            ?: Player(nextId++, cleanName).also { everyone += it }
+        player.connections++
+        return player
+    }
+
+    fun leave(player: Player) {
+        player.connections--
+    }
+
+    fun select(quiz: LibraryQuiz) {
+        if (phase == Phase.LOBBY) selected = quiz
+    }
+
+    fun deselect(quizId: String) {
+        if (phase == Phase.LOBBY && selected?.id == quizId) selected = null
+    }
+
+    fun start() {
+        if (phase != Phase.LOBBY && phase != Phase.FINISHED) return
+        if (selected == null || everyone.none { it.connected }) return
+        everyone.removeAll { !it.connected }
+        everyone.forEach { it.startRound() }
+        isNewRecord = false
+        phase = Phase.COUNTDOWN
+        deadline = clock() + COUNTDOWN_MILLIS
+    }
+
+    /** Moves on if the current deadline has passed. */
+    fun tick() {
+        val due = deadline ?: return
+        if (clock() < due) return
+        if (phase == Phase.COUNTDOWN) {
+            phase = Phase.PLAYING
+            startedAt = due
+            deadline = due + selected!!.quiz.seconds * 1000L
+        } else {
+            finish()
+        }
+    }
+
+    fun guess(player: Player, text: String, entry: Entry): GuessResult {
+        tick()
+        val quiz = selected
+        if (phase != Phase.PLAYING || quiz == null || player.done) return GuessResult(Outcome.MISS)
+        val slots = quiz.matcher.match(text, entry, player.found)
+        val fresh = slots - player.found
+        return when {
+            slots.isEmpty() -> GuessResult(Outcome.MISS)
+            fresh.isEmpty() -> GuessResult(Outcome.ALREADY, slots)
+            else -> {
+                player.fill(fresh, clock() - startedAt, quiz.quiz.slots.size)
+                finishIfEveryoneIsDone()
+                GuessResult(Outcome.FOUND, fresh)
+            }
+        }
+    }
+
+    fun giveUp(player: Player) {
+        if (phase != Phase.PLAYING) return
+        player.giveUp()
+        finishIfEveryoneIsDone()
+    }
+
+    /** The host calling time early. */
+    fun end() {
+        when (phase) {
+            Phase.COUNTDOWN -> backToLobby()
+            Phase.PLAYING -> finish()
+            else -> Unit
+        }
+    }
+
+    fun backToLobby() {
+        if (phase == Phase.PLAYING) return
+        phase = Phase.LOBBY
+        deadline = null
+    }
+
+    /** Dropped players still count: a locked phone shouldn't end the round for its owner. */
+    private fun finishIfEveryoneIsDone() {
+        if (everyone.all { it.done }) finish()
+    }
+
+    private fun finish() {
+        phase = Phase.FINISHED
+        deadline = null
+        val winner = ranked.firstOrNull() ?: return
+        isNewRecord = records.submit(selected!!.id, Record(winner.name, winner.score, winner.lastFoundAt))
+    }
+
+    companion object {
+        const val COUNTDOWN_MILLIS = 3_000L
+        const val MAX_NAME = 16
+    }
+}

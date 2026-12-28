@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test
+        run: ./gradlew test
+
+      - name: Fetch signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        if: env.SIGNING_KEY != ''
+        run: |
+          echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/signing.keystore"
+          echo "SIGNING_KEY_FILE=$RUNNER_TEMP/signing.keystore" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ github.ref_name }}
+        run: |
+          ./gradlew :android:assembleRelease
+          mv android/build/outputs/apk/release/*.apk rattle-off.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rattle-off-apk
+          path: rattle-off.apk
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" rattle-off.apk --generate-notes

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Rattle Off</title>
+  <link rel="stylesheet" href="/web/base.css">
+  <link rel="stylesheet" href="/web/tv.css">
+</head>
+<body>
+  <main data-view="lobby" class="lobby">
+    <section class="join">
+      <h1 class="wordmark">Rattle Off</h1>
+      <img id="qr" alt="QR code to join">
+      <p>Scan to join, or go to <strong id="address"></strong></p>
+      <ul id="lobby-players" class="chips"></ul>
+    </section>
+    <section class="choose">
+      <div id="quizzes" class="quizzes"></div>
+      <div class="actions">
+        <p id="lobby-note" class="quiet"></p>
+        <button id="theme"></button>
+        <button id="start" class="primary">Start</button>
+      </div>
+    </section>
+  </main>
+
+  <main data-view="countdown" class="countdown" hidden>
+    <h2 id="countdown-title"></h2>
+    <p id="countdown-number" class="big"></p>
+    <p id="countdown-note" class="quiet"></p>
+  </main>
+
+  <main data-view="round" class="round" hidden>
+    <header>
+      <h2 id="round-title"></h2>
+      <p id="round-count"></p>
+      <p id="round-clock" class="clock"></p>
+    </header>
+    <div id="round-body">
+      <aside id="side">
+        <p id="verdict"></p>
+        <ol id="racers"></ol>
+        <p id="record" class="quiet"></p>
+        <div class="actions" id="after">
+          <button id="again" class="primary">Play again</button>
+          <button id="another">Pick another quiz</button>
+        </div>
+        <p id="source" class="quiet"></p>
+      </aside>
+      <div id="board"></div>
+    </div>
+  </main>
+
+  <p id="toast" role="status" hidden></p>
+  <script type="module" src="/web/tv.js"></script>
+</body>
+</html>

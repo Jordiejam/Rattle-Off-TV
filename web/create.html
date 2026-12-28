@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add quizzes · Rattle Off</title>
+  <link rel="stylesheet" href="/web/base.css">
+  <link rel="stylesheet" href="/web/phone.css">
+</head>
+<body>
+  <main>
+    <h1>Add quizzes</h1>
+    <section>
+      <h2>Add a quiz pack</h2>
+      <p class="quiet">A pack is one file full of quizzes. Save it on this device, then choose it here.</p>
+      <label class="button primary">Choose pack files<input id="packs" type="file" multiple></label>
+      <div id="packs-outcome" role="status"></div>
+    </section>
+    <h2>Or make your own</h2>
+    <form id="ask">
+      <label for="topic">1. What's it about?</label>
+      <input id="topic" placeholder="Top 50 Premier League goalscorers, with their goals" required>
+      <button class="primary">Copy the instructions for an AI</button>
+      <p id="copied" class="saved" role="status"></p>
+    </form>
+    <p class="quiet">Paste them into any AI chat, ideally one that can search the web. AI gets facts wrong, so check the answers before you play.</p>
+    <form id="save">
+      <label for="reply">2. Paste its whole reply here</label>
+      <textarea id="reply" rows="8" spellcheck="false" required></textarea>
+      <button class="primary">Save quiz</button>
+      <div id="outcome" role="status"></div>
+    </form>
+    <section>
+      <h2>Added to this TV</h2>
+      <ul id="mine" class="mine"></ul>
+    </section>
+    <p><a href="/">Back to the game</a></p>
+  </main>
+  <script type="module" src="/web/create.js"></script>
+</body>
+</html>

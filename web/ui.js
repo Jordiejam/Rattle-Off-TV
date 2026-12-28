@@ -1,0 +1,62 @@
+/** Builds an element. Text always goes in as text, so names and quizzes can't inject markup. */
+export function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((child) => child !== null && child !== undefined));
+  return node;
+}
+
+export const $ = (id) => document.getElementById(id);
+
+/** Shows the one section named after the current phase. */
+export function showOnly(name) {
+  document.querySelectorAll("[data-view]").forEach((view) => (view.hidden = view.dataset.view !== name));
+}
+
+export function clockText(millis) {
+  const seconds = Math.ceil(millis / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** Counts down between updates, writing to every element it was given. */
+export class Countdown {
+  constructor(...nodes) {
+    this.nodes = nodes;
+    setInterval(() => this.draw(), 100);
+  }
+
+  set(remaining, format = clockText) {
+    this.endsAt = remaining === null ? null : performance.now() + remaining;
+    this.format = format;
+    this.draw();
+  }
+
+  draw() {
+    if (this.endsAt === null || this.endsAt === undefined) return;
+    const left = Math.max(0, this.endsAt - performance.now());
+    for (const node of this.nodes) {
+      node.textContent = this.format(left);
+      node.classList.toggle("hurry", left < 15000);
+    }
+  }
+}
+
+const COLOURS = ["#ffb52e", "#6fd8b0", "#ff8a73", "#8fb8ff", "#e79bf0", "#d3e05c", "#59d3e8", "#ffc6a0"];
+export const colourOf = (playerId) => COLOURS[(playerId - 1) % COLOURS.length];
+
+/** Leave out `total` before a round, when there are no scores to show. */
+export function leaderboard(players, { total, finished = false } = {}) {
+  return players.map((player, index) => {
+    const row = el("li", { className: "racer" + (player.connected ? "" : " away") },
+      el("span", { className: "place", textContent: index + 1 }),
+      el("span", { className: "name", textContent: player.name }),
+      el("span", { className: "note", textContent: finished ? "" : !player.connected ? "reconnecting" : player.done ? "done" : "" }),
+      el("span", { className: "score", textContent: total ? player.score : "" }));
+    row.style.setProperty("--colour", colourOf(player.id));
+    row.style.setProperty("--progress", total ? player.score / total : 0);
+    return row;
+  });
+}
+
+export function recordText(record, total) {
+  return record ? `Best so far: ${record.score}/${total} by ${record.name}, last answer at ${clockText(record.millis)}` : "No best score yet";
+}

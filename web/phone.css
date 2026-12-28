@@ -1,0 +1,56 @@
+body { font-size: 1.05rem; }
+main { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+h1 { font-size: 1.9rem; }
+.wordmark { font-size: 3rem; margin-top: 10vh; }
+form, #host-tools { display: grid; gap: 0.7rem; }
+label { font-weight: 700; }
+a { color: var(--strong); }
+
+/* Anything under 16px makes iPhones zoom in on focus. */
+input, select, textarea {
+  font: inherit;
+  font-size: max(1.15rem, 16px);
+  width: 100%;
+  color: var(--text);
+  background: var(--raised);
+  border: 2px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.7rem 0.8rem;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+#offline { position: sticky; top: 0; z-index: 3; background: var(--missed); color: var(--ground); font-weight: 700; text-align: center; padding: 0.5rem; }
+
+.countdown { min-height: 80vh; align-content: center; text-align: center; }
+.big { font-size: 9rem; font-weight: 800; line-height: 1; color: var(--strong); }
+
+#play-bar { position: sticky; top: 0; z-index: 2; background: var(--ground); margin: -1.25rem -1rem 0; padding: 0.7rem 1rem; border-bottom: 2px solid var(--line); }
+.status { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; margin-bottom: 0.5rem; font-weight: 800; }
+.status #count { color: var(--found); white-space: nowrap; }
+.status .clock { font-size: 1.5rem; }
+#feedback { flex: 1; text-align: center; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#feedback.found { color: var(--found); }
+#feedback.already { color: var(--strong); }
+#feedback.miss { color: var(--missed); }
+
+#results { display: grid; gap: 0.8rem; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+
+.list-board { display: grid; gap: 0.35rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+.list-board.has-hints { grid-template-columns: 1fr; }
+.list-board .slot { min-height: 2.5rem; padding: 0.3rem 0.7rem; scroll-margin-top: 7.5rem; overflow-wrap: anywhere; }
+
+.map-board { height: 52vh; overflow: auto; border: 2px solid var(--line); border-radius: 0.6rem; }
+.map { width: calc(var(--map-width) * 0.67px); display: block; }
+
+#source { font-size: 0.8rem; }
+
+.problems { color: var(--missed); }
+.saved { color: var(--found); }
+.mine li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; }
+
+/* The browser's own file button can't be styled, so its label stands in for it. */
+.button { display: block; text-align: center; cursor: pointer; }
+.button input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+.button:focus-within { outline: 0.2em solid var(--text); outline-offset: 0.1em; }
+section { display: grid; gap: 0.7rem; }

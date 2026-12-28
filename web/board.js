@@ -1,0 +1,306 @@
+import { colourOf, el } from "./ui.js";
+
+const SVG = "http://www.w3.org/2000/svg";
+
+/**
+ * The blanks of a quiz, filled in as answers arrive. Lists and maps look different but are
+ * used the same way: `showFound` during a round, `showReveal` at the end.
+ */
+class Board {
+  constructor(quiz) {
+    this.quiz = quiz;
+    this.shown = new Map();
+  }
+
+  /** `found` maps slot numbers to answers. Only brings a slot into view if it's news. */
+  showFound(found) {
+    const fresh = Object.entries(found).filter(([slot]) => !this.shown.has(+slot));
+    for (const [slot, answer] of fresh) this.fill(+slot, answer, "found");
+    if (fresh.length > 0 && fresh.length <= 3) this.bringIntoView(+fresh.at(-1)[0]);
+  }
+
+  /** `viewerId` marks one player's hits and misses. Without it, slots show who got them. */
+  showReveal(reveal, viewerId = null) {
+    if (this.revealed) return;
+    this.revealed = true;
+    reveal.forEach(({ answer, foundBy }, slot) => {
+      const hit = viewerId === null ? foundBy.length > 0 : foundBy.includes(viewerId);
+      this.fill(slot, answer, hit ? "found" : "missed", viewerId === null ? foundBy : []);
+    });
+  }
+
+  fill(slot, answer, look, foundBy = []) {
+    this.shown.set(slot, answer);
+    this.draw(slot, answer, look, foundBy);
+  }
+}
+
+class ListBoard extends Board {
+  constructor(quiz) {
+    super(quiz);
+    this.items = quiz.slots.map((slot, index) =>
+      el("li", { className: "slot" },
+        el("span", { className: "number", textContent: index + 1 }),
+        slot.hint ? el("span", { className: "hint", textContent: slot.hint }) : null,
+        el("span", { className: "answer" })));
+    this.node = el("ol", { className: "list-board" + (quiz.hintLabel ? " has-hints" : "") }, ...this.items);
+  }
+
+  draw(slot, answer, look, foundBy) {
+    const item = this.items[slot];
+    item.classList.add(look);
+    item.querySelector(".answer").replaceChildren(answer);
+    if (foundBy.length) {
+      item.append(el("span", { className: "finders" }, ...foundBy.map((id) => {
+        const dot = el("i");
+        dot.style.background = colourOf(id);
+        return dot;
+      })));
+    }
+  }
+
+  bringIntoView(slot) {
+    this.items[slot].scrollIntoView({ behavior: "smooth", block: "start" });
+    this.items[slot].animate([{ background: "#ffb52e" }, {}], 900);
+  }
+}
+
+const TV_ROWS = 15;
+const SNUG_ROWS = 17; // Only when it saves turning a page
+const LONG_HINT = 7; // In letters: "$2.94bn" is fine beside an answer, an actor's name needs room
+const LONG_ANSWER = 26;
+
+const longest = (texts) => Math.max(...texts.map((text) => text?.length ?? 0));
+const PAGE_MILLIS = 7000;
+
+/** A list that never scrolls: it fits the TV, turning pages when there's too much to read at once. */
+class PagedListBoard extends ListBoard {
+  constructor(quiz) {
+    super(quiz);
+    this.list = this.node;
+    this.list.classList.add("paged");
+    this.pageLabel = el("p", { className: "page-label" });
+    this.node = el("div", { className: "paged-board" }, this.list, this.pageLabel);
+    const longestHint = longest(quiz.slots.map((slot) => slot.hint));
+    this.arrange(longestHint > LONG_HINT ? 2 : longestHint > 0 ? 3 : 4);
+  }
+
+  arrange(columnsAllowed) {
+    const total = this.items.length;
+    this.columnsAllowed = columnsAllowed;
+    const rows = total > TV_ROWS * columnsAllowed && total <= SNUG_ROWS * columnsAllowed ? SNUG_ROWS : TV_ROWS;
+    this.pageSize = Math.min(total, rows * columnsAllowed);
+    const columns = Math.max(total > 6 ? 2 : 1, Math.ceil(this.pageSize / rows));
+    this.list.style.setProperty("--rows", Math.ceil(this.pageSize / columns));
+    this.list.style.setProperty("--columns", columns);
+    this.pages = Math.ceil(total / this.pageSize);
+    this.pageLabel.hidden = this.pages === 1;
+    this.turnTo(0);
+  }
+
+  turnTo(page) {
+    this.page = page;
+    this.items.forEach((item, index) => (item.hidden = Math.floor(index / this.pageSize) !== page));
+    const first = page * this.pageSize + 1;
+    this.fitText();
+    this.pageLabel.textContent = `${first}–${Math.min(first + this.pageSize - 1, this.items.length)} of ${this.items.length}`;
+  }
+
+  bringIntoView(slot) {
+    this.turnTo(Math.floor(slot / this.pageSize));
+    this.items[slot].animate([{ background: "#ffb52e" }, {}], 900);
+  }
+
+  /** Long names shrink onto two lines rather than being cut short. */
+  fitText() {
+    for (const item of this.items) {
+      const answer = item.querySelector(".answer");
+      if (answer.scrollWidth > answer.clientWidth) answer.classList.add("tight");
+      if (answer.offsetHeight > item.clientHeight || answer.scrollWidth > answer.clientWidth) answer.classList.add("tighter");
+    }
+  }
+
+  showFound(found) {
+    super.showFound(found);
+    this.fitText();
+  }
+
+  showReveal(reveal, viewerId) {
+    super.showReveal(reveal, viewerId);
+    // The results leave less width, and only now is it known how long the answers are.
+    if (longest(reveal.map(({ answer }) => answer)) > LONG_ANSWER && this.columnsAllowed > 2) this.arrange(2);
+    this.fitText();
+    if (this.pages > 1) this.turning ??= setInterval(() => this.turnTo((this.page + 1) % this.pages), PAGE_MILLIS);
+  }
+
+  dispose() {
+    clearInterval(this.turning);
+  }
+}
+
+/** Text sizes: areas need theirs smaller, to fit names inside countries. */
+const DOT_LABEL = 30;
+const AREA_LABEL = 23;
+const LINE_HEIGHT = 0.95;
+const DOT = 11;
+const WIDE = 20;
+
+/** Map colours that change between light and dark. Any other colour is used as it is. */
+const THEMED = { text: "var(--text)", water: "var(--water)" };
+
+class MapBoard extends Board {
+  constructor(quiz) {
+    super(quiz);
+    this.outlines = [];
+    const { width, height, paths, land, insets = [] } = quiz.map;
+    this.svg = shape("svg", { viewBox: `0 0 ${width} ${height}`, class: "map" });
+    this.svg.style.setProperty("--map-width", width);
+    if (land) this.svg.append(shape("path", { d: land, class: "land" }));
+    this.insets = insets.map((inset) => inset.box);
+    for (const { box, from, land: zoomed } of insets) {
+      this.svg.append(shape("rect", { ...box, class: "inset" }));
+      if (zoomed) this.svg.append(shape("path", { d: zoomed, class: "land" }));
+      this.outlines.push(shape("rect", { ...from, class: "zoomed" }));
+    }
+    for (const path of paths) {
+      const line = shape("polyline", { points: path.points.join(" "), "stroke-width": path.width });
+      line.style.stroke = THEMED[path.color] ?? path.color;
+      this.svg.append(line);
+    }
+    this.markers = quiz.slots.map((slot) =>
+      slot.shape ? shape("path", { d: slot.shape, class: "area" }) : shape("circle", { cx: slot.x, cy: slot.y, r: DOT }));
+    this.dots = quiz.slots.filter((slot) => !slot.shape);
+    this.size = this.dots.length === quiz.slots.length ? DOT_LABEL : AREA_LABEL;
+    this.labels = shape("g", {});
+    // Areas go underneath, or they'd hide the dots of tiny places inside them.
+    this.svg.append(...this.markers.filter((_, index) => quiz.slots[index].shape));
+    this.svg.append(...this.markers.filter((_, index) => !quiz.slots[index].shape), ...this.outlines, this.labels);
+    this.boxes = [];
+    // Broad strokes such as a river are fine to write over. Lines are better avoided.
+    this.lines = paths.filter((path) => path.width < WIDE).flatMap((path) => alongPath(path.points));
+    this.node = el("div", { className: "map-board" }, this.svg);
+  }
+
+  draw(slot, answer, look) {
+    const isNew = !this.markers[slot].classList.contains("found");
+    this.markers[slot].classList.add(look);
+    if (!isNew) return;
+    const spot = this.clearestSpot(this.quiz.slots[slot], answer);
+    this.boxes.push(spot);
+    const x = { start: spot.x, middle: spot.x + spot.width / 2, end: spot.x + spot.width }[spot.anchor];
+    const label = shape("text", { "font-size": this.size, "text-anchor": spot.anchor, class: look });
+    spot.rows.forEach((row, index) => {
+      const line = shape("tspan", { x, y: spot.y + this.size * (0.8 + index * LINE_HEIGHT) });
+      line.append(row);
+      label.append(line);
+    });
+    this.labels.append(label);
+  }
+
+  /** Tries each side of the dot, on one line or two, for the spot that covers the least. */
+  clearestSpot({ x, y, shape: area }, answer) {
+    // Names in a zoomed-in box stay in it.
+    const home = this.insets.find((box) => contains(box, { x, y, width: 0, height: 0 })) ?? { x: 0, y: 0, ...this.quiz.map };
+    // A name belongs inside its area, but may step out when the middle is taken.
+    const gaps = area ? [0, this.size] : [DOT + 5];
+    const choices = [[answer], inTwo(answer)].filter(Boolean).flatMap((rows) => gaps.map((gap) => [rows, gap]));
+    const spots = choices.flatMap(([rows, gap]) => {
+      const width = Math.max(...rows.map((row) => row.length)) * this.size * 0.54;
+      const height = rows.length * this.size * LINE_HEIGHT;
+      const near = gap * 0.7;
+      return [
+        ...(area ? [[x - width / 2, y - height / 2, "middle"]] : []),
+        [x + gap, y - height / 2, "start"], [x - gap - width, y - height / 2, "end"],
+        [x - width / 2, y - gap - height, "middle"], [x - width / 2, y + gap, "middle"],
+        [x + near, y - near - height, "start"], [x + near, y + near, "start"],
+        [x - near - width, y - near - height, "end"], [x - near - width, y + near, "end"],
+      ].map(([left, top, anchor]) => ({ x: left, y: top, width, height, anchor, rows }));
+    });
+    return spots.reduce((best, spot) => (this.cost(spot, home) < this.cost(best, home) ? spot : best));
+  }
+
+  cost(spot, home) {
+    const outside = !contains(home, spot);
+    const taken = [...this.boxes, ...this.insets.filter((box) => box !== home)];
+    const labels = taken.reduce((sum, box) => sum + overlap(spot, box), 0);
+    // Covering a dot is worst, but crowding one leaves no room for its own name later.
+    const dots = this.dots.reduce((sum, dot) => sum + overlap(spot, around(dot, DOT)) * 40 + overlap(spot, around(dot, this.size)), 0);
+    const lines = this.lines.filter(([x, y]) =>
+      x > spot.x && x < spot.x + spot.width && y > spot.y && y < spot.y + spot.height).length;
+    return (outside ? 1e6 : 0) + labels * 8 + dots + lines * 60;
+  }
+
+  settle() {
+    this.centreOn({ x: this.quiz.map.width / 2, y: this.quiz.map.height / 2 }, "instant");
+  }
+
+  centreOn({ x, y }, behavior) {
+    const scale = this.svg.clientWidth / this.quiz.map.width;
+    this.node.scrollTo({ left: x * scale - this.node.clientWidth / 2, top: y * scale - this.node.clientHeight / 2, behavior });
+  }
+
+  bringIntoView(slot) {
+    this.centreOn(this.quiz.slots[slot], "smooth");
+    this.markers[slot].animate(this.quiz.slots[slot].shape ? [{ fillOpacity: 1 }, {}] : [{ r: DOT * 3 }, { r: DOT }], 700);
+  }
+}
+
+function shape(tag, attributes) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+}
+
+/** Splits a name into two rows as evenly as its words allow. */
+function inTwo(text) {
+  const spaces = [...text.matchAll(/ /g)].map((match) => match.index);
+  if (!spaces.length) return null;
+  const middle = spaces.reduce((best, at) => (Math.abs(at - text.length / 2) < Math.abs(best - text.length / 2) ? at : best));
+  return [text.slice(0, middle), text.slice(middle + 1)];
+}
+
+/** Points every few steps along a path, for spotting what a label would cover. */
+function alongPath(points) {
+  return points.slice(1).flatMap(([x, y], index) => {
+    const [fromX, fromY] = points[index];
+    const steps = Math.ceil(Math.hypot(x - fromX, y - fromY) / 8);
+    return Array.from({ length: steps }, (_, step) => [fromX + ((x - fromX) * step) / steps, fromY + ((y - fromY) * step) / steps]);
+  });
+}
+
+const contains = (outer, { x, y, width, height }) =>
+  x >= outer.x && y >= outer.y && x + width <= outer.x + outer.width && y + height <= outer.y + outer.height;
+
+const around = ({ x, y }, reach) => ({ x: x - reach, y: y - reach, width: reach * 2, height: reach * 2 });
+
+function overlap(a, b) {
+  const across = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const down = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return across > 0 && down > 0 ? across * down : 0;
+}
+
+/** Keeps the right board on show in `holder` as quizzes and rounds come and go. */
+export class BoardHolder {
+  constructor(holder, { paged = false } = {}) {
+    this.holder = holder;
+    this.paged = paged;
+  }
+
+  /** Clears the blanks, ready for a new round of `quiz`. */
+  reset(quiz) {
+    this.board?.dispose?.();
+    const List = this.paged ? PagedListBoard : ListBoard;
+    this.board = quiz.map ? new MapBoard(quiz) : new List(quiz);
+    this.holder.replaceChildren(this.board.node);
+  }
+
+  /** Call once the board is on screen, so a map can open on its centre. */
+  settle() {
+    this.board.settle?.();
+  }
+
+  show(state, viewerId) {
+    if (state.reveal) this.board.showReveal(state.reveal, viewerId);
+    else this.board.showFound(state.found);
+  }
+}

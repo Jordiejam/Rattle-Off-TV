@@ -1,0 +1,265 @@
+package rattleoff
+
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.defaultForFilePath
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.install
+import io.ktor.server.cio.CIO
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.request.contentLength
+import io.ktor.server.request.contentType
+import io.ktor.server.request.receiveText
+import io.ktor.server.response.header
+import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.routing
+import io.ktor.server.websocket.DefaultWebSocketServerSession
+import io.ktor.server.websocket.WebSockets
+import io.ktor.server.websocket.pingPeriod
+import io.ktor.server.websocket.timeout
+import io.ktor.server.websocket.webSocket
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
+import java.io.File
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Serves the TV and phone pages and keeps every screen up to date with one [Game].
+ * [webDir] serves the pages from disk instead of the jar, so edits show on refresh.
+ */
+class GameServer(
+    dataDir: File,
+    private val port: Int = DEFAULT_PORT,
+    private val webDir: File? = null,
+    clock: () -> Long = { System.nanoTime() / 1_000_000 },
+) {
+    private val library = QuizLibrary(File(dataDir, "quizzes"))
+    private val records = Records(File(dataDir, "records.json"))
+    private val game = Game(records, clock)
+
+    /** Everything touching the game or the screens takes turns through this. */
+    private val turn = Mutex()
+    private val screens = mutableSetOf<Screen>()
+    private var timer: Job? = null
+
+    private val engine by lazy { embeddedServer(CIO, port = port, host = "0.0.0.0") { configure() } }
+
+    fun start(wait: Boolean = false) {
+        engine.start(wait)
+    }
+
+    fun stop() = engine.stop(gracePeriodMillis = 0, timeoutMillis = 500)
+
+    fun joinUrl() = JoinAddress.url(port)
+
+    fun Application.configure() {
+        val scope: CoroutineScope = this
+        install(WebSockets) {
+            // Notices a phone that has gone without saying goodbye.
+            pingPeriod = 5.seconds
+            timeout = 10.seconds
+            maxFrameSize = MAX_MESSAGE
+        }
+        routing {
+            get("/") { call.respondPage("phone.html") }
+            get("/tv") { call.respondPage("tv.html") }
+            get("/create") { call.respondPage("create.html") }
+            get("/web/{file}") { call.respondPage(call.parameters["file"]!!) }
+            get("/join") { call.respondText(joinUrl()) }
+            get("/join.svg") { call.respondText(JoinAddress.qrSvg(joinUrl()), ContentType.Image.SVG) }
+            post("/quizzes") { call.addQuiz() }
+            delete("/quizzes/{id}") { call.removeQuiz(call.parameters["id"]!!) }
+            webSocket("/screen") {
+                Screen(this, isTv = call.request.queryParameters["tv"] != null).run(scope)
+            }
+        }
+    }
+
+    private suspend fun ApplicationCall.respondPage(name: String) {
+        val bytes = if (SAFE_NAME.matches(name)) webFile(name) else null
+        if (bytes == null) return respondText("Not found", status = HttpStatusCode.NotFound)
+        // An updated app must never show yesterday's page.
+        response.header("Cache-Control", "no-cache")
+        respondBytes(bytes, ContentType.defaultForFilePath(name))
+    }
+
+    private fun webFile(name: String): ByteArray? =
+        if (webDir != null) File(webDir, name).takeIf { it.isFile }?.readBytes()
+        else javaClass.classLoader.getResource("web/$name")?.readBytes()
+
+    private suspend fun ApplicationCall.addQuiz() {
+        // Insisting on JSON stops other websites from posting here through a visitor's browser.
+        if (!request.contentType().match(ContentType.Application.Json)) return respondText("Expected JSON", status = HttpStatusCode.UnsupportedMediaType)
+        if ((request.contentLength() ?: Long.MAX_VALUE) > MAX_UPLOAD) return respondText("Too big", status = HttpStatusCode.PayloadTooLarge)
+        val text = receiveText()
+        val reply = turn.withLock {
+            try {
+                val added = changingLibrary { library.add(text) }
+                AddReply(added.summary(), ignored = added.quizzes.flatMap { it.matcher.ambiguous })
+            } catch (e: InvalidQuiz) {
+                AddReply(problems = e.problems)
+            }
+        }
+        respondText(JSON.encodeToString(AddReply.serializer(), reply), ContentType.Application.Json)
+    }
+
+    private suspend fun ApplicationCall.removeQuiz(id: String) {
+        val removed = turn.withLock { changingLibrary { library.remove(id) } }
+        respondText("", status = if (removed) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
+    }
+
+    /** Drops best scores for quizzes that [change] removes or alters, but keeps them when a pack is added again unchanged. */
+    private fun <T> changingLibrary(change: () -> T): T {
+        val before = library.all()
+        val result = change()
+        for (old in before) {
+            if (library[old.id]?.quiz == old.quiz) continue
+            records.forget(old.id)
+            game.deselect(old.id)
+        }
+        val update = libraryUpdate()
+        screens.forEach { it.send(update) }
+        showState()
+        return result
+    }
+
+    private fun libraryUpdate() = Update.Library(library.all().map { it.summary() }, library.additions.map { it.summary() })
+
+    private fun showState() = screens.forEach { it.showState() }
+
+    /** Wakes up whenever the countdown or round is due to end. */
+    private fun runTimer(scope: CoroutineScope) {
+        timer?.cancel()
+        timer = scope.launch {
+            while (true) {
+                delay(turn.withLock { game.remaining } ?: break)
+                turn.withLock {
+                    game.tick()
+                    showState()
+                }
+            }
+        }
+    }
+
+    /** One connected TV or phone. */
+    private inner class Screen(private val session: DefaultWebSocketServerSession, private val isTv: Boolean) {
+        /** Queued so that one slow phone never holds up the others. */
+        private val outbox = Channel<Update>(Channel.UNLIMITED)
+        private var player: Player? = null
+        private var shownQuiz: LibraryQuiz? = null
+
+        fun send(update: Update) {
+            outbox.trySend(update)
+        }
+
+        fun showState() {
+            val quiz = game.selected
+            if (quiz != null && quiz !== shownQuiz) send(quiz.board())
+            shownQuiz = quiz
+            send(game.stateFor(player))
+        }
+
+        suspend fun run(scope: CoroutineScope) {
+            val writer = session.launch {
+                for (update in outbox) session.send(Frame.Text(JSON.encodeToString(Update.serializer(), update)))
+            }
+            try {
+                turn.withLock {
+                    screens += this
+                    send(libraryUpdate())
+                    if (isTv) showState()
+                }
+                for (frame in session.incoming) {
+                    val request = (frame as? Frame.Text)?.let { parse(it.readText()) } ?: continue
+                    turn.withLock { handle(request, scope) }
+                }
+            } finally {
+                // Must happen even when the connection was cut off, or a ghost would keep the controls.
+                withContext(NonCancellable) {
+                    turn.withLock {
+                        screens -= this@Screen
+                        player?.let(game::leave)
+                        this@GameServer.showState()
+                    }
+                }
+                writer.cancel()
+            }
+        }
+
+        private fun parse(text: String): Request? =
+            try {
+                JSON.decodeFromString(Request.serializer(), text)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+
+        private fun handle(request: Request, scope: CoroutineScope) {
+            when (request) {
+                is Request.Join -> join(request)
+                is Request.Guess -> guess(request)
+                Request.GiveUp -> player?.let(game::giveUp)
+                is Request.Control -> if (isTv || (player != null && player == game.host)) control(request, scope)
+            }
+            // A miss changes nothing for anyone else, and most keystrokes are misses.
+            if (request !is Request.Guess) this@GameServer.showState()
+        }
+
+        private fun join(request: Request.Join) {
+            if (isTv || player != null) return
+            player = game.join(request.name, request.token).also { send(Update.Joined(it.id, it.token)) }
+        }
+
+        private fun guess(request: Request.Guess) {
+            val guesser = player ?: return
+            val result = game.guess(guesser, request.text.take(MAX_GUESS), request.entry)
+            val answer = result.slots.firstOrNull()?.let { game.selected?.quiz?.slots?.get(it)?.answer }
+            send(Update.Guessed(request.text, result.outcome, answer, result.slots))
+            if (result.outcome == Outcome.FOUND || game.phase != Phase.PLAYING) this@GameServer.showState()
+        }
+
+        private fun control(request: Request.Control, scope: CoroutineScope) {
+            when (request) {
+                is Request.Select -> library[request.id]?.let(game::select)
+                Request.Start -> game.start()
+                Request.End -> game.end()
+                Request.Lobby -> game.backToLobby()
+            }
+            if (request is Request.Start) runTimer(scope)
+        }
+    }
+
+    @Serializable
+    private data class AddReply(
+        val added: AdditionSummary? = null,
+        val ignored: List<String> = emptyList(),
+        val problems: List<String> = emptyList(),
+    )
+
+    companion object {
+        const val DEFAULT_PORT = 8080
+        private const val MAX_MESSAGE = 4_096L
+        private const val MAX_UPLOAD = 5_000_000L
+        private const val MAX_GUESS = 100
+        private val SAFE_NAME = Regex("[a-z-]+\\.[a-z0-9]+")
+        private val JSON = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
+    }
+}

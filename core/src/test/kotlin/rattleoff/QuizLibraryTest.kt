@@ -1,0 +1,96 @@
+package rattleoff
+
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class QuizLibraryTest {
+    private val folder = Files.createTempDirectory("rattle").toFile()
+    private val library = QuizLibrary(folder)
+
+    @Test
+    fun `every built-in quiz can be completed by typing its answers`() {
+        val quizzes = library.all()
+        assertTrue(quizzes.size >= 6)
+        for (entry in quizzes) {
+            assertEquals(emptySet(), entry.matcher.ambiguous, entry.id)
+            entry.quiz.slots.forEachIndexed { index, slot ->
+                for (text in slot.accept + slot.answer) {
+                    assertContains(entry.matcher.match(text, Entry.PAUSED, emptySet()), index, "${entry.id}: $text")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `accepts what an AI pastes back, and remembers it`() {
+        val pasted = """Here you go!
+            ```json
+            {"title": "Top Scorers!", "hintLabel": "Points", "slots": [{"answer": "Ann", "hint": 30.1, "note": "extra"}]}
+            ```
+            Enjoy."""
+        val added = library.add(pasted)
+        assertEquals("my-top-scorers", added.id)
+        assertEquals("30.1", QuizLibrary(folder)["my-top-scorers"]?.quiz?.slots?.single()?.hint)
+        assertTrue(library.remove(added.id))
+        assertNull(QuizLibrary(folder)[added.id])
+    }
+
+    @Test
+    fun `explains what is wrong with a quiz`() {
+        assertFailsWith<InvalidQuiz> { library.add("no quiz here") }
+        assertFailsWith<InvalidQuiz> { library.add("""{"title": "Broken", "slots": [""") }
+        assertFailsWith<InvalidQuiz> { library.add("""{"title": "No answers"}""") }
+        val error = assertFailsWith<InvalidQuiz> { library.add("""{"title": "", "seconds": 1, "slots": [{"answer": "?"}]}""") }
+        assertEquals(3, error.problems.size)
+    }
+
+    private val pack = """{"name": "Pop & Rock", "quizzes": [
+        {"title": "One", "slots": [{"answer": "Ann"}]},
+        {"title": "Two", "slots": [{"answer": "Bob"}]}
+    ]}"""
+
+    @Test
+    fun `a pack adds all its quizzes, survives a restart, and goes in one piece`() {
+        val added = library.add(pack)
+        assertEquals(listOf("pack-pop-rock-one", "pack-pop-rock-two"), added.quizzes.map { it.id })
+        val reopened = QuizLibrary(folder)
+        assertEquals("Bob", reopened["pack-pop-rock-two"]?.quiz?.slots?.single()?.answer)
+        assertEquals("Pop & Rock", reopened.additions.single().title)
+        assertTrue(reopened.remove("pack-pop-rock"))
+        assertNull(reopened["pack-pop-rock-one"])
+        assertEquals(emptyList(), QuizLibrary(folder).additions)
+    }
+
+    @Test
+    fun `nothing from a pack is added if any of it is broken`() {
+        val error = assertFailsWith<InvalidQuiz> { library.add(pack.replace("\"Two\"", "\"one!\"").replace("Bob", "?")) }
+        assertEquals(2, error.problems.size)
+        assertFailsWith<InvalidQuiz> { library.add("""{"name": "Empty", "quizzes": []}""") }
+        assertEquals(emptyList(), library.additions)
+    }
+
+    @Test
+    fun `a folder becomes a pack, unless a short name fits two answers`() {
+        val beatles = folder.resolve("Beatles").apply { mkdirs() }
+        beatles.resolve("a.json").writeText("""{"title": "Names", "slots": [{"answer": "John Lennon"}, {"answer": "Ringo Starr"}]}""")
+        val made = Pack.fromFolder(beatles)
+        assertEquals("Beatles", made.name)
+        assertEquals(made, QuizFormat.pack(QuizFormat.write(made)))
+        beatles.resolve("b.json").writeText("""{"title": "Kids", "slots": [{"answer": "A Lennon", "accept": ["Lennon"]}, {"answer": "B Lennon", "accept": ["Lennon"]}]}""")
+        assertContains(assertFailsWith<InvalidQuiz> { Pack.fromFolder(beatles) }.problems.single(), "Lennon")
+    }
+
+    @Test
+    fun `built-in quizzes can't be removed, and a damaged file is skipped`() {
+        assertFalse(library.remove("countries-africa"))
+        folder.resolve("bad.json").writeText("{")
+        assertNotNull(QuizLibrary(folder)["countries-africa"])
+    }
+}
