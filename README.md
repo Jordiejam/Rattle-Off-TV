@@ -12,6 +12,8 @@ For Android TV and Google TV, including Chromecast with Google TV.
 2. In Downloader, open `github.com/Jordiejam/Rattle-Off-TV/releases/latest/download/rattle-off.apk`
 3. Open Rattle Off and scan the QR code with your phone.
 
+Rattle Off is in alpha, so expect changes and the odd bug. When there's a new version, an **Update** button appears on the TV's first screen. The first time, Android asks you to allow Rattle Off to install apps. Version 1 doesn't have the button, so update that one through Downloader.
+
 ## Play on a computer
 
 You need Java 17 or newer.
@@ -70,6 +72,8 @@ Only `title` and `slots` are required. For a map quiz, add a `map` and give each
 
 ## Release a new version
 
-Push a tag such as `v1.0`. GitHub tests it, builds the APK and publishes it.
+Push a tag such as `v0.2.0-alpha`, or create a release with that tag on GitHub. GitHub tests it, builds the APK and publishes it, and TVs start offering it as an update.
+
+While it's in alpha, the middle number goes up for new features and the last one for fixes. Leave "Set as a pre-release" unticked, because TVs only look at the latest full release.
 
 Android only installs an update signed with the same key as before. Keep one in the repository's secrets as `SIGNING_KEY` (the keystore file in base64, with the alias `rattle-off`) and `SIGNING_PASSWORD`.

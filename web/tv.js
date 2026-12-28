@@ -138,6 +138,21 @@ $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");
 
+/** Called by the TV app with its version, and the newer one if there is one. */
+window.showVersion = (installed, newer) => {
+  $("version").textContent = installed;
+  $("update").hidden = !newer;
+  $("update").disabled = false;
+  $("update").textContent = `Update to ${newer}`;
+};
+
+$("update").onclick = () => {
+  $("update").disabled = true;
+  $("update").textContent = "Downloading…";
+  $("version").textContent = "Rattle Off closes to update. Open it again afterwards.";
+  window.tvApp.update();
+};
+
 /* Remote control: arrows move to the nearest button, OK presses it, Back steps out. */
 
 function focusFirst(phase) {

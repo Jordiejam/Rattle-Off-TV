@@ -11,6 +11,8 @@ button { font-size: 1.9rem; }
 #address { display: block; color: var(--strong); font-size: 2.1rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; overflow: hidden; }
 .chips li { background: var(--colour); color: var(--on-colour); font-weight: 800; border-radius: 2rem; padding: 0.25rem 1.2rem; }
+.version { margin-top: auto; }
+.version p { font-size: 1.3rem; margin-top: 0.6rem; }
 
 .choose { display: flex; flex-direction: column; min-height: 0; gap: 1.5rem; }
 .quizzes { flex: 1; overflow: hidden; padding: 0.4rem; }
