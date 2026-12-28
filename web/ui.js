@@ -12,6 +12,13 @@ export function showOnly(name) {
   document.querySelectorAll("[data-view]").forEach((view) => (view.hidden = view.dataset.view !== name));
 }
 
+/** Quizzes by category, in the order they came. */
+export function byCategory(quizzes) {
+  const categories = new Map();
+  for (const quiz of quizzes) categories.set(quiz.category, [...(categories.get(quiz.category) ?? []), quiz]);
+  return categories;
+}
+
 export function clockText(millis) {
   const seconds = Math.ceil(millis / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

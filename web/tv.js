@@ -1,7 +1,7 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { followButton } from "./theme.js";
-import { $, colourOf, Countdown, clockText, el, leaderboard, recordText, scoreStrip, showOnly } from "./ui.js";
+import { $, byCategory, colourOf, Countdown, clockText, el, leaderboard, recordText, scoreStrip, showOnly } from "./ui.js";
 
 const CONFIRM_MILLIS = 3000;
 
@@ -13,6 +13,9 @@ const countdown = new Countdown($("countdown-number"));
 let quiz = null;
 let state = null;
 let justPicked = false;
+let categories = new Map();
+let openCategory = null; // While null, the lobby lists the categories instead
+let hasAdditions = false;
 
 const connection = new Connection("?tv", {
   onOpen: showAddress,
@@ -21,35 +24,62 @@ const connection = new Connection("?tv", {
 
 const updates = {
   library({ quizzes, additions }) {
-    const shelves = byCategory(quizzes);
-    $("quizzes").replaceChildren(...[...shelves].flatMap(([category, shelf]) => [
-      el("h2", { textContent: category }),
-      el("div", { className: "shelf" }, ...shelf.map(quizButton)),
-    ]), additions.length ? "" : el("p", { className: "quiet", textContent: "For more quizzes, tap “Add quizzes” on your phone." }));
-    markChosen();
+    categories = byCategory(quizzes);
+    hasAdditions = additions.length > 0;
+    open(openCategory);
   },
   quiz(update) {
     quiz = update;
     board.reset(quiz);
   },
   state(update) {
-    const previous = state?.phase;
+    const previous = state;
     state = update;
-    render(previous);
+    // The host's phone can pick a quiz from any category, so the TV follows.
+    if (state.selected && state.selected !== previous?.selected) open(categoryOf(state.selected));
+    render(previous?.phase);
   },
 };
 
-function byCategory(quizzes) {
-  const shelves = new Map();
-  for (const q of quizzes) shelves.set(q.category, [...(shelves.get(q.category) ?? []), q]);
-  return shelves;
+const categoryOf = (id) => [...categories].find(([, quizzes]) => quizzes.some((q) => q.id === id))?.[0] ?? null;
+
+const buttonFor = (key) => [...document.querySelectorAll(".quiz")].find((button) => button.dataset.key === key);
+
+/** Shows one category's quizzes, or every category when there's none to show. */
+function open(category) {
+  const focused = document.activeElement.dataset.key;
+  const only = categories.size === 1 ? [...categories.keys()][0] : null;
+  openCategory = only ?? (categories.has(category) ? category : null);
+  $("shelf-title").textContent = openCategory ?? "Pick a category";
+  $("categories").hidden = openCategory === null || only !== null;
+  $("shelf").replaceChildren(...(openCategory === null ? [...categories].map(categoryButton) : categories.get(openCategory).map(quizButton)));
+  $("more").hidden = hasAdditions;
+  markChosen();
+  // The buttons are new, so the remote needs putting back where it was.
+  if (focused) (buttonFor(focused) ?? firstQuiz())?.focus();
+}
+
+/** Back to every category, with the remote on the one just left. */
+function closeCategory() {
+  const left = openCategory;
+  open(null);
+  buttonFor(left)?.focus();
+}
+
+function tile(key, title, detail) {
+  const button = el("button", { className: "quiz" }, el("strong", { textContent: title }), el("span", { textContent: detail }));
+  button.dataset.key = key;
+  return button;
+}
+
+function categoryButton([category, quizzes]) {
+  const button = tile(category, category, `${quizzes.length} quiz${quizzes.length === 1 ? "" : "zes"}`);
+  button.onclick = () => open(category);
+  return button;
 }
 
 function quizButton(summary) {
-  const button = el("button", { className: "quiz" },
-    el("strong", { textContent: summary.title }),
-    el("span", { textContent: `${summary.total} answers, ${clockText(summary.seconds * 1000)}${summary.isMap ? ", map" : ""}` }));
-  button.dataset.id = summary.id;
+  const button = tile(summary.id, summary.title, `${summary.total} answers, ${clockText(summary.seconds * 1000)}${summary.isMap ? ", map" : ""}`);
   button.onclick = () => {
     justPicked = state?.players.length > 0;
     connection.send("select", { id: summary.id });
@@ -66,7 +96,8 @@ function offerStart() {
 }
 
 function markChosen() {
-  document.querySelectorAll(".quiz").forEach((button) => button.classList.toggle("chosen", button.dataset.id === state?.selected));
+  const chosen = state?.selected && (openCategory === null ? categoryOf(state.selected) : state.selected);
+  document.querySelectorAll(".quiz").forEach((button) => button.classList.toggle("chosen", button.dataset.key === chosen));
 }
 
 /** The TV's address can change between games, so it's looked up on every connection. */
@@ -100,7 +131,7 @@ function renderLobby() {
   $("start").disabled = !state.players.length || !state.selected;
   $("lobby-note").textContent = !state.players.length ? "Waiting for someone to join"
     : !state.selected ? "Pick a quiz"
-    : recordText(state.record, quiz.slots.length);
+    : `${quiz.title}. ${recordText(state.record, quiz.slots.length)}`;
   markChosen();
   offerStart();
 }
@@ -137,13 +168,16 @@ function verdict(players, total) {
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");
+$("categories").onclick = closeCategory;
 
 /* Remote control: arrows move to the nearest button, OK presses it, Back steps out. */
 
 function focusFirst(phase) {
   if (phase === "finished") $("again").focus();
-  if (phase === "lobby") (document.querySelector(".quiz.chosen") ?? document.querySelector(".quiz"))?.focus();
+  if (phase === "lobby") firstQuiz()?.focus();
 }
+
+const firstQuiz = () => document.querySelector(".quiz.chosen") ?? document.querySelector(".quiz");
 
 const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
@@ -168,7 +202,12 @@ let confirming = null;
 
 /** Called by the TV app's Back button. Returns false when there's nowhere left to go but out. */
 window.goBack = () => {
-  if (!state || state.phase === "lobby") return false;
+  if (!state) return false;
+  if (state.phase === "lobby") {
+    if ($("categories").hidden) return false;
+    closeCategory();
+    return true;
+  }
   if (state.phase === "finished") {
     connection.send("lobby");
   } else if (confirming) {

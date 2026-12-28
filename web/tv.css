@@ -13,9 +13,10 @@ button { font-size: 1.9rem; }
 .chips li { background: var(--colour); color: var(--on-colour); font-weight: 800; border-radius: 2rem; padding: 0.25rem 1.2rem; }
 
 .choose { display: flex; flex-direction: column; min-height: 0; gap: 1.5rem; }
+.choose header { display: flex; align-items: center; justify-content: space-between; min-height: 4.6rem; padding: 0 0.4rem; }
+.choose h2 { font-size: 3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choose header button { flex: none; }
 .quizzes { flex: 1; overflow: hidden; padding: 0.4rem; }
-.quizzes h2 { font-size: 1.7rem; color: var(--quiet); margin: 1rem 0 0.6rem; letter-spacing: 0; }
-.quizzes h2:first-child { margin-top: 0; }
 .quizzes p { margin-top: 1.2rem; }
 .shelf { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
 .quiz { text-align: left; padding: 0.7rem 1.2rem; min-width: 0; }

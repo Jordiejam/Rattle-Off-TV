@@ -2,7 +2,7 @@ import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
 import { followDevice } from "./theme.js";
-import { $, Countdown, el, leaderboard, recordText, showOnly } from "./ui.js";
+import { $, byCategory, Countdown, el, leaderboard, recordText, showOnly } from "./ui.js";
 
 const PAUSE_MILLIS = 900;
 
@@ -36,7 +36,8 @@ const updates = {
   library({ quizzes }) {
     $("quiz").replaceChildren(
       el("option", { value: "", textContent: "Pick a quiz", disabled: true }),
-      ...quizzes.map((q) => el("option", { value: q.id, textContent: `${q.title} (${q.total})` })));
+      ...[...byCategory(quizzes)].map(([category, group]) => el("optgroup", { label: category },
+        ...group.map((q) => el("option", { value: q.id, textContent: `${q.title} (${q.total})` })))));
     $("quiz").value = state?.selected ?? "";
   },
   quiz(update) {
