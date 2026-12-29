@@ -219,10 +219,10 @@ class GameTest {
         val gaps = LibraryQuiz("g", Quiz("G", slots = listOf(Slot("Help", hint = "____! (1965)"))))
         val ann = join("Ann")
         game.select(quiz)
-        assertEquals("Drums", quiz.board(game.options).slots.single().hint)
+        assertEquals("Drums", quiz.board(game.options, game.asked).slots.single().hint)
         game.choose(game.options.copy(clues = false))
-        assertEquals(null, quiz.board(game.options).slots.single().hint)
-        assertEquals(null, quiz.board(game.options).hintLabel)
+        assertEquals(null, quiz.board(game.options, game.asked).slots.single().hint)
+        assertEquals(null, quiz.board(game.options, game.asked).hintLabel)
         game.start()
         now += Game.COUNTDOWN_MILLIS
         ann.say("ringo")
@@ -244,7 +244,7 @@ class GameTest {
         ann.say("letter b")
         bob.say("letter z")
         assertEquals(mapOf(0 to listOf(ann.id, bob.id), 1 to listOf(ann.id)), game.stateFor(null).claimed)
-        assertEquals(4, long.board(game.options).slots.size)
+        assertEquals(4, long.board(game.options, game.asked).slots.size)
         game.end()
         assertEquals(listOf("letter a", "letter b", "letter z"), game.stateFor(null).reveal?.map { it.answer })
         assertEquals(listOf("Ann", "Bob"), game.bests.map { it.name })
@@ -275,6 +275,82 @@ class GameTest {
         game.guess(ann, "otters", Entry.ENTER, clue = 0)
         game.guess(ann, "badgers", Entry.ENTER, clue = 1)
         assertEquals(Phase.FINISHED, game.phase)
+    }
+
+    @Test
+    fun `a spelling that fits several answers counts for each of them once a clue is picked`() {
+        val slots = listOf(Slot("Otter", accept = listOf("Brown one"), hint = "1"), Slot("Badger", accept = listOf("Otter", "Brown one"), hint = "2"))
+        val picking = AnswerMatcher(Quiz("P", pickClue = true, slots = slots))
+        assertEquals(emptySet(), picking.ambiguous)
+        assertEquals(setOf(0, 1), picking.match("otter", Entry.ENTER, emptySet()))
+        assertEquals(setOf(0, 1), picking.match("brown one", Entry.ENTER, emptySet()))
+        assertEquals(setOf(1), picking.match("badger", Entry.ENTER, emptySet()))
+        assertEquals(setOf("Otter", "Brown one"), AnswerMatcher(Quiz("P", slots = slots)).ambiguous)
+    }
+
+    private val animals = listOf("Otter", "Badger", "Hedgehog", "Squirrel", "Dormouse")
+
+    private fun drawing(draw: Int, pickClue: Boolean = false) =
+        LibraryQuiz("d", Quiz("D", draw = draw, pickClue = pickClue, slots = animals.map { Slot(it, hint = it.take(1)) }))
+
+    private fun askedNow() = game.asked.map { it.answer }
+
+    @Test
+    fun `each round draws some of the list, and nothing repeats until it has all come up`() {
+        join("Ann")
+        val quiz = drawing(2)
+        game.select(quiz)
+        assertEquals(listOf(null, null), quiz.board(game.options, game.asked).slots.map { it.hint })
+        val rounds = List(5) {
+            game.playAgain()
+            game.end()
+            askedNow().also { assertEquals(2, it.distinct().size) }
+        }
+        assertEquals(animals.toSet(), rounds.take(3).flatten().toSet())
+        assertEquals(4, rounds.take(2).flatten().distinct().size)
+        game.backToLobby()
+        assertEquals(emptyList(), askedNow())
+    }
+
+    @Test
+    fun `only what was drawn counts, and finding all of it ends the round`() {
+        val ann = join("Ann")
+        game.select(drawing(2))
+        game.playAgain()
+        val (first, second) = askedNow()
+        assertEquals(Outcome.MISS, ann.say((animals - askedNow().toSet()).first()))
+        assertEquals(Outcome.FOUND, ann.say(second))
+        assertEquals(mapOf(1 to second), game.stateFor(ann).found)
+        assertEquals(Outcome.FOUND, ann.say(first))
+        assertEquals(Phase.FINISHED, game.phase)
+        assertEquals(listOf(first, second), game.stateFor(null).reveal?.map { it.answer })
+        assertEquals(2, game.bests.single().score)
+    }
+
+    @Test
+    fun `a clue can be picked from what was drawn`() {
+        val ann = join("Ann")
+        game.select(drawing(2, pickClue = true))
+        game.playAgain()
+        val (first, second) = askedNow()
+        val undrawn = (animals - askedNow().toSet()).first()
+        assertEquals(Outcome.WRONG, game.guess(ann, first, Entry.ENTER, clue = 1).outcome)
+        assertEquals(Outcome.WRONG, game.guess(ann, undrawn, Entry.ENTER, clue = 1).outcome)
+        assertEquals(Outcome.MISS, game.guess(ann, second, Entry.ENTER, clue = 2).outcome)
+        assertEquals(setOf(1), game.guess(ann, second, Entry.ENTER, clue = 1).slots)
+    }
+
+    @Test
+    fun `a draw needs more answers than it takes, each with a clue, and pictures must exist`() {
+        fun problems(draw: Int?, slots: List<Slot>) = Quiz("D", draw = draw, slots = slots).problems().size
+        val slots = drawing(2).quiz.slots
+        assertEquals(0, problems(4, slots))
+        assertEquals(1, problems(5, slots))
+        assertEquals(1, problems(0, slots))
+        assertEquals(1, problems(2, slots + Slot("Vole")))
+        assertEquals(0, problems(2, slots + Slot("Vole", picture = "flags/fr.webp")))
+        assertEquals(1, problems(null, listOf(Slot("Vole", picture = "flags/nowhere.webp"))))
+        assertEquals(1, problems(null, listOf(Slot("Vole", picture = "../web/tv.css"))))
     }
 
     @Test

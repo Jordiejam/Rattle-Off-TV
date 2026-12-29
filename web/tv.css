@@ -103,6 +103,14 @@ button { font-size: 1.9rem; }
 .paged-board .answer { overflow: hidden; white-space: nowrap; line-height: 1.25; }
 .paged-board .answer.tight { font-size: 0.74em; white-space: normal; line-height: 1.05; }
 .paged-board .answer.tighter { font-size: 0.6em; line-height: 1; }
+.paged-board .has-pictures { grid-auto-flow: row; grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
+.has-pictures .slot { gap: 0.2rem; padding: 0.6rem 0.4rem 0.2rem; }
+.has-pictures .picture { flex: 1; }
+/* The results leave less width, so pictures take up all of it. */
+[data-stage="finished"] .has-pictures .number { display: none; }
+.paged-board .has-pictures .answer { flex: none; width: 100%; height: 1.9rem; font-size: 1.5rem; }
+.paged-board .has-pictures .answer.tight { font-size: 0.95rem; }
+.paged-board .has-pictures .answer.tighter { font-size: 0.8rem; }
 .page-label { text-align: right; color: var(--quiet); font-size: 1.5rem; padding-top: 0.4rem; }
 
 .map-board { height: 100%; }

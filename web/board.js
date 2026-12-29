@@ -53,15 +53,18 @@ const ROOMY_HINT = 30; // In letters: any longer and there's no room beside it, 
 
 const longest = (texts) => Math.max(...texts.map((text) => text?.length ?? 0));
 
+const hasPictures = (quiz) => quiz.slots.some((slot) => slot.picture);
+
 class ListBoard extends Board {
   constructor(quiz) {
     super(quiz);
     this.items = quiz.slots.map((slot, index) =>
       el("li", { className: "slot" },
         el("span", { className: "number", textContent: index + 1 }),
+        slot.picture ? el("img", { className: "picture", src: slot.picture, alt: "" }) : null,
         slot.hint ? el("span", { className: "hint", textContent: slot.hint }) : null,
         el("span", { className: "answer" })));
-    this.node = el("ol", { className: "list-board" + (quiz.hintLabel ? " has-hints" : "") }, ...this.items);
+    this.node = el("ol", { className: "list-board" + (quiz.hintLabel ? " has-hints" : "") + (hasPictures(quiz) ? " has-pictures" : "") }, ...this.items);
     this.node.classList.toggle("swaps-hints", longest(quiz.slots.map((slot) => slot.hint)) > ROOMY_HINT);
   }
 
@@ -94,6 +97,8 @@ const TV_ROWS = 15;
 const SNUG_ROWS = 17; // Only when it saves turning a page
 const LONG_HINT = 7; // In letters: "$2.94bn" is fine beside an answer, an actor's name needs room
 const LONG_ANSWER = 26;
+const PICTURE_ROWS = 4;
+const PICTURE_COLUMNS = 5;
 const PAGE_MILLIS = 7000;
 
 /** A list that never scrolls: it fits the TV, turning pages when there's too much to read at once. */
@@ -105,15 +110,15 @@ class PagedListBoard extends ListBoard {
     this.pageLabel = el("p", { className: "page-label" });
     this.node = el("div", { className: "paged-board" }, this.list, this.pageLabel);
     const longestHint = longest(quiz.slots.map((slot) => slot.hint));
-    this.arrange(longestHint > LONG_HINT ? 2 : longestHint > 0 ? 3 : 4);
+    this.arrange(hasPictures(quiz) ? PICTURE_COLUMNS : longestHint > LONG_HINT ? 2 : longestHint > 0 ? 3 : 4);
   }
 
   arrange(columnsAllowed) {
     const total = this.items.length;
     this.columnsAllowed = columnsAllowed;
-    const rows = total > TV_ROWS * columnsAllowed && total <= SNUG_ROWS * columnsAllowed ? SNUG_ROWS : TV_ROWS;
+    const rows = hasPictures(this.quiz) ? PICTURE_ROWS : total > TV_ROWS * columnsAllowed && total <= SNUG_ROWS * columnsAllowed ? SNUG_ROWS : TV_ROWS;
     this.pageSize = Math.min(total, rows * columnsAllowed);
-    const columns = Math.max(total > 6 ? 2 : 1, Math.ceil(this.pageSize / rows));
+    const columns = hasPictures(this.quiz) ? columnsAllowed : Math.max(total > 6 ? 2 : 1, Math.ceil(this.pageSize / rows));
     this.list.style.setProperty("--rows", Math.ceil(this.pageSize / columns));
     this.list.style.setProperty("--columns", columns);
     this.pages = Math.ceil(total / this.pageSize);
@@ -144,7 +149,7 @@ class PagedListBoard extends ListBoard {
     for (const item of this.items) {
       const answer = item.querySelector(".answer");
       if (answer.scrollWidth > answer.clientWidth) answer.classList.add("tight");
-      if (answer.offsetHeight > item.clientHeight || answer.scrollWidth > answer.clientWidth) answer.classList.add("tighter");
+      if (answer.offsetHeight > item.clientHeight || answer.scrollHeight > answer.clientHeight + 1 || answer.scrollWidth > answer.clientWidth) answer.classList.add("tighter");
     }
   }
 
@@ -156,7 +161,7 @@ class PagedListBoard extends ListBoard {
   showReveal(reveal, viewerId) {
     super.showReveal(reveal, viewerId);
     // The results leave less width, and only now is it known how long the answers are.
-    if (longest(reveal.map(({ answer }) => answer)) > LONG_ANSWER && this.columnsAllowed > 2) this.arrange(2);
+    if (longest(reveal.map(({ answer }) => answer)) > LONG_ANSWER && this.columnsAllowed > 2 && !hasPictures(this.quiz)) this.arrange(2);
     this.fitText();
     if (this.pages > 1) this.turning ??= setInterval(() => this.turnTo((this.page + 1) % this.pages), PAGE_MILLIS);
   }

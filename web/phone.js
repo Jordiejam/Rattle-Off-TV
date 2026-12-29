@@ -264,6 +264,9 @@ function pick(slot) {
   picked = slot;
   board.pick(slot);
   $("picked-clue").textContent = quiz.slots[slot]?.hint ?? "";
+  const picture = quiz.slots[slot]?.picture;
+  $("picked-picture").hidden = !picture;
+  if (picture) $("picked-picture").src = picture;
   // Lets the TV follow along.
   guess("typing");
 }

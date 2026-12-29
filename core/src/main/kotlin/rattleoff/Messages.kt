@@ -136,6 +136,8 @@ data class QuizSummary(
     val difficulty: Difficulty,
     val seconds: Int,
     val total: Int,
+    /** How long the list is that [total] are drawn from each round, or null if it's all of them. */
+    val drawnFrom: Int?,
     val isMap: Boolean,
     val targets: List<Int>,
     val hasObscure: Boolean,
@@ -147,7 +149,7 @@ data class QuizSummary(
 data class AdditionSummary(val id: String, val title: String, val isPack: Boolean, val total: Int)
 
 @Serializable
-data class Blank(val hint: String?, val x: Double?, val y: Double?, val shape: String?)
+data class Blank(val hint: String?, val picture: String?, val x: Double?, val y: Double?, val shape: String?)
 
 @Serializable
 data class PlayerSummary(val id: Int, val name: String, val colour: Int, val score: Int, val connected: Boolean, val done: Boolean)
@@ -168,13 +170,16 @@ data class PotatoSummary(
 @Serializable
 data class Revealed(val answer: String, val foundBy: List<Int>)
 
-fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcategory, quiz.difficulty, quiz.seconds, quiz.slots.size, quiz.map != null, quiz.targets, quiz.hasObscure, quiz.hasClues)
+fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcategory, quiz.difficulty, quiz.seconds, quiz.draw ?: quiz.slots.size, quiz.draw?.let { quiz.slots.size }, quiz.map != null, quiz.targets, quiz.hasObscure, quiz.hasClues)
 
 fun Addition.summary() = AdditionSummary(id, title, isPack, total = if (isPack) quizzes.size else quizzes.single().quiz.slots.size)
 
-fun LibraryQuiz.board(options: Options) = with(quiz) {
+/** [asked] is what to find, which is empty for a quiz with a draw until the round starts. */
+fun LibraryQuiz.board(options: Options, asked: List<Slot>) = with(quiz) {
     val target = options.target.takeUnless { options.potato }
-    val blanks = if (options.potato) emptyList() else if (target == null) slots.map { Blank(it.hint.takeIf { options.clues }, it.x, it.y, it.shape) } else List(target) { Blank(null, null, null, null) }
+    val unknown = if (options.potato) 0 else target ?: draw?.takeIf { asked.isEmpty() }
+    val blanks = if (unknown != null) List(unknown) { Blank(null, null, null, null, null) }
+    else asked.map { Blank(it.hint.takeIf { options.clues }, it.picture?.let(Pictures::dataUrl), it.x, it.y, it.shape) }
     Update.QuizBoard(
         title = when {
             options.potato -> "${if (options.obscure) "Obscure hot" else "Hot"} potato: $title"
@@ -201,7 +206,7 @@ private const val MOST_SAID = 20
 
 /** The game as seen by one [viewer], or by the TV when null. */
 fun Game.stateFor(viewer: Player?): Update.State {
-    val slots = selected?.quiz?.slots.orEmpty()
+    val slots = asked
     val target = options.target
     val finders = { slot: Int -> players.filter { slot in it.found }.map { it.id } }
     val whoFilled = { blank: Int -> if (target == null) finders(blank) else players.filter { it.score > blank }.map { it.id } }

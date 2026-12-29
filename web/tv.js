@@ -231,7 +231,7 @@ const subcategoryButton = ([subcategory, quizzes], index) =>
 
 function quizButton(summary) {
   const button = tile(summary.id, summary.title, summary.targets.length ? `Name any ${choicesText(summary.targets)}`
-    : `${summary.total} answers, ${clockText(summary.seconds * 1000)}${summary.isMap ? ", map" : ""}`);
+    : `${summary.drawnFrom ? `${summary.total} of ${summary.drawnFrom} at random` : `${summary.total} answers`}, ${clockText(summary.seconds * 1000)}${summary.isMap ? ", map" : ""}`);
   button.append(el("b", { className: `level ${summary.difficulty}`, textContent: LEVELS[summary.difficulty] }));
   button.onclick = () => {
     justPicked = state?.players.length > 0;

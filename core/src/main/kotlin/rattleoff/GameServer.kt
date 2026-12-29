@@ -210,6 +210,7 @@ class GameServer(
         private var player: Player? = null
         private var shownQuiz: LibraryQuiz? = null
         private var shownOptions: Options? = null
+        private var shownAsked: List<Slot>? = null
         private var shownStandings: List<Standing>? = null
 
         fun send(update: Update) {
@@ -220,9 +221,10 @@ class GameServer(
             val quiz = game.selected
             // The timer only changes the state, not the board.
             val options = game.options.copy(timed = true)
-            if (quiz != null && (quiz !== shownQuiz || options != shownOptions)) send(quiz.board(game.options))
+            if (quiz != null && (quiz !== shownQuiz || options != shownOptions || game.asked !== shownAsked)) send(quiz.board(game.options, game.asked))
             shownQuiz = quiz
             shownOptions = options
+            shownAsked = game.asked
             if (scores.standings !== shownStandings) send(Update.People(scores.names, scores.standings))
             shownStandings = scores.standings
             send(game.stateFor(player))
@@ -291,7 +293,7 @@ class GameServer(
             val turn = game.potato
             if (turn != null && turn.holder !== guesser) return
             val result = game.guess(guesser, request.text.take(MAX_GUESS), request.entry, request.clue)
-            val answer = result.slots.firstOrNull()?.let { game.selected?.quiz?.slots?.get(it)?.answer }
+            val answer = result.slots.firstOrNull()?.let { game.asked[it].answer }
             val reply = Update.Guessed(request.text, request.entry, result.outcome, answer, result.slots, request.clue)
             send(reply)
             // A team sharing one phone can follow along on the TV, and so can everyone in hot potato. In a race it would give answers away.

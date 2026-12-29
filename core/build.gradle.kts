@@ -28,10 +28,11 @@ dependencies {
 // Each folder is a pack. Quizzes are known by file name alone, so that moving one to another pack keeps its scores.
 val quizFiles = rootProject.fileTree("quizzes") { include("*/*.json") }
 
-// The web pages and quizzes are packed into the jar, so the APK carries them too.
+// The web pages, pictures and quizzes are packed into the jar, so the APK carries them too.
 // Folders inside a jar can't be listed, hence the index.
 tasks.processResources {
     from(rootProject.file("web")) { into("web") }
+    from(rootProject.file("pictures")) { into("pictures") }
     from(quizFiles.files) {
         into("quizzes")
         duplicatesStrategy = DuplicatesStrategy.FAIL

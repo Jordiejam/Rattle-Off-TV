@@ -37,6 +37,8 @@ data class Quiz(
     val targets: List<Int> = emptyList(),
     /** For answers that are too easy to guess at: players pick a blank by its hint, and an answer only counts for that one. */
     val pickClue: Boolean = false,
+    /** For playing a few of a long list at a time: how many to pick at random each round. */
+    val draw: Int? = null,
     val slots: List<Slot>,
 ) {
     /** Whether scores at this and [other] compare: the same quiz, even if it has moved to another category or been rated again. */
@@ -45,8 +47,8 @@ data class Quiz(
 
     val hasObscure get() = targets.isNotEmpty() && slots.any { it.known }
 
-    /** Whether it has hints that it can be played without. In a fill-in-the-blanks quiz or one to pick from, they're the question. */
-    val hasClues get() = !pickClue && targets.isEmpty() && map == null && slots.any { it.hint != null } && slots.none { it.hint.orEmpty().contains(GAP) }
+    /** Whether it has hints that it can be played without. In a fill-in-the-blanks quiz, or one with [pickClue] or a [draw], they're the question. */
+    val hasClues get() = !pickClue && draw == null && targets.isEmpty() && map == null && slots.any { it.hint != null } && slots.none { it.hint.orEmpty().contains(GAP) }
 
     /** Whether [other] is another version of this quiz, such as one with its map redrawn. */
     fun isVersionOf(other: Quiz) = title == other.title && slots.map { it.answer } == other.slots.map { it.answer }
@@ -56,7 +58,7 @@ data class Quiz(
         if (title.isBlank()) add("The quiz needs a title.")
         if (title.length > MAX_TEXT) add("The title is too long.")
         if (seconds !in SECONDS) add("The time limit must be between ${SECONDS.first} and ${SECONDS.last} seconds.")
-        val sizes = if (targets.isEmpty()) SLOTS else SLOTS_TO_PICK_FROM
+        val sizes = if (targets.isEmpty() && draw == null) SLOTS else SLOTS_TO_PICK_FROM
         if (slots.size !in sizes) add("A quiz needs between ${sizes.first} and ${sizes.last} answers, this has ${slots.size}.")
         if (targets.isNotEmpty()) {
             if (targets.any { it !in 1..minOf(slots.size, SLOTS.last) }) add("Each target must be at least 1, and no more than there are answers.")
@@ -69,8 +71,17 @@ data class Quiz(
         if (pickClue) {
             if (targets.isNotEmpty()) add("A quiz where you pick a clue can't have targets.")
             if (map != null) add("A quiz where you pick a clue can't have a map.")
-            if (slots.any { it.hint.isNullOrBlank() }) add("Every answer needs a hint if players are to pick a clue.")
+            if (slots.any { !it.hasClue }) add("Every answer needs a hint or picture if players are to pick a clue.")
         }
+        if (draw != null) {
+            if (draw !in 1..minOf(slots.size - 1, SLOTS.last)) add("The draw must be at least 1, and fewer than there are answers.")
+            if (targets.isNotEmpty()) add("A quiz with a draw can't have targets.")
+            if (map != null) add("A map quiz can't have a draw.")
+            if (slots.any { !it.hasClue }) add("Every answer needs a hint or picture if only some are drawn.")
+        }
+        val pictures = slots.mapNotNull { it.picture }
+        if (pictures.isNotEmpty() && (targets.isNotEmpty() || map != null)) add("A quiz with targets or a map can't have pictures.")
+        pictures.filter { !Pictures.has(it) }.forEach { add("The app has no picture called \"$it\".") }
         slots.forEachIndexed { index, slot ->
             val label = "Answer ${index + 1}"
             if (AnswerMatcher.keyOf(slot.answer).isEmpty()) add("$label (\"${slot.answer}\") has no letters or numbers to type.")
@@ -86,13 +97,17 @@ data class Slot(
     val answer: String,
     val accept: List<String> = emptyList(),
     val hint: String? = null,
+    /** One of the app's own [Pictures] to show as a clue, such as "flags/fr.webp". */
+    val picture: String? = null,
     /** Too well known to count in obscure mode. A quiz with none of these doesn't offer it. */
     val known: Boolean = false,
     val x: Double? = null,
     val y: Double? = null,
     /** An area of the map to colour in, as an SVG path. Without one, a map slot is a dot. */
     val shape: String? = null,
-)
+) {
+    val hasClue get() = !hint.isNullOrBlank() || picture != null
+}
 
 /** The backdrop for a map quiz. Slot positions use the same [width] by [height] coordinates. */
 @Serializable

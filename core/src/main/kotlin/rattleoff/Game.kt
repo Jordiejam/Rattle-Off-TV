@@ -115,6 +115,16 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     var potato: HotPotato? = null
         private set
 
+    /** What to find this round, by blank: all of the selected quiz, or what was drawn from it. Empty until there's a draw. */
+    var asked: List<Slot> = emptyList()
+        private set
+
+    /** Where each of [asked] is in the quiz. */
+    private var drawn: List<Int> = emptyList()
+
+    /** What's still to come from each quiz with a draw, so that nothing repeats until it has all been seen. */
+    private val decks = mutableMapOf<LibraryQuiz, List<Int>>()
+
     private var startedAt = 0L
     private var potatoesStarted = 0
 
@@ -188,6 +198,21 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (phase != Phase.LOBBY || selected === quiz) return
         selected = quiz
         options = quiz.quiz.usualOptions()
+        clearDraw()
+    }
+
+    private fun clearDraw() {
+        asked = selected?.quiz?.takeIf { it.draw == null }?.slots.orEmpty()
+        drawn = asked.indices.toList()
+    }
+
+    private fun drawFrom(quiz: LibraryQuiz) {
+        val count = quiz.quiz.draw ?: return
+        val left = decks[quiz].orEmpty()
+        val shuffled = quiz.quiz.slots.indices.shuffled()
+        drawn = (left + (shuffled - left.toSet())).take(count)
+        decks[quiz] = if (left.size > count) left.drop(count) else shuffled - drawn.toSet()
+        asked = drawn.map { quiz.quiz.slots[it] }
     }
 
     fun choose(options: Options) {
@@ -203,6 +228,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (selected == null || everyone.none { it.connected }) return
         everyone.removeAll { !it.connected }
         everyone.forEach { it.startRound(barredFor(it)) }
+        drawFrom(selected!!)
         potato = if (options.potato) HotPotato(startingWith(potatoesStarted++), selected!!.quiz.slots, options.obscure) else null
         timedOut = false
         isNewRecord = false
@@ -238,7 +264,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (phase != Phase.PLAYING || quiz == null || isDone(player)) return GuessResult(Outcome.MISS)
         potato?.let { return guessInTurn(it, player, quiz, text, entry) }
         if (quiz.quiz.pickClue) return guessForClue(player, quiz, text, entry, clue)
-        val slots = quiz.matcher.match(text, entry, player.found)
+        val slots = blanksFor(quiz, text, entry, player.found)
         val fresh = slots - player.found
         return when {
             slots.isEmpty() -> GuessResult(Outcome.MISS)
@@ -246,21 +272,29 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
             options.obscure && fresh.any { quiz.quiz.slots[it].known } -> GuessResult(Outcome.KNOWN, slots)
             everyone.size == 1 && fresh.any { it in player.barred } -> GuessResult(Outcome.USED, slots)
             else -> {
-                player.fill(fresh, clock() - startedAt, options.target ?: quiz.quiz.slots.size)
+                player.fill(fresh, clock() - startedAt, options.target ?: asked.size)
                 finishIfEveryoneIsDone()
                 GuessResult(Outcome.FOUND, fresh)
             }
         }
     }
 
+    /** The blanks that a guess names. Answers that weren't drawn count as found, so that typing a shorter one isn't held up by them. */
+    private fun blanksFor(quiz: LibraryQuiz, text: String, entry: Entry, found: Set<Int>): Set<Int> {
+        if (quiz.quiz.draw == null) return quiz.matcher.match(text, entry, found)
+        val wanted = drawn.filterIndexed { blank, _ -> blank !in found }
+        val slots = quiz.matcher.match(text, entry, quiz.quiz.slots.indices.toSet() - wanted.toSet())
+        return drawn.indices.filter { drawn[it] in slots }.toSet()
+    }
+
     /** Only takes answers sent with enter, or one would go in while they were still making up their mind. */
     private fun guessForClue(player: Player, quiz: LibraryQuiz, text: String, entry: Entry, clue: Int?): GuessResult {
-        if (entry != Entry.ENTER || clue == null) return GuessResult(Outcome.MISS)
-        val slots = quiz.matcher.match(text, entry, player.found)
-        return when (clue) {
-            in player.found -> GuessResult(Outcome.ALREADY, setOf(clue))
-            in slots -> {
-                player.fill(setOf(clue), clock() - startedAt, quiz.quiz.slots.size)
+        if (entry != Entry.ENTER || clue == null || clue !in drawn.indices) return GuessResult(Outcome.MISS)
+        val slots = quiz.matcher.match(text, entry, emptySet())
+        return when {
+            clue in player.found -> GuessResult(Outcome.ALREADY, setOf(clue))
+            drawn[clue] in slots -> {
+                player.fill(setOf(clue), clock() - startedAt, asked.size)
                 finishIfEveryoneIsDone()
                 GuessResult(Outcome.FOUND, setOf(clue))
             }
@@ -316,6 +350,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         phase = Phase.LOBBY
         potato = null
         deadline = null
+        clearDraw()
     }
 
     /** Dropped players still count: a locked phone shouldn't end the round for its owner. */

@@ -22,7 +22,7 @@ enum class Entry {
 class AnswerMatcher(quiz: Quiz) {
     private val slotsByKey: Map<String, Set<Int>>
 
-    /** Accepted spellings ignored because they would fit more than one answer. */
+    /** Accepted spellings ignored because they would fit more than one answer. There are none if players pick a clue, as that settles which. */
     val ambiguous: Set<String>
 
     init {
@@ -31,10 +31,13 @@ class AnswerMatcher(quiz: Quiz) {
             .flatMap { slot -> slot.accept.map { Spelling(it, keyOf(it), keyOf(slot.answer)) } }
             .filter { it.key.isNotEmpty() && it.key != it.answerKey }
         val (clear, unclear) = spellings.groupBy { it.key }.values.partition { same ->
-            same.first().key !in answers && same.distinctBy { it.answerKey }.size == 1
+            quiz.pickClue || (same.first().key !in answers && same.distinctBy { it.answerKey }.size == 1)
         }
         slotsByKey = answers.mapValues { it.value.toSet() } +
-            clear.associate { same -> same.first().key to answers.getValue(same.first().answerKey).toSet() }
+            clear.associate { same ->
+                val key = same.first().key
+                key to same.flatMap { answers.getValue(it.answerKey) }.toSet() + answers[key].orEmpty()
+            }
         ambiguous = unclear.map { it.first().text }.toSet()
     }
 

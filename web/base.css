@@ -121,6 +121,10 @@ ol, ul { list-style: none; padding: 0; }
 .slot .hint { color: var(--strong); font-weight: 700; font-variant-numeric: tabular-nums; }
 .swaps-hints :is(.found, .missed) .hint { display: none; }
 .slot .answer { flex: 1; font-weight: 700; min-width: 0; }
+/* The edge keeps white flags in view on a white page. */
+.picture { display: block; min-width: 0; min-height: 0; object-fit: contain; filter: drop-shadow(0 0 1px var(--quiet)); }
+.has-pictures .slot { position: relative; flex-direction: column; text-align: center; }
+.has-pictures .number { position: absolute; left: 0.5em; top: 0.3em; min-width: 0; }
 .slot.picked { background: var(--chosen); box-shadow: inset 0 0 0 0.12em var(--accent); }
 .slot.found .answer { color: var(--found); }
 .slot.missed .answer { color: var(--missed); }
