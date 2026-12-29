@@ -59,7 +59,7 @@ It checks every quiz first and says what to fix. Each quiz file looks like this:
 }
 ```
 
-Only `title` and `slots` are required. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. A map line's colour can be `text` or `water` to suit both light and dark mode. `tools/make-country-maps.mjs` draws the country maps.
+Only `title` and `slots` are required. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside. A map line's colour can be `text` or `water` to suit both light and dark mode. `tools/make-country-maps.mjs` draws the country maps.
 
 ## How it fits together
 
