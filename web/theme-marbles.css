@@ -1,0 +1,97 @@
+/* Every answer drops a marble in your tube. */
+@font-face { font-family: Figtree; src: url(/web/figtree.woff2); font-weight: 400 800; }
+@font-face { font-family: "Bagel Fat One"; src: url(/web/bagel-fat-one.woff2); }
+
+[data-theme="marbles"] {
+  --ground: #17204a;
+  --raised: #27326a;
+  --line: #49569a;
+  --edge: #8793cf;
+  --text: #fff;
+  --quiet: #c3cbf0;
+  --accent: #ffc61a;
+  --on-accent: #17204a;
+  --found: #7fe8bb;
+  --missed: #ffa996;
+  --strong: #ffd34d;
+  --chosen: #4b4a5e;
+  --water: #2f5c9c;
+  --on-colour: #10173a;
+  --player-1: #ff6b4a;
+  --player-2: #ffc61a;
+  --player-3: #5b9dff;
+  --player-4: #2cc78a;
+  --player-5: #f08be0;
+  --player-6: #c6f04a;
+  --player-7: #45dcec;
+  --player-8: #ffffff;
+  --font: Figtree, system-ui, sans-serif;
+  --title-font: "Bagel Fat One", Figtree, sans-serif;
+  --radius: 1.1em;
+}
+
+[data-mode="light"][data-theme="marbles"], [data-mode="light"] [data-theme="marbles"] {
+  --ground: #b9e2ff;
+  --raised: #fff;
+  --line: #7fb4da;
+  --edge: #4a6d95;
+  --text: #17204a;
+  --quiet: #3f4a75;
+  --found: #075e3f;
+  --missed: #a32812;
+  --strong: #17204a;
+  --chosen: #ffe48f;
+  --water: #7cc0ee;
+  --player-8: #c9b8a0;
+}
+
+:root[data-theme="marbles"] :where(h1, h2, .wordmark, .clock, .big, .chips li, .strip li, .racer .name, .racer .score, #verdict, .primary, .quiz:not(.theme) strong, #round-count, #count) {
+  font-family: var(--title-font); font-weight: 400; font-style: normal; letter-spacing: 0;
+}
+:root[data-theme="marbles"] { font-synthesis: none; } /* The title font has no bold */
+:root[data-theme="marbles"] .wordmark { color: var(--text); }
+:root[data-theme="marbles"] :is(.chips li, .strip li, .racer .place)::before, :root[data-theme="marbles"] .strip li::after, :root[data-theme="marbles"] .theme.chosen i {
+  --marble: radial-gradient(ellipse 17% 11% at 34% 29%, #fff 95%, transparent), radial-gradient(circle at 42% 40%, transparent 52%, rgb(16 23 58 / 0.22) 53%), linear-gradient(var(--colour), var(--colour));
+}
+
+/* TV */
+:root[data-theme="marbles"] .chips { gap: 0.6rem 1.6rem; }
+:root[data-theme="marbles"] .chips li { display: flex; align-items: center; gap: 0.7rem; padding: 0; background: none; color: var(--text); }
+:root[data-theme="marbles"] :is(.chips li, .strip li)::before { content: ""; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--marble); }
+:root[data-theme="marbles"] .theme.chosen i { background: var(--marble); }
+:root[data-theme="marbles"] .quiz:not(.theme) { padding: 1rem 1.6rem; }
+
+:root[data-theme="marbles"] .round header { align-items: center; }
+:root[data-theme="marbles"] .round .clock { font-size: 5rem; }
+:root[data-theme="marbles"] .strip li { align-items: center; font-size: min(1.9rem, 12.5rem / var(--players)); background: var(--raised); color: var(--text); padding: 0.3rem 1.4rem 0.3rem 0.4rem; }
+
+/* Beside a tall map there's room for the tubes. A full one means every answer, so with 12 it's a marble each. */
+/* Otherwise it rounds up, so that nobody with a score has an empty one. */
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] { display: grid; grid-template: auto 1fr / 36rem minmax(0, 1fr); gap: 1.4rem 3rem; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] header { flex-wrap: wrap; gap: 0 2rem; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] header h2 { flex-basis: 100%; order: 1; font-size: 2.6rem; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .clock { font-size: 7rem; order: -1; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] #round-body { grid-area: 1 / 2 / 3 / 3; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .strip { min-height: 0; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .strip li { --size: 2.1rem; position: relative; flex: 1; min-width: 0; max-width: 9rem; flex-direction: column; justify-content: flex-end; gap: 0.3rem; padding: 0; background: none; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .strip li::before {
+  order: 1; width: calc(var(--size) + 1.4rem); height: calc(12 * var(--size) + 1.4rem); padding: 0.4rem; border: 0.3rem solid var(--text); border-radius: 0.6rem 0.6rem 3rem 3rem; background: var(--raised);
+}
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .strip li::after {
+  content: ""; position: absolute; bottom: 3.7rem; width: var(--size);
+  height: calc(12 * var(--size) * var(--progress));
+  height: round(up, calc(12 * var(--size) * var(--progress)), var(--size));
+  background:
+    radial-gradient(ellipse 17% 11% at 34% 29%, #fff 95%, transparent) 0 100% / var(--size) var(--size),
+    radial-gradient(circle closest-side, var(--colour) 96%, transparent) 0 100% / var(--size) var(--size);
+  transition: height 0.4s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .strip strong { font-size: 2.6rem; line-height: 1; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .strip span { order: 2; flex: none; max-width: 100%; height: 3rem; line-height: 3rem; }
+
+:root[data-theme="marbles"] #verdict { font-size: 3.6rem; line-height: 1; overflow-wrap: anywhere; }
+:root[data-theme="marbles"] .racer { border-radius: 1.4em; }
+:root[data-theme="marbles"] .racer .place { display: flex; align-items: center; gap: 0.5em; color: var(--text); }
+:root[data-theme="marbles"] .racer .place::before { content: ""; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--marble); }
+:root[data-theme="marbles"] .slot { border-radius: 1em; }
+:root[data-theme="marbles"] .map .area { stroke: var(--text); }

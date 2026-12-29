@@ -1,6 +1,6 @@
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
-import { followDevice } from "./theme.js";
+import { applyTheme, followDevice } from "./theme.js";
 import { $, el } from "./ui.js";
 
 followDevice();
@@ -101,6 +101,7 @@ $("packs").onchange = async () => {
 const connection = new Connection("", {
   onOpen: () => memory.get("token") && joinAs(connection),
   onUpdate(update) {
+    if (update.type === "theme") applyTheme(update.id);
     if (update.type === "joined") memory.set("token", update.token);
     if (update.type !== "library") return;
     const rows = update.additions.map(row);

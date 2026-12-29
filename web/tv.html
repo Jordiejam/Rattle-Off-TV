@@ -1,11 +1,14 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="standard">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
   <title>Rattle Off</title>
   <link rel="stylesheet" href="/web/base.css">
   <link rel="stylesheet" href="/web/tv.css">
+  <link rel="stylesheet" href="/web/theme-full-volume.css">
+  <link rel="stylesheet" href="/web/theme-split-flap.css">
+  <link rel="stylesheet" href="/web/theme-marbles.css">
 </head>
 <body>
   <main data-view="lobby" class="lobby">
@@ -18,7 +21,8 @@
     <section class="choose">
       <header>
         <h2 id="shelf-title"></h2>
-        <button id="categories" hidden>All categories</button>
+        <button id="mode" hidden></button>
+        <button id="back" hidden></button>
       </header>
       <div class="quizzes">
         <div id="shelf" class="shelf"></div>
@@ -26,7 +30,7 @@
       </div>
       <div class="actions">
         <p id="lobby-note" class="quiet"></p>
-        <button id="theme"></button>
+        <button id="themes">Themes</button>
         <button id="start" class="primary">Start</button>
       </div>
     </section>
@@ -38,7 +42,7 @@
     <p id="countdown-note" class="quiet"></p>
   </main>
 
-  <main data-view="round" class="round" hidden>
+  <main id="round" data-view="round" class="round" hidden>
     <header>
       <h2 id="round-title"></h2>
       <p id="round-count"></p>

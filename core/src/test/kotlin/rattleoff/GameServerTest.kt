@@ -25,7 +25,8 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 
 class GameServerTest {
-    private val server = GameServer(Files.createTempDirectory("rattle").toFile())
+    private val dataDir = Files.createTempDirectory("rattle").toFile()
+    private val server = GameServer(dataDir)
 
     private fun serverTest(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         application { with(server) { configure() } }
@@ -73,6 +74,15 @@ class GameServerTest {
         guest.send("""{"type":"select","id":"countries-europe"}""")
         host.send("""{"type":"select","id":"countries-asia"}""")
         assertEquals("countries-asia", guest.await<Update.State> { it.selected != null }.selected)
+    }
+
+    @Test
+    fun `the TV's theme reaches every phone and is remembered`() = serverTest {
+        val phone = screen()
+        assertEquals("standard", phone.await<Update.Theme>().id)
+        screen("/screen?tv").send("""{"type":"theme","id":"marbles"}""")
+        assertEquals("marbles", phone.await<Update.Theme>().id)
+        assertEquals("marbles", Settings(dataDir.resolve("settings.json")).theme)
     }
 
     @Test

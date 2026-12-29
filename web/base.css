@@ -1,23 +1,37 @@
-:root {
+/* Every theme sets all of these. The standard one is here, and the rest have a file each. */
+[data-theme="standard"] {
   --ground: #11241f;
   --raised: #1a342d;
   --line: #2d5146;
+  --edge: #658f80; /* Outlines of things to press, so they stand out from the page */
   --text: #f7f0df;
   --quiet: #a5bdb2;
   --accent: #ffb52e;
+  --on-accent: #2a1c00;
   --found: #6fd8b0;
   --missed: #ff8a73;
   --strong: #ffb52e;
   --chosen: #3b3a1c;
   --water: #1f4a5c;
-  --on-colour: #14231e; /* Text on any player's colour, in both themes */
-  color-scheme: dark;
+  --on-colour: #14231e; /* Text on any player's colour, in both modes */
+  --player-1: #ffb52e;
+  --player-2: #6fd8b0;
+  --player-3: #ff8a73;
+  --player-4: #8fb8ff;
+  --player-5: #e79bf0;
+  --player-6: #d3e05c;
+  --player-7: #59d3e8;
+  --player-8: #ffc6a0;
+  --font: system-ui, Roboto, sans-serif;
+  --title-font: var(--font);
+  --radius: 0.6em;
 }
 
-:root[data-theme="light"] {
+[data-mode="light"][data-theme="standard"], [data-mode="light"] [data-theme="standard"] {
   --ground: #fbf8f0;
   --raised: #efe9da;
   --line: #d3cab4;
+  --edge: #85795a;
   --text: #17231f;
   --quiet: #5a685f;
   --found: #0a6b4b;
@@ -25,10 +39,12 @@
   --strong: #8f5200;
   --chosen: #ffe7b3;
   --water: #bfe0ee;
-  color-scheme: light;
 }
+
+:root { color-scheme: dark; }
+:root[data-mode="light"] { color-scheme: light; }
 /* These player colours suit bars and chips, but are too pale to read as text on a light page. */
-:root[data-theme="light"] .racer .place { color: var(--text); }
+:root[data-mode="light"] .racer .place { color: var(--text); }
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -36,11 +52,11 @@
 body {
   background: var(--ground);
   color: var(--text);
-  font-family: system-ui, Roboto, sans-serif;
+  font-family: var(--font);
   line-height: 1.3;
 }
 
-h1, h2, .wordmark { font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+h1, h2, .wordmark { font-family: var(--title-font); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
 .wordmark { color: var(--strong); font-style: italic; }
 .quiet { color: var(--quiet); }
 .clock { font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -51,12 +67,12 @@ button, .button {
   font-weight: 700;
   color: var(--text);
   background: var(--raised);
-  border: 2px solid var(--line);
-  border-radius: 0.6em;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
   padding: 0.6em 1em;
   cursor: pointer;
 }
-.primary { background: var(--accent); border-color: var(--accent); color: #2a1c00; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 button:disabled { opacity: 0.4; cursor: default; }
 button:focus-visible { outline: 0.2em solid var(--text); outline-offset: 0.1em; }
 

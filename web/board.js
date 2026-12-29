@@ -76,7 +76,7 @@ class ListBoard extends Board {
 
   bringIntoView(slot) {
     this.items[slot].scrollIntoView({ behavior: "smooth", block: "start" });
-    this.items[slot].animate([{ background: "#ffb52e" }, {}], 900);
+    this.items[slot].animate([{ background: "var(--accent)" }, {}], 900);
   }
 }
 
@@ -123,7 +123,7 @@ class PagedListBoard extends ListBoard {
 
   bringIntoView(slot) {
     this.turnTo(Math.floor(slot / this.pageSize));
-    this.items[slot].animate([{ background: "#ffb52e" }, {}], 900);
+    this.items[slot].animate([{ background: "var(--accent)" }, {}], 900);
   }
 
   /** Long names shrink onto two lines rather than being cut short. */
@@ -254,10 +254,10 @@ class MapBoard extends Board {
   }
 
   stripes(colours) {
-    const id = `stripes${colours.join("")}`.replaceAll("#", "-");
+    const id = `stripes${colours.join("").replace(/\W/g, "")}`;
     if (!this.svg.getElementById(id)) {
       const pattern = shape("pattern", { id, width: STRIPE * colours.length, height: STRIPE, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
-      pattern.append(...colours.map((colour, index) => shape("rect", { x: index * STRIPE, width: STRIPE, height: STRIPE, fill: colour })));
+      pattern.append(...colours.map((colour, index) => shape("rect", { x: index * STRIPE, width: STRIPE, height: STRIPE, style: `fill: ${colour}` })));
       this.svg.prepend(pattern);
     }
     return id;

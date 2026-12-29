@@ -1,0 +1,102 @@
+/* A station departures board. Letters sit on tiles, drawn behind the text by repeating a background once per letter. */
+@font-face { font-family: "Martian Mono"; src: url(/web/martian-mono.woff2); font-weight: 400 800; font-stretch: 75% 112.5%; }
+
+[data-theme="split-flap"] {
+  --ground: #0f1012;
+  --raised: #26282c;
+  --line: #44474d;
+  --edge: #7d8189;
+  --text: #f4f4f0;
+  --quiet: #b4b7bd;
+  --accent: #ffd21f;
+  --on-accent: #14130c;
+  --found: #f4f4f0;
+  --missed: #ff9a86;
+  --strong: #ffd21f;
+  --chosen: #4a3f0c;
+  --water: #1f4a5c;
+  --on-colour: #14130c;
+  --player-1: #ffb52e;
+  --player-2: #6fd8b0;
+  --player-3: #ff8a73;
+  --player-4: #8fb8ff;
+  --player-5: #e79bf0;
+  --player-6: #d3e05c;
+  --player-7: #59d3e8;
+  --player-8: #ffc6a0;
+  --font: system-ui, Roboto, sans-serif;
+  --title-font: "Martian Mono", monospace;
+  --radius: 0.15em;
+  --seam: rgb(0 0 0 / 0.4);
+}
+
+[data-mode="light"][data-theme="split-flap"], [data-mode="light"] [data-theme="split-flap"] {
+  --ground: #d5d7d9;
+  --raised: #f7f7f4;
+  --line: #a9adb2;
+  --edge: #666b73;
+  --text: #17181a;
+  --quiet: #474b52;
+  --found: #17181a;
+  --missed: #9c2411;
+  --strong: #17181a;
+  --chosen: #ffe06a;
+  --water: #9fcbdd;
+  --seam: rgb(0 0 0 / 0.12);
+}
+
+:root[data-theme="split-flap"] :where(.wordmark, .choose h2, .quiz:not(.theme) strong, .strip span, .strip strong, .chips li, .racer .name, .racer .score, .clock, .big, #verdict, #round-count, #count, #greeting) {
+  --tile: var(--raised);
+  font-family: var(--title-font); font-stretch: 75%; font-weight: 600; font-style: normal; text-transform: uppercase; letter-spacing: 0.16em;
+  background:
+    linear-gradient(transparent calc(50% - 0.02em), var(--seam) 0 calc(50% + 0.02em), transparent 0),
+    repeating-linear-gradient(90deg, var(--tile) 0 calc(1ch + 0.07em), transparent 0 calc(1ch + 0.16em));
+  padding: 0.12em 0;
+}
+:root[data-theme="split-flap"] :where(.wordmark, .choose h2, .clock, .big, #verdict, #round-count, #count, #greeting) { width: fit-content; }
+
+/* TV */
+:root[data-theme="split-flap"] .join .wordmark { font-size: 3.7rem; color: var(--text); }
+:root[data-theme="split-flap"] .choose header h2 { flex: 0 1 auto; margin-right: auto; font-size: 2.4rem; }
+:root[data-theme="split-flap"] .shelf:not([data-kind="themes"]) { grid-template-columns: 1fr; gap: 0.2rem; }
+:root[data-theme="split-flap"] .shelf:not([data-kind="themes"]) .quiz { display: flex; align-items: center; gap: 1.5rem; padding: 0.15rem 0.5rem; background: none; border-color: transparent; }
+:root[data-theme="split-flap"] .quiz:not(.theme) strong { flex: 1; font-size: 1.75rem; text-overflow: clip; }
+:root[data-theme="split-flap"] .shelf:not([data-kind="themes"]) .quiz span { flex: none; width: 17rem; color: var(--strong); }
+:root[data-theme="split-flap"] .shelf:not([data-kind="themes"]) .quiz:is(:focus, .chosen) strong { --tile: var(--accent); color: var(--on-accent); }
+:root[data-theme="split-flap"] .chips li { --tile: var(--colour); border-radius: 0; }
+
+:root[data-theme="split-flap"] .round header { align-items: center; }
+:root[data-theme="split-flap"] .round header h2 { font-family: var(--font); letter-spacing: 0; }
+:root[data-theme="split-flap"] .strip li { background: none; border-radius: 0; padding: 0; gap: 0.4rem; color: var(--text); border-left: 1.2rem solid var(--colour); padding-left: 0.4rem; }
+:root[data-theme="split-flap"] .strip span { text-overflow: clip; }
+:root[data-theme="split-flap"] .strip strong { --tile: var(--colour); color: var(--on-colour); }
+
+:root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] { display: grid; grid-template: auto 1fr / 36rem minmax(0, 1fr); gap: 2rem 3rem; }
+:root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] header { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+:root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .clock { font-size: 10rem; }
+:root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] #round-body { grid-area: 1 / 2 / 3 / 3; }
+:root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .strip { flex-direction: column; justify-content: flex-end; gap: 0.4rem; min-height: 0; }
+:root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .strip li { flex: 0 1 auto; max-width: none; border-left-width: 2.6rem; font-size: min(2.5rem, 12.5rem / var(--players)); }
+:root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .strip span { flex: 1; }
+
+:root[data-theme="split-flap"] #verdict { --tile: var(--accent); color: var(--on-accent); font-size: 2.5rem; overflow-wrap: anywhere; line-height: 1.24; padding-block: 0; background-size: auto 1.24em, auto; }
+:root[data-theme="split-flap"] #side .racer { border-radius: 0; background: none; padding: 0 0 0 0.6em; border-left: 1.2rem solid var(--colour); }
+:root[data-theme="split-flap"] .racer::before { display: none; }
+:root[data-theme="split-flap"] .racer .name { flex: 1 1 60%; text-overflow: clip; }
+:root[data-theme="split-flap"] .racer .note { flex: 0 1 auto; }
+:root[data-theme="split-flap"] .racer .place { color: var(--text); }
+
+/* Answers are too long and too many for a tile per letter, so each gets one wide flap. */
+:root[data-theme="split-flap"] .slot { border-radius: 0; }
+:root[data-theme="split-flap"] .slot:not(.claimed) { background: linear-gradient(transparent 50%, rgb(0 0 0 / 0.07) 0), var(--raised); }
+:root[data-theme="split-flap"] .slot.found .answer { animation: flap 0.35s ease-out; }
+@keyframes flap { from { transform: perspective(20em) rotateX(-90deg); } }
+@media (prefers-reduced-motion: reduce) { :root[data-theme="split-flap"] .slot.found .answer { animation: none; } }
+:root[data-theme="split-flap"] .map .area { stroke: var(--edge); }
+:root[data-theme="split-flap"] .map:not(.race) .found:not(text) { fill: var(--accent); }
+
+/* Phone */
+:root[data-theme="split-flap"] body > main > .wordmark { font-size: 2rem; }
+:root[data-theme="split-flap"] #greeting { font-size: 1.1rem; }
+:root[data-theme="split-flap"] main:not(.round) #verdict { font-size: 1.3rem; }
+:root[data-theme="split-flap"] .countdown :is(.big) { margin: 0 auto; }
