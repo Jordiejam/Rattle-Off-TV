@@ -30,7 +30,7 @@ Pages in `web/` are served straight from disk, so edit one and refresh to see th
 
 ## Add quizzes
 
-The app comes with packs of countries, geography, history, sport and "Name 5" quizzes. To add more, tap "Add or make quizzes" on your phone.
+The app comes with packs of countries, films, football, geography, history, science, sport and "Name 5" quizzes. To add more, tap "Add or make quizzes" on your phone.
 
 - **Quiz packs:** one file holding any number of quizzes. Save it on your phone, then choose it. You can choose several at once, or a zip of them. Adding a newer version replaces the old one, and keeps best scores for quizzes that haven't changed. If a pack has quizzes that are already in another, they move to the new one along with their best scores. Any that are built into the app are left out, and packs already on the TV lose theirs in the same way when an update builds them in.
 - **Make your own:** it writes instructions for any AI chat, then checks what you paste back.
