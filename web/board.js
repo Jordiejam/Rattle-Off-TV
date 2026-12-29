@@ -194,6 +194,7 @@ class MapBoard extends Board {
     const { width, height, paths, land, art = [], ink, insets = [] } = quiz.map;
     this.svg = shape("svg", { viewBox: `0 0 ${width} ${height}`, class: "map" });
     this.svg.style.setProperty("--map-width", width);
+    this.svg.style.setProperty("--map-height", height);
     this.svg.classList.toggle("printed", art.length > 0);
     this.svg.classList.toggle("inked", Boolean(ink));
     if (ink) this.svg.style.setProperty("--ink", ink);

@@ -6,6 +6,7 @@
   <title>Rattle Off</title>
   <link rel="stylesheet" href="/web/base.css">
   <link rel="stylesheet" href="/web/phone.css">
+  <link rel="stylesheet" href="/web/laptop.css" media="(min-width: 60rem) and (pointer: fine)">
   <link rel="stylesheet" href="/web/theme-full-volume.css">
   <link rel="stylesheet" href="/web/theme-split-flap.css">
   <link rel="stylesheet" href="/web/theme-marbles.css">
@@ -17,7 +18,7 @@
     <h1 class="wordmark">Rattle Off</h1>
     <form id="join">
       <fieldset id="regulars" hidden>
-        <legend>Played before? Tap your name</legend>
+        <legend>Played before? <span id="choose-verb">Tap</span> your name</legend>
         <div id="people" class="people"></div>
       </fieldset>
       <label id="name-label" for="name"></label>
@@ -34,18 +35,25 @@
       <p id="lobby-note" class="quiet"></p>
       <ul id="lobby-players"></ul>
     </header>
-    <div id="host-tools">
-      <div class="card">
-        <label class="option"><span class="label">Quiz</span><select id="quiz"></select></label>
-        <div id="settings" hidden></div>
-        <div id="repeats" hidden></div>
+    <section id="browse" class="wide-only">
+      <div class="find"><input id="find" type="search" placeholder="Find a quiz" aria-label="Find a quiz" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>
+      <div id="quizzes"></div>
+    </section>
+    <div class="group side">
+      <div id="host-tools">
+        <div class="card">
+          <label class="option"><span class="label">Quiz</span><select id="quiz"></select></label>
+          <h2 id="chosen" class="wide-only"></h2>
+          <div id="settings" hidden></div>
+          <div id="repeats" hidden></div>
+        </div>
+        <button id="start" class="primary">Start</button>
       </div>
-      <button id="start" class="primary">Start</button>
-    </div>
-    <div class="card">
-      <div id="sound"></div>
-      <details class="scores"><summary class="option">Leaderboard</summary><div></div></details>
-      <a href="/create" class="option">Add or make quizzes</a>
+      <div class="card">
+        <div id="sound"></div>
+        <details class="scores"><summary class="option">Leaderboard</summary><div></div></details>
+        <a href="/create" class="option">Add or make quizzes</a>
+      </div>
     </div>
   </main>
 
@@ -82,9 +90,20 @@
       <div class="card"><details class="scores"><summary class="option">Leaderboard</summary><div></div></details></div>
       <button class="leave link">Leave or change name</button>
     </section>
-    <section id="said" hidden><h3 class="quiet">Already said</h3><ul></ul></section>
-    <div id="board"></div>
-    <button id="give-up" class="link">Give up</button>
+    <div class="group answers">
+      <section id="said" hidden><h3 class="quiet">Already said</h3><ul></ul></section>
+      <div id="board"></div>
+    </div>
+    <div class="group side">
+      <section id="scores" class="wide-only"><h3 class="quiet">Scores</h3><ol></ol></section>
+      <button id="give-up" class="link">Give up</button>
+      <ul id="keys" class="wide-only quiet">
+        <li class="clue-key"><kbd>↓</kbd> next clue</li>
+        <li class="clue-key"><kbd>↑</kbd> clue before</li>
+        <li><kbd>Enter</kbd> check my answer</li>
+        <li><kbd>Esc</kbd> clear the box</li>
+      </ul>
+    </div>
     <p id="source" class="quiet"></p>
   </main>
 

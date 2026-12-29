@@ -16,6 +16,8 @@ Rattle Off is in alpha, so expect changes and the odd bug. When there's a new ve
 
 Playing alone, the TV shows what's being typed and how each guess went, so a team can share one phone. In a race, guesses stay on the phones.
 
+**On a laptop**, go to the address on the TV. The page spreads out to fill the window, with everyone's scores at the side. Whoever is in charge gets a list of quizzes to search: press `/`, type part of a name, then press Enter to pick the top one and Enter again to start. In a round, whatever you type goes in the answer box, Esc clears it, and up and down move between clues.
+
 ## Play on a computer
 
 You need Java 17 or newer.

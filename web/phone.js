@@ -1,5 +1,6 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
+import { focusWhenTyping, laptop, QuizList } from "./laptop.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
 import { hearts, PotatoTurn, secondsText } from "./potato.js";
 import { SettingsPicker, SoundControls, Switch } from "./settings.js";
@@ -17,6 +18,7 @@ const clock = new Countdown($("clock"));
 const potato = new PotatoTurn($("potato"), $("said"));
 const countdown = new Countdown($("countdown-number"));
 let quiz = null;
+const quizList = new QuizList($("find"), $("quizzes"), (id) => connection.send("select", { id }), $("start"));
 let picked = null; // The clue being answered, in a quiz where players pick one
 let library = [];
 let categories = new Map();
@@ -65,6 +67,7 @@ const updates = {
         el("optgroup", { label: subcategories.size > 1 ? `${category}: ${subcategory}` : category },
           ...group.map((q) => el("option", { value: q.id }))))));
     $("quiz").value = state?.selected ?? "";
+    quizList.fill(categories);
     markPlayed();
   },
   quiz(update) {
@@ -156,16 +159,19 @@ function renderLobby() {
     chip.style.setProperty("--colour", colourOf(player));
     return chip;
   }));
-  $("host-tools").hidden = $("sound").hidden = !isHost;
+  $("host-tools").hidden = $("sound").hidden = $("browse").hidden = !isHost;
   $("quiz").value = state.selected ?? "";
   markPlayed();
-  settings.show(library.find(({ id }) => id === state.selected), state.options);
+  const selected = library.find(({ id }) => id === state.selected);
+  $("chosen").textContent = selected?.title ?? "Pick a quiz";
+  settings.show(selected, state.options);
   $("start").disabled = !state.selected;
   renderRepeats(state.repeats);
 }
 
 /** Ticks the quizzes that someone here has played before. */
 function markPlayed() {
+  quizList.show(state);
   for (const { id, title, total, targets } of library) {
     const option = $("quiz").querySelector(`option[value="${CSS.escape(id)}"]`);
     option.textContent = `${state?.played.includes(id) ? "✓ " : ""}${targets.length ? title : `${title} (${total})`}`;
@@ -213,6 +219,9 @@ function renderRound(finished) {
   $("clock").hidden = state.remaining === null;
   if (passing) clock.set(state.remaining, secondsText, 3000);
   else clock.set(state.remaining);
+  $("scores").hidden = finished || state.players.length === 1;
+  $("scores").querySelector("ol").replaceChildren(...leaderboard(state.players, { total }).map((row, index) => (passing ? withLives(row, state.players[index]) : row)));
+  $("keys").hidden = finished || mine.done;
   $("source").textContent = finished ? quiz.source ?? "" : "";
   if (finished) {
     const place = state.players.indexOf(mine) + 1;
@@ -228,8 +237,17 @@ function renderRound(finished) {
   const picking = quiz.pickClue && !finished && !mine.done;
   $("board").classList.toggle("picking", picking);
   $("picked").hidden = !picking;
+  document.querySelectorAll(".clue-key").forEach((key) => (key.hidden = !picking));
   if (!picking && quiz.pickClue) board.pick(null);
   else if (picking && (picked === null || picked in state.found)) pick(nextClue(picked));
+}
+
+/** Adds how someone is doing in hot potato to their score. */
+function withLives(row, { id }) {
+  const lives = state.potato.lives[id];
+  row.classList.toggle("holding", id === state.potato.holder);
+  row.querySelector(".note").replaceChildren(lives ? hearts(lives) : lives === 0 ? "Out" : "Next game");
+  return row;
 }
 
 function ordinal(n) {
@@ -253,10 +271,11 @@ function leave() {
 
 document.querySelectorAll(".leave").forEach((button) => (button.onclick = leave));
 
-/** The first clue still to answer after this one, going back to the top if need be. */
-function nextClue(from) {
-  const after = (from ?? -1) + 1;
-  const order = quiz.slots.map((_, index) => (after + index) % quiz.slots.length);
+/** The first clue still to answer after this one, or before it if `step` is -1, going round to the other end if need be. */
+function nextClue(from, step = 1) {
+  const { length } = quiz.slots;
+  const start = (from ?? -1) + step;
+  const order = quiz.slots.map((_, index) => (start + step * index + length * 2) % length);
   return order.find((slot) => !(slot in state.found)) ?? null;
 }
 
@@ -329,4 +348,30 @@ $("quiz").onchange = () => connection.send("select", { id: $("quiz").value });
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");
+/* Laptops: a real keyboard, and room to show more. */
+
+$("guess").onkeydown = (event) => {
+  if (event.isComposing) return;
+  if (event.key === "Escape") {
+    $("guess").value = "";
+    guess("typing");
+  }
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (!step || !$("board").classList.contains("picking")) return;
+  event.preventDefault();
+  pick(nextClue(picked, step));
+  $("board").querySelector(".picked").scrollIntoView({ block: "nearest" });
+};
+focusWhenTyping(() => (state?.phase === "playing" ? $("guess") : null));
+
+/** The potato sits above the typing box on a phone, and gets the space below it on a laptop. */
+function layOut() {
+  $("choose-verb").textContent = laptop.matches ? "Pick" : "Tap";
+  if (laptop.matches) $("said").before($("potato"));
+  else $("guess-form").before($("potato"));
+}
+laptop.addEventListener("change", layOut);
+layOut();
+if (laptop.matches) $("name").focus();
+
 $("give-up").onclick = () => confirm(quiz.potato ? "Give up and drop out?" : "Give up and stop answering?") && connection.send("giveUp");
