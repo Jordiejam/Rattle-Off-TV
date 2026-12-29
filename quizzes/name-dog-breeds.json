@@ -1,4 +1,4 @@
-{"title": "Dog breeds", "category": "Name 5", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Breed", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Dog breeds", "category": "Name 5", "subcategory": "Animals", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Breed", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Abyssinian sand terrier", "accept": ["Abyssinian hairless dog", "Abyssinian sand terrier dog", "African Hairless Dog"]},
 {"answer": "Adirondack Pointing Dog", "accept": ["Adirondack Pointing Dog dog", "Canadian Pointer"]},
 {"answer": "Affenpinscher", "accept": ["Affenpinscher dog", "Monkey Dog"]},
