@@ -38,14 +38,17 @@ fun samePerson(a: String, b: String) = a.equals(b, ignoreCase = true)
 class Scores(private val file: File, oldBests: File? = null) {
     /** The best first. [quizId] is null once the quiz has gone or changed, [at] when the date isn't known, and [target] when it was to name them all. */
     @Serializable
-    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null, val obscure: Boolean = false)
+    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true)
+
+    /** What has to match for scores to compare. */
+    private data class Setup(val quizId: String, val target: Int?, val obscure: Boolean, val clues: Boolean)
 
     /** Someone who has been removed has no name, but still counts as an opponent. */
     @Serializable
     private data class Result(val name: String?, val score: Int, val millis: Long)
 
     private val rounds: MutableList<Round> = (load() ?: oldBests?.let(::fromBests)).orEmpty().toMutableList()
-    private val quizScores = mutableMapOf<Triple<String, Int?, Boolean>, QuizScores>()
+    private val quizScores = mutableMapOf<Setup, QuizScores>()
 
     /** Everyone who has played, the most recent first. */
     var names: List<String> = findNames()
@@ -55,10 +58,10 @@ class Scores(private val file: File, oldBests: File? = null) {
     var standings: List<Standing> = findStandings()
         private set
 
-    /** Naming 5, naming 10 and obscure mode are kept apart. */
-    fun of(quizId: String, target: Int? = null, obscure: Boolean = false) = quizScores.getOrPut(Triple(quizId, target, obscure)) {
+    /** Naming 5, naming 10, obscure mode and playing without clues are kept apart. */
+    fun of(quizId: String, target: Int? = null, obscure: Boolean = false, clues: Boolean = true) = quizScores.getOrPut(Setup(quizId, target, obscure, clues)) {
         val order = compareByDescending<Record> { it.score }.thenBy { it.millis }
-        val played = rounds.filter { it.quizId == quizId && it.target == target && it.obscure == obscure }
+        val played = rounds.filter { it.quizId == quizId && it.target == target && it.obscure == obscure && it.clues == clues }
             .flatMap { round -> round.results.mapNotNull { result -> result.name?.let { round to Record(it, result.score, result.millis) } } }
         val byPerson = played.groupBy { (_, record) -> record.name.lowercase() }
         val bests = played.map { it.second }.filter { it.score > 0 }.sortedWith(order).distinctBy { it.name.lowercase() }
@@ -70,7 +73,7 @@ class Scores(private val file: File, oldBests: File? = null) {
         )
     }
 
-    fun bests(quizId: String, target: Int? = null, obscure: Boolean = false) = of(quizId, target, obscure).bests
+    fun bests(quizId: String, target: Int? = null, obscure: Boolean = false, clues: Boolean = true) = of(quizId, target, obscure, clues).bests
 
     /** The quizzes that anyone in [people] has played, however it was set up. */
     fun playedBy(people: List<String>): Set<String> =
@@ -78,10 +81,10 @@ class Scores(private val file: File, oldBests: File? = null) {
             .mapNotNull { it.quizId }.toSet()
 
     /** Saves a round, given the winner first. Returns true if that's a new best. A round where nobody scored isn't kept. */
-    fun add(quizId: String, results: List<Record>, target: Int? = null, obscure: Boolean = false): Boolean {
+    fun add(quizId: String, results: List<Record>, target: Int? = null, obscure: Boolean = false, clues: Boolean = true): Boolean {
         val winner = results.firstOrNull()?.takeIf { it.score > 0 } ?: return false
-        val isBest = winner.beats(bests(quizId, target, obscure).firstOrNull())
-        rounds += Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, target, obscure)
+        val isBest = winner.beats(bests(quizId, target, obscure, clues).firstOrNull())
+        rounds += Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, target, obscure, clues)
         save()
         return isBest
     }

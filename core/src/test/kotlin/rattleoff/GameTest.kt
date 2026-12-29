@@ -214,6 +214,29 @@ class GameTest {
     }
 
     @Test
+    fun `clues can be turned off, with their own best scores, unless they're the question`() {
+        val quiz = LibraryQuiz("c", Quiz("C", hintLabel = "Job", slots = listOf(Slot("Ringo", hint = "Drums"))))
+        val gaps = LibraryQuiz("g", Quiz("G", slots = listOf(Slot("Help", hint = "____! (1965)"))))
+        val ann = join("Ann")
+        game.select(quiz)
+        assertEquals("Drums", quiz.board(game.options).slots.single().hint)
+        game.choose(game.options.copy(clues = false))
+        assertEquals(null, quiz.board(game.options).slots.single().hint)
+        assertEquals(null, quiz.board(game.options).hintLabel)
+        game.start()
+        now += Game.COUNTDOWN_MILLIS
+        ann.say("ringo")
+        assertEquals(1, game.bests.size)
+        assertEquals(1, Scores(folder.resolve("rounds.json")).bests("c", clues = false).size)
+        game.backToLobby()
+        game.choose(game.options.copy(clues = true))
+        assertEquals(emptyList(), game.bests)
+        game.select(gaps)
+        game.choose(game.options.copy(clues = false))
+        assertTrue(game.options.clues)
+    }
+
+    @Test
     fun `racing to a target shows how far along everyone is, and times each target in proportion`() {
         val (ann, bob) = naming(Options(4, timed = true), "Ann", "Bob")
         assertEquals(120_000, game.remaining)

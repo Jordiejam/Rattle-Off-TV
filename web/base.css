@@ -117,6 +117,7 @@ ol, ul { list-style: none; padding: 0; }
 .slot { display: flex; align-items: center; gap: 0.5em; background: var(--raised); border-radius: 0.35em; padding: 0 0.6em; min-width: 0; }
 .slot .number { color: var(--quiet); font-size: 0.75em; min-width: 1.6em; font-variant-numeric: tabular-nums; }
 .slot .hint { color: var(--strong); font-weight: 700; font-variant-numeric: tabular-nums; }
+.swaps-hints :is(.found, .missed) .hint { display: none; }
 .slot .answer { flex: 1; font-weight: 700; min-width: 0; }
 .slot.found .answer { color: var(--found); }
 .slot.missed .answer { color: var(--missed); }

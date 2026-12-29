@@ -135,6 +135,7 @@ data class QuizSummary(
     val isMap: Boolean,
     val targets: List<Int>,
     val hasObscure: Boolean,
+    val hasClues: Boolean,
 )
 
 /** A pack or quiz someone added, so that it can be listed and deleted. */
@@ -150,18 +151,18 @@ data class PlayerSummary(val id: Int, val name: String, val colour: Int, val sco
 @Serializable
 data class Revealed(val answer: String, val foundBy: List<Int>)
 
-fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcategory, quiz.difficulty, quiz.seconds, quiz.slots.size, quiz.map != null, quiz.targets, quiz.hasObscure)
+fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcategory, quiz.difficulty, quiz.seconds, quiz.slots.size, quiz.map != null, quiz.targets, quiz.hasObscure, quiz.hasClues)
 
 fun Addition.summary() = AdditionSummary(id, title, isPack, total = if (isPack) quizzes.size else quizzes.single().quiz.slots.size)
 
 fun LibraryQuiz.board(options: Options) = with(quiz) {
     val target = options.target
-    val blanks = if (target == null) slots.map { Blank(it.hint, it.x, it.y, it.shape) } else List(target) { Blank(null, null, null, null) }
+    val blanks = if (target == null) slots.map { Blank(it.hint.takeIf { options.clues }, it.x, it.y, it.shape) } else List(target) { Blank(null, null, null, null) }
     Update.QuizBoard(
         title = if (target == null) title else "Name $target${if (options.obscure) " obscure" else ""}: $title",
         seconds = secondsFor(target),
         answerLabel = answerLabel,
-        hintLabel = hintLabel.takeIf { target == null },
+        hintLabel = hintLabel.takeIf { target == null && options.clues },
         source = source,
         map = map,
         target = target,

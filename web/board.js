@@ -49,6 +49,10 @@ class Board {
   }
 }
 
+const ROOMY_HINT = 30; // In letters: any longer and there's no room beside it, so the answer takes its place
+
+const longest = (texts) => Math.max(...texts.map((text) => text?.length ?? 0));
+
 class ListBoard extends Board {
   constructor(quiz) {
     super(quiz);
@@ -58,6 +62,7 @@ class ListBoard extends Board {
         slot.hint ? el("span", { className: "hint", textContent: slot.hint }) : null,
         el("span", { className: "answer" })));
     this.node = el("ol", { className: "list-board" + (quiz.hintLabel ? " has-hints" : "") }, ...this.items);
+    this.node.classList.toggle("swaps-hints", longest(quiz.slots.map((slot) => slot.hint)) > ROOMY_HINT);
   }
 
   draw(slot, answer, look) {
@@ -84,8 +89,6 @@ const TV_ROWS = 15;
 const SNUG_ROWS = 17; // Only when it saves turning a page
 const LONG_HINT = 7; // In letters: "$2.94bn" is fine beside an answer, an actor's name needs room
 const LONG_ANSWER = 26;
-
-const longest = (texts) => Math.max(...texts.map((text) => text?.length ?? 0));
 const PAGE_MILLIS = 7000;
 
 /** A list that never scrolls: it fits the TV, turning pages when there's too much to read at once. */

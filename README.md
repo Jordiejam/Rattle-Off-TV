@@ -53,6 +53,8 @@ Once you've picked a quiz, you can turn its timer on or off on the TV or the hos
 
 In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. When you play alone, answers you've used in earlier rounds alone don't count. On your phone, you can turn that off with "No repeats", or reset it to make the quiz's whole list available again.
 
+If a quiz shows clues beside its blanks, you can turn them off for a harder round, which has its own best scores. Fill-in-the-blanks quizzes always show theirs. That means any quiz with `__` in a `hint`.
+
 ## Themes
 
 Pick one with the "Themes" button on the TV, where light and dark mode are too. Phones match the theme, but follow their own light or dark setting.

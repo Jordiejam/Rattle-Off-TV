@@ -8,6 +8,8 @@ private val SLOTS = 1..300
 /** Far more fit when they're not all on screen as blanks. */
 private val SLOTS_TO_PICK_FROM = 1..2000
 private const val MAX_TEXT = 100
+/** Marks a missing word in a hint. */
+private const val GAP = "__"
 
 /** How hard a quiz is, for choosing between them. It doesn't change how it plays. */
 @Serializable
@@ -40,6 +42,9 @@ data class Quiz(
         other != null && copy(category = other.category, subcategory = other.subcategory, difficulty = other.difficulty) == other
 
     val hasObscure get() = targets.isNotEmpty() && slots.any { it.known }
+
+    /** Whether it has hints that it can be played without. In a fill-in-the-blanks quiz, they're the question. */
+    val hasClues get() = targets.isEmpty() && map == null && slots.any { it.hint != null } && slots.none { it.hint.orEmpty().contains(GAP) }
 
     /** Whether [other] is another version of this quiz, such as one with its map redrawn. */
     fun isVersionOf(other: Quiz) = title == other.title && slots.map { it.answer } == other.slots.map { it.answer }

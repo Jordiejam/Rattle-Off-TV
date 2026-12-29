@@ -29,7 +29,7 @@ class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
 
 /** How a quiz is to be played. [target] is how many to name, or null for all of them. */
 @Serializable
-data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false)
+data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true)
 
 /** Whether someone's [used] answers at a quiz are [barred], and how many there are. */
 @Serializable
@@ -42,7 +42,8 @@ fun Quiz.usualOptions() = Options(targets.firstOrNull(), timed = targets.isEmpty
 fun Quiz.secondsFor(target: Int?) = if (target == null) seconds else seconds * target / targets.first()
 
 fun Quiz.allows(options: Options) =
-    (if (targets.isEmpty()) options.target == null else options.target in targets) && (hasObscure || !options.obscure)
+    (if (targets.isEmpty()) options.target == null else options.target in targets) &&
+        (hasObscure || !options.obscure) && (hasClues || options.clues)
 
 /** Someone on a phone, and their progress in the current round. */
 class Player(val id: Int, val name: String, val colour: Int) {
@@ -118,7 +119,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     val host: Player? get() = everyone.firstOrNull { it.connected }
 
     /** How everyone has done at the selected quiz, played this way. */
-    val quizScores: QuizScores? get() = selected?.let { scores.of(it.id, options.target, options.obscure) }
+    val quizScores: QuizScores? get() = selected?.let { scores.of(it.id, options.target, options.obscure, options.clues) }
     val bests: List<Record> get() = quizScores?.bests.orEmpty()
 
     /** The quizzes that anyone here has played before, for picking the next one. */
@@ -260,7 +261,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         }
         // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
         if (!options.timed) return
-        isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.target, options.obscure)
+        isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.target, options.obscure, options.clues)
     }
 
     companion object {

@@ -19,11 +19,16 @@ export class SettingsPicker {
       this.targets = summary.targets.map((target) => this.button(`Name ${target}`, () => ({ target })));
       this.timer = this.button("", () => ({ timed: !this.options.timed }));
       this.obscure = summary.hasObscure ? this.button("Obscure", () => ({ obscure: !this.options.obscure })) : null;
-      this.holder.replaceChildren(...this.targets, ...(this.obscure ? [this.obscure] : []), this.timer);
+      this.clues = summary.hasClues ? this.button("", () => ({ clues: !this.options.clues })) : null;
+      this.holder.replaceChildren(...[...this.targets, this.obscure, this.clues, this.timer].filter(Boolean));
     }
     this.targets.forEach((button, index) => mark(button, summary.targets[index] === options.target));
     mark(this.timer, options.timed);
     if (this.obscure) mark(this.obscure, options.obscure);
+    if (this.clues) {
+      mark(this.clues, options.clues);
+      this.clues.textContent = options.clues ? "Clues: on" : "Clues: off";
+    }
     this.timer.textContent = options.timed ? `Timer: ${clockText(secondsFor(summary, options.target) * 1000)}` : "Timer: off";
   }
 
