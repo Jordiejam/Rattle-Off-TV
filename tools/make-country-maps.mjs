@@ -45,7 +45,7 @@ const ATLAS_NAMES = {
   "DR Congo": "Dem. Rep. Congo", "Republic of the Congo": "Congo", "Dominican Republic": "Dominican Rep.", "Equatorial Guinea": "Eq. Guinea",
   Eswatini: "eSwatini", "Marshall Islands": "Marshall Is.", "North Macedonia": "Macedonia", "Saint Kitts and Nevis": "St. Kitts and Nevis",
   "Saint Vincent and the Grenadines": "St. Vin. and Gren.", "Solomon Islands": "Solomon Is.", "South Sudan": "S. Sudan",
-  "São Tomé and Príncipe": "São Tomé and Principe", "United States": "United States of America",
+  "São Tomé and Príncipe": "São Tomé and Principe", "United States": "United States of America", "Vatican City": "Vatican",
 };
 
 /** Too small for this atlas to include. */
