@@ -30,7 +30,7 @@ Pages in `web/` are served straight from disk, so edit one and refresh to see th
 
 ## Add quizzes
 
-The app comes with the countries of each continent, and the "Name 5" quizzes. To add more, tap "Add quizzes" on your phone.
+The app comes with the countries of each continent, and the "Name 5" quizzes. To add more, tap "Add or make quizzes" on your phone.
 
 - **Quiz packs:** one file holding any number of quizzes. Save it on your phone, then choose it. You can choose several at once, or a zip of them. Adding a newer version replaces the old one, and keeps best scores for quizzes that haven't changed. If a pack has quizzes that are already in another, they move to the new one along with their best scores.
 - **Make your own:** it writes instructions for any AI chat, then checks what you paste back.
@@ -59,7 +59,7 @@ If a quiz shows clues beside its blanks, you can turn them off for a harder roun
 
 Pick one with the "Themes" button on the TV, where light and dark mode are too. Phones match the theme, but follow their own light or dark setting.
 
-Use the TV sound buttons under Themes or in the host phone’s lobby to mute effects or adjust their volume. The TV remembers both settings. Phones stay silent. When playing on a computer, click or press a key on the TV page to enable audio.
+Use the TV sound settings under Themes or in the host phone’s lobby to mute effects or adjust their volume. The TV remembers both settings. Phones stay silent. When playing on a computer, click or press a key on the TV page to enable audio.
 
 Each theme has a matching folder in `web/sounds/`. Use the same MP3 filenames as `standard`. The TV varies the pitch of the tick and correct answer to match the clock and scoring streaks. Run `node --test tests/sounds.test.mjs` with Node 22.12+ to check playback and game events.
 

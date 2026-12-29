@@ -24,20 +24,23 @@
     </section>
     <section class="choose">
       <header>
+        <button id="back" class="link" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M12 5l-7 7 7 7"/></svg></button>
         <h2 id="shelf-title"></h2>
-        <button id="mode" hidden></button>
-        <button id="back" hidden></button>
+        <button id="leaderboard" class="link">Leaderboard</button>
+        <button id="themes" class="link">Themes</button>
+        <button id="mode" class="link" hidden></button>
       </header>
       <div class="quizzes">
         <div id="shelf" class="shelf"></div>
-        <p id="more" class="quiet" hidden>For more quizzes, tap “Add quizzes” on your phone.</p>
+        <p id="more" class="quiet" hidden>For more quizzes, tap “Add or make quizzes” on your phone.</p>
       </div>
-      <div id="sound" class="settings" hidden></div>
-      <div id="settings" class="settings" hidden></div>
-      <div class="actions">
-        <p id="lobby-note" class="quiet"></p>
-        <button id="leaderboard">Leaderboard</button>
-        <button id="themes">Themes</button>
+      <div id="play" class="card">
+        <div id="picked-quiz">
+          <strong id="picked"></strong>
+          <p id="lobby-note" class="quiet"></p>
+        </div>
+        <div id="sound" class="settings" hidden></div>
+        <div id="settings" class="settings" hidden></div>
         <button id="start" class="primary">Start</button>
       </div>
     </section>

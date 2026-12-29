@@ -13,18 +13,18 @@ class Board {
     this.claims = new Map();
   }
 
-  /** `found` maps slot numbers to answers. Only brings a slot into view if it's news. */
+  /** `found` maps slot numbers to answers. Only flashes a slot if it's news. */
   showFound(found) {
     const fresh = Object.entries(found).filter(([slot]) => !this.shown.has(+slot));
     for (const [slot, answer] of fresh) this.fill(+slot, answer, "found");
-    if (fresh.length > 0 && fresh.length <= 3) this.bringIntoView(+fresh.at(-1)[0]);
+    if (fresh.length > 0 && fresh.length <= 3) this.flash(+fresh.at(-1)[0]);
   }
 
   /** During a race: colours in who has each slot, without giving the answer away. */
   showClaimed(claimed) {
     const fresh = Object.entries(claimed).filter(([slot, finders]) => this.claims.get(+slot)?.length !== finders.length);
     for (const [slot, finders] of fresh) this.claim(+slot, finders);
-    if (fresh.length > 0 && fresh.length <= 3) this.bringIntoView(+fresh.at(-1)[0]);
+    if (fresh.length > 0 && fresh.length <= 3) this.flash(+fresh.at(-1)[0]);
   }
 
   claim(slot, finders) {
@@ -79,8 +79,8 @@ class ListBoard extends Board {
     this.items[slot].classList.add("claimed");
   }
 
-  bringIntoView(slot) {
-    this.items[slot].scrollIntoView({ behavior: "smooth", block: "start" });
+  /** Never scrolls to it: the phone stays wherever its player left it. */
+  flash(slot) {
     this.items[slot].animate([{ background: "var(--accent)" }, {}], 900);
   }
 }
@@ -124,9 +124,9 @@ class PagedListBoard extends ListBoard {
     this.pageLabel.textContent = `${first}–${Math.min(first + this.pageSize - 1, this.items.length)} of ${this.items.length}`;
   }
 
-  bringIntoView(slot) {
+  flash(slot) {
     this.turnTo(Math.floor(slot / this.pageSize));
-    this.items[slot].animate([{ background: "var(--accent)" }, {}], 900);
+    super.flash(slot);
   }
 
   /** Long names shrink onto two lines rather than being cut short. */
@@ -302,16 +302,10 @@ class MapBoard extends Board {
   }
 
   settle() {
-    this.centreOn({ x: this.quiz.map.width / 2, y: this.quiz.map.height / 2 }, "instant");
+    this.node.scrollTo((this.svg.clientWidth - this.node.clientWidth) / 2, (this.svg.clientHeight - this.node.clientHeight) / 2);
   }
 
-  centreOn({ x, y }, behavior) {
-    const scale = this.svg.clientWidth / this.quiz.map.width;
-    this.node.scrollTo({ left: x * scale - this.node.clientWidth / 2, top: y * scale - this.node.clientHeight / 2, behavior });
-  }
-
-  bringIntoView(slot) {
-    this.centreOn(this.quiz.slots[slot], "smooth");
+  flash(slot) {
     this.markers[slot].animate(this.quiz.slots[slot].shape ? [{ fillOpacity: 1 }, {}] : [{ r: DOT * 3 }, { r: DOT }], 700);
   }
 }
@@ -397,11 +391,14 @@ export class BoardHolder {
 
   /** Clears the blanks, ready for a new round of `quiz`. */
   reset(quiz) {
+    // A phone that reconnects is sent the same quiz again, and shouldn't lose its place on the map.
+    const { scrollLeft = 0, scrollTop = 0 } = quiz.title === this.quiz?.title ? this.board.node : {};
     this.quiz = quiz;
     this.board?.dispose?.();
     const List = this.paged ? PagedListBoard : ListBoard;
     this.board = quiz.map ? new MapBoard(quiz) : new List(quiz);
     this.holder.replaceChildren(this.board.node);
+    this.board.node.scrollTo(scrollLeft, scrollTop);
   }
 
   /** Call once the board is on screen, so a map can open on its centre. */

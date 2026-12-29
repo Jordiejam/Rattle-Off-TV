@@ -24,12 +24,43 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .countdown { min-height: 80vh; align-content: center; text-align: center; }
 .big { font-size: 9rem; font-weight: 800; line-height: 1; color: var(--strong); }
 
+.greeting { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 1rem; }
+.greeting h1 { font-size: 1.5rem; overflow-wrap: anywhere; }
+.greeting .leave { min-height: 2.75rem; margin-right: -1em; }
+.greeting > :is(p, ul) { grid-column: 1 / -1; }
+#lobby-players { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.3rem; }
+#lobby-players li { background: var(--colour); color: var(--on-colour); font-weight: 700; font-size: 0.95rem; border-radius: 2rem; padding: 0.1em 0.75em; overflow-wrap: anywhere; }
+#lobby-players .away { opacity: 0.5; }
+
+#lobby-note { font-size: 0.95rem; }
+#host-tools { grid-template-columns: minmax(0, 1fr); }
+
+/* Settings and links are rows in a card, split by lines. They look slim but are tall enough to tap. */
+.card { padding: 0 1rem; }
+.card .option { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3rem; line-height: 1.25; font-weight: 600; text-align: left; text-decoration: none; border-radius: 0; cursor: pointer; }
+.card > * + *, .card > * > .option + .option { border-top: 1px solid var(--line); }
+.card > :is(#settings, #repeats, #sound) { border-top: 0; }
+#host-tools .card > div > .option { border-top: 1px solid var(--line); }
+.option .label { margin-right: auto; }
+.option .label:has(small) { padding-top: 0.5rem; }
+.option .value { color: var(--quiet); font-weight: 400; font-variant-numeric: tabular-nums; }
+.option .value:not(.detail) { display: none; } /* The switch says it */
+.option small { display: block; padding-bottom: 0.5rem; color: var(--quiet); font-size: 0.85rem; font-weight: 400; }
+.option select { flex: 0 1 auto; width: auto; min-width: 0; min-height: 3rem; padding: 0; background: none; border: 0; font-size: 1.05rem; font-weight: 700; text-align-last: right; text-overflow: ellipsis; }
+.option select:focus-visible { outline: 0.15em solid var(--text); }
+.choices button { min-width: 2.9rem; min-height: 2.75rem; padding: 0 0.6rem; }
+.step { background: none; font-size: 1.4rem; line-height: 1; min-width: 2.9rem; min-height: 2.9rem; padding: 0; color: var(--strong); }
+.volume { display: inline-block; min-width: 3em; text-align: center; font-variant-numeric: tabular-nums; }
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+:is(summary, a).option::after { content: "›"; margin-left: auto; color: var(--quiet); font-size: 1.3rem; transition: transform 0.15s; }
+[open] > summary::after { transform: rotate(90deg); }
+
 fieldset { border: 0; padding: 0; min-width: 0; }
 legend { font-weight: 700; padding: 0; margin-bottom: 0.7rem; }
 .people { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-summary { font-weight: 700; padding: 0.5rem 0; cursor: pointer; }
-.scores > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding-top: 0.5rem; }
-.racer button { font-size: 0.8rem; padding: 0.3em 0.6em; }
+.scores > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding: 0.5rem 0 1rem; }
+.racer button { font-size: 0.8rem; padding: 0.3em 0.6em; background: none; color: var(--quiet); }
 
 #play-bar { position: sticky; top: 0; z-index: 2; background: var(--ground); margin: -1.25rem -1rem 0; padding: 0.7rem 1rem; border-bottom: 2px solid var(--line); }
 .status { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; margin-bottom: 0.5rem; font-weight: 800; }
@@ -45,7 +76,7 @@ summary { font-weight: 700; padding: 0.5rem 0; cursor: pointer; }
 
 .list-board { display: grid; gap: 0.35rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
 .list-board.has-hints { grid-template-columns: 1fr; }
-.list-board .slot { min-height: 2.5rem; padding: 0.3rem 0.7rem; scroll-margin-top: 7.5rem; overflow-wrap: anywhere; }
+.list-board .slot { min-height: 2.5rem; padding: 0.3rem 0.7rem; overflow-wrap: anywhere; }
 
 .map-board { height: 52vh; overflow: auto; border: 2px solid var(--line); border-radius: 0.6rem; }
 .map { width: calc(var(--map-width) * 0.67px); display: block; }

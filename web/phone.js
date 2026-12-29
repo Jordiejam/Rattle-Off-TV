@@ -1,9 +1,9 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
-import { mark, SettingsPicker, SoundControls } from "./settings.js";
+import { SettingsPicker, SoundControls, Switch } from "./settings.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, byCategory, Countdown, el, guessReply, leaderboard, placeOf, quizSections, recordText, showOnly, tableSection, winsTable } from "./ui.js";
+import { $, byCategory, colourOf, Countdown, el, guessReply, leaderboard, placeOf, quizSections, recordText, showOnly, tableSection, winsTable } from "./ui.js";
 
 const PAUSE_MILLIS = 900;
 
@@ -80,6 +80,11 @@ const updates = {
 };
 
 const sound = new SoundControls($("sound"), (sound) => connection.send("sound", { sound }));
+const noRepeats = new Switch("No repeats", (on) => connection.send("noRepeats", { on }));
+noRepeats.node.querySelector(".label").append(el("small", { textContent: "Answers you’ve used before don’t count when playing alone" }));
+const resetUsed = el("button", { type: "button", className: "option" });
+resetUsed.onclick = () => confirm("Let yourself use all of this quiz’s answers again?") && connection.send("resetUsed");
+$("repeats").append(noRepeats.node, resetUsed);
 const settings = new SettingsPicker($("settings"), (options) => connection.send("options", { options }));
 
 function join() {
@@ -140,8 +145,12 @@ function renderLobby() {
   const host = state.players.find((player) => player.id === state.hostId);
   $("greeting").textContent = `You're in, ${state.players.find((player) => player.id === me)?.name ?? ""}`;
   $("lobby-note").textContent = isHost ? "You're the host. Pick a quiz here or on the TV." : `Waiting for ${host?.name ?? "the host"} to start.`;
-  $("lobby-players").replaceChildren(...leaderboard(state.players));
-  $("host-tools").hidden = !isHost;
+  $("lobby-players").replaceChildren(...state.players.map((player) => {
+    const chip = el("li", { textContent: player.name, className: player.connected ? "" : "away" });
+    chip.style.setProperty("--colour", colourOf(player));
+    return chip;
+  }));
+  $("host-tools").hidden = $("sound").hidden = !isHost;
   $("quiz").value = state.selected ?? "";
   markPlayed();
   settings.show(library.find(({ id }) => id === state.selected), state.options);
@@ -161,9 +170,9 @@ function markPlayed() {
 function renderRepeats(repeats) {
   $("repeats").hidden = !repeats;
   if (!repeats) return;
-  mark($("no-repeats"), repeats.barred);
-  $("reset-used").hidden = !repeats.used;
-  $("reset-used").textContent = `Reset my ${repeats.used} used answer${repeats.used === 1 ? "" : "s"}`;
+  noRepeats.show(repeats.barred);
+  resetUsed.hidden = !repeats.used;
+  resetUsed.textContent = `Reset my ${repeats.used} used answer${repeats.used === 1 ? "" : "s"}`;
 }
 
 function renderScores() {
@@ -264,8 +273,6 @@ function showFeedback(update) {
 }
 
 $("quiz").onchange = () => connection.send("select", { id: $("quiz").value });
-$("no-repeats").onclick = () => connection.send("noRepeats", { on: !state.repeats.barred });
-$("reset-used").onclick = () => confirm("Let yourself use all of this quiz’s answers again?") && connection.send("resetUsed");
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");

@@ -3,7 +3,7 @@
   --ground: #11241f;
   --raised: #1a342d;
   --line: #2d5146;
-  --edge: #658f80; /* Outlines of things to press, so they stand out from the page */
+  --edge: #658f80; /* Outlines of boxes to type in, and samples */
   --text: #f7f0df;
   --quiet: #a5bdb2;
   --accent: #ffb52e;
@@ -75,11 +75,13 @@ button, .button {
   font-weight: 700;
   color: var(--text);
   background: var(--raised);
-  border: 2px solid var(--edge);
+  border: 2px solid transparent;
   border-radius: var(--radius);
   padding: 0.6em 1em;
   cursor: pointer;
 }
+/* Only one button on a screen should be primary. Ways to get around are links, which stay quiet. */
+.link { background: none; color: var(--quiet); font-weight: 600; }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 button:disabled { opacity: 0.4; cursor: default; }
 button:focus-visible { outline: 0.2em solid var(--text); outline-offset: 0.1em; }
@@ -169,6 +171,13 @@ ol, ul { list-style: none; padding: 0; }
 }
 :root body > main > h1.wordmark { font-size: min(2.6rem, 9vw); white-space: nowrap; }
 
-.settings { display: flex; flex-wrap: wrap; gap: 0.5em; }
-#sound { align-items: center; }
-.setting.chosen { border-color: var(--accent); background: var(--chosen); }
+.card { background: var(--raised); border-radius: calc(var(--radius) * 1.3); }
+/* A setting: its name and its value, with no box of its own. */
+.option { background: none; border: 0; padding: 0; color: var(--text); }
+.choices { display: inline-flex; background: var(--ground); border-radius: var(--radius); padding: 0.15em; }
+.choices button { background: none; border: 0; color: var(--quiet); }
+.choices [aria-pressed="true"] { background: var(--text); color: var(--ground); }
+.switch { flex: none; width: 2.6em; height: 1.5em; padding: 0.2em; border-radius: 1em; background: var(--quiet); }
+.switch::before { content: ""; display: block; width: 1.1em; height: 1.1em; border-radius: 50%; background: var(--ground); transition: transform 0.15s; }
+[aria-checked="true"] > .switch { background: var(--found); }
+[aria-checked="true"] > .switch::before { transform: translateX(1.1em); }

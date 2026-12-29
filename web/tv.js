@@ -107,7 +107,7 @@ function open(category = null, subcategory = null) {
   else if (openSubcategory === null) fill("categories", openCategory, [...subcategories].map(subcategoryButton));
   else fill("quizzes", inSubcategory() ? openSubcategory : openCategory, subcategories.get(openSubcategory).map(quizButton));
   $("back").hidden = openCategory === null || (categories.size === 1 && !inSubcategory());
-  $("back").textContent = inSubcategory() ? `All ${openCategory}` : "All categories";
+  $("back").ariaLabel = inSubcategory() ? `All ${openCategory}` : "All categories";
   applyTint(tintOf(categories, openCategory));
   // The buttons are new, so the remote needs putting back where it was.
   if (focused) (buttonFor(focused) ?? firstQuiz())?.focus();
@@ -117,7 +117,7 @@ function openInstead(kind, title, nodes) {
   instead = kind;
   fill(kind, title, nodes);
   $("back").hidden = false;
-  $("back").textContent = "Back to quizzes";
+  $("back").ariaLabel = "Back to quizzes";
 }
 
 // The launcher belongs to this TV. Phones always follow the game.
@@ -162,6 +162,7 @@ function fill(kind, title, nodes) {
   $("shelf-title").textContent = title;
   $("leaderboard").hidden = $("themes").hidden = instead !== null;
   $("sound").hidden = $("mode").hidden = kind !== "themes";
+  $("picked-quiz").hidden = $("start").hidden = kind === "themes";
   $("more").hidden = hasAdditions || instead !== null;
   showSettings();
   markChosen();
@@ -287,10 +288,11 @@ function renderLobby() {
     return chip;
   }));
   $("start").disabled = !state.players.length || !state.selected;
+  $("picked").textContent = library.find(({ id }) => id === state.selected)?.title ?? "";
   $("lobby-note").textContent = !state.players.length ? "Waiting for someone to join"
     : !state.selected ? "Pick a quiz"
-    : !state.options.timed ? `${quiz.title}. Not scored`
-    : `${quiz.title}. ${state.bests.length ? `Best: ${state.bests[0].score}/${quiz.slots.length} by ${state.bests[0].name}` : "No best score yet"}`;
+    : !state.options.timed ? "Not scored"
+    : state.bests.length ? `Best: ${state.bests[0].score}/${quiz.slots.length} by ${state.bests[0].name}` : "No best score yet";
   if (instead === "leaderboard") openLeaderboard();
   showSettings();
   markChosen();

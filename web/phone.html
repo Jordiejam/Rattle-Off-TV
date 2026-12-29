@@ -28,26 +28,25 @@
   </main>
 
   <main data-view="lobby" hidden>
-    <h1 id="greeting"></h1>
-    <p id="lobby-note" class="quiet"></p>
-    <ol id="lobby-players"></ol>
+    <header class="greeting">
+      <h1 id="greeting"></h1>
+      <button class="leave link">Leave</button>
+      <p id="lobby-note" class="quiet"></p>
+      <ul id="lobby-players"></ul>
+    </header>
     <div id="host-tools">
-      <label for="quiz">Quiz</label>
-      <select id="quiz"></select>
-      <div id="sound" class="settings"></div>
-      <div id="settings" class="settings" hidden></div>
+      <div class="card">
+        <label class="option"><span class="label">Quiz</span><select id="quiz"></select></label>
+        <div id="settings" hidden></div>
+        <div id="repeats" hidden></div>
+      </div>
       <button id="start" class="primary">Start</button>
     </div>
-    <section id="repeats" hidden>
-      <div class="settings">
-        <button id="no-repeats" class="setting">No repeats</button>
-        <button id="reset-used"></button>
-      </div>
-      <p class="quiet">With no repeats on, answers you’ve used before don’t count when you play Name 5 quizzes alone.</p>
-    </section>
-    <details class="scores"><summary>Leaderboard</summary><div></div></details>
-    <p><a href="/create">Add quizzes, or make your own</a></p>
-    <button class="leave">Leave or change name</button>
+    <div class="card">
+      <div id="sound"></div>
+      <details class="scores"><summary class="option">Leaderboard</summary><div></div></details>
+      <a href="/create" class="option">Add or make quizzes</a>
+    </div>
   </main>
 
   <main data-view="countdown" class="countdown" hidden>
@@ -74,11 +73,11 @@
         <button id="again" class="primary">Play again</button>
         <button id="another">Another quiz</button>
       </div>
-      <details class="scores"><summary>Leaderboard</summary><div></div></details>
-      <button class="leave">Leave or change name</button>
+      <div class="card"><details class="scores"><summary class="option">Leaderboard</summary><div></div></details></div>
+      <button class="leave link">Leave or change name</button>
     </section>
     <div id="board"></div>
-    <button id="give-up">Give up</button>
+    <button id="give-up" class="link">Give up</button>
     <p id="source" class="quiet"></p>
   </main>
 

@@ -16,32 +16,44 @@ export class SettingsPicker {
     // Only made afresh for another quiz, so that a TV remote keeps its place.
     if (summary !== this.summary) {
       this.summary = summary;
-      this.targets = summary.targets.map((target) => this.button(`Name ${target}`, () => ({ target })));
-      this.timer = this.button("", () => ({ timed: !this.options.timed }));
-      this.obscure = summary.hasObscure ? this.button("Obscure", () => ({ obscure: !this.options.obscure })) : null;
-      this.clues = summary.hasClues ? this.button("", () => ({ clues: !this.options.clues })) : null;
-      this.holder.replaceChildren(...[...this.targets, this.obscure, this.clues, this.timer].filter(Boolean));
+      this.targets = summary.targets.map((target) => el("button", { type: "button", textContent: target, ariaLabel: `Name ${target}`, onclick: () => this.change({ target }) }));
+      const count = this.targets.length ? option("Name", el("span", { className: "choices" }, ...this.targets)) : null;
+      this.obscure = summary.hasObscure ? new Switch("Obscure", (obscure) => this.change({ obscure })) : null;
+      this.clues = summary.hasClues ? new Switch("Clues", (clues) => this.change({ clues })) : null;
+      this.timer = new Switch("Timer", (timed) => this.change({ timed }));
+      this.holder.replaceChildren(...[count, this.obscure?.node, this.clues?.node, this.timer.node].filter(Boolean));
     }
-    this.targets.forEach((button, index) => mark(button, summary.targets[index] === options.target));
-    mark(this.timer, options.timed);
-    if (this.obscure) mark(this.obscure, options.obscure);
-    if (this.clues) {
-      mark(this.clues, options.clues);
-      this.clues.textContent = options.clues ? "Clues: on" : "Clues: off";
-    }
-    this.timer.textContent = options.timed ? `Timer: ${clockText(secondsFor(summary, options.target) * 1000)}` : "Timer: off";
+    this.targets.forEach((button, index) => button.setAttribute("aria-pressed", summary.targets[index] === options.target));
+    this.obscure?.show(options.obscure);
+    this.clues?.show(options.clues);
+    this.timer.show(options.timed, clockText(secondsFor(summary, options.target) * 1000));
   }
 
-  button(textContent, change) {
-    const button = el("button", { type: "button", className: "setting", textContent });
-    button.onclick = () => this.choose({ ...this.options, ...change() });
-    return button;
+  change(options) {
+    this.choose({ ...this.options, ...options });
   }
 }
 
-export function mark(button, chosen) {
-  button.classList.toggle("chosen", chosen);
-  button.setAttribute("aria-pressed", chosen);
+/** A setting's name with what changes it. */
+const option = (label, control) => el("div", { className: "option" }, el("span", { className: "label", textContent: label }), control);
+
+/** A setting that's on or off, pressed anywhere along it. Phones draw a switch, and the TV writes the value out. */
+export class Switch {
+  /** `choose` is given what it would change to. */
+  constructor(label, choose) {
+    this.value = el("span", { className: "value" });
+    this.node = el("button", { type: "button", className: "option" }, el("span", { className: "label", textContent: label }), this.value, el("i", { className: "switch" }));
+    this.node.setAttribute("role", "switch");
+    this.node.onclick = () => choose(!this.on);
+  }
+
+  /** `detail` is written instead of "On", and phones show it beside the switch. */
+  show(on, detail = null) {
+    this.on = on;
+    this.value.classList.toggle("detail", on && detail !== null);
+    this.node.setAttribute("aria-checked", on);
+    this.value.textContent = on ? detail ?? "On" : "Off";
+  }
 }
 
 /** `seconds` is the time for the smallest target. */
@@ -53,20 +65,18 @@ export const choicesText = (targets) => targets.join(", ").replace(/, (\d+)$/, "
 /** Both controllers edit the TV's saved sound settings. */
 export class SoundControls {
   constructor(holder, choose) {
-    this.toggle = el("button", { className: "setting" });
-    this.toggle.onclick = () => choose({ ...this.sound, muted: !this.sound.muted });
-    this.level = el("span", { ariaLive: "polite" });
+    this.toggle = new Switch("TV sound", (on) => choose({ ...this.sound, muted: !on }));
     const adjust = (textContent, amount) => el("button", {
-      textContent, className: "setting", ariaLabel: amount < 0 ? "Quieter" : "Louder",
+      type: "button", textContent, className: "step", ariaLabel: amount < 0 ? "Quieter" : "Louder",
       onclick: () => choose({ ...this.sound, volume: Math.max(0, Math.min(100, this.sound.volume + amount)) }),
     });
-    holder.append(this.toggle, adjust("−", -10), this.level, adjust("+", 10));
+    this.level = el("span", { className: "volume", ariaLive: "polite" });
+    holder.append(this.toggle.node, option("Volume", el("span", {}, adjust("−", -10), this.level, adjust("+", 10))));
   }
 
   show(sound) {
     this.sound = sound;
-    this.toggle.textContent = sound.muted ? "TV sound: off" : "TV sound: on";
-    mark(this.toggle, !sound.muted);
+    this.toggle.show(!sound.muted);
     this.level.textContent = sound.volume + "%";
   }
 }

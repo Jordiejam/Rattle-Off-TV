@@ -18,13 +18,16 @@ button { font-size: 1.9rem; }
 .version p { font-size: 1.3rem; }
 
 .choose { display: flex; flex-direction: column; min-height: 0; gap: 1.5rem; }
-.choose header { display: flex; align-items: center; gap: 1rem; min-height: 4.6rem; padding: 0 0.4rem; }
-.choose h2 { flex: 1; font-size: 3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.choose header button { flex: none; }
+.choose header { display: flex; align-items: center; gap: 0.6rem; min-height: 4.6rem; padding: 0 0.4rem; }
+.choose header .link { font-size: 1.75rem; padding: 0.15em 0.6em; }
+.choose header #back { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; padding: 0; margin-left: -0.5rem; color: var(--text); }
+#back svg { width: 2.4rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.choose h2 { flex: 1; font-size: 2.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choose header > button { flex: none; }
 .quizzes { flex: 1; overflow: hidden; padding: 0.4rem; }
 .quizzes p { margin-top: 1.2rem; }
-.shelf { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
-.quiz { text-align: left; padding: 0.7rem 1.2rem; min-width: 0; }
+.shelf { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+.quiz { text-align: left; padding: 0.55rem 1.1rem; min-width: 0; }
 .quiz strong, .quiz span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quiz strong { font-size: 1.7rem; }
 .quiz span { font-size: 1.5rem; font-weight: 400; color: var(--quiet); }
@@ -36,7 +39,7 @@ button { font-size: 1.9rem; }
 .level.medium { --level: var(--medium); }
 .level.hard { --level: var(--hard); }
 .quiz.chosen { border-color: var(--accent); background: var(--chosen); }
-.theme { padding: 1.4rem; background: var(--ground); color: var(--text); font-family: var(--font); }
+.theme { border-color: var(--edge); padding: 1.4rem; background: var(--ground); color: var(--text); font-family: var(--font); }
 .theme strong { font-synthesis: none; font-family: var(--title-font); font-size: 2.2rem; }
 .swatches { display: flex !important; gap: 0.6rem; margin-top: 1rem; }
 .swatches i { width: 2.6rem; height: 2.6rem; border-radius: var(--radius); background: var(--colour); }
@@ -46,10 +49,18 @@ button { font-size: 1.9rem; }
 .table .racer { font-size: 1.55rem; }
 .tables { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1rem; }
 .tables .racer { font-size: 1.3rem; padding-block: 0.1em; margin-bottom: 0.2em; }
-.settings { padding: 0 0.4rem; }
-.settings button { font-size: 1.6rem; padding: 0.3em 0.8em; }
+/* Everything about the round to come: the quiz, its settings and Start. */
+#play { display: flex; align-items: center; gap: 1.6rem; margin: 0 0.4rem; padding: 1rem 1.2rem 1rem 1.5rem; min-height: 7rem; }
+#picked-quiz { flex: 1; min-width: 0; font-size: 1.5rem; line-height: 1.2; }
+#picked { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.6rem; }
+.settings { display: flex; gap: 1.6rem; }
+.option { display: grid; justify-items: start; border-radius: 0.2em; font-size: 1.7rem; line-height: 1.2; }
+.option .label { color: var(--quiet); font-size: 1.45rem; font-weight: 400; }
+.option .switch { display: none; }
+.option:focus-visible { outline-offset: 0.35em; }
+.choices button, .step { font-size: 1.6rem; line-height: 1.2; padding: 0.05em 0.45em; }
+.step { background: none; border: 0; }
 .actions { display: flex; gap: 1rem; align-items: center; }
-.actions p { flex: 1; }
 
 .countdown { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .countdown h2 { font-size: 4rem; }
