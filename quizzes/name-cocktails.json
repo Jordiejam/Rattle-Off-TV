@@ -1,4 +1,4 @@
-{"title": "Cocktails", "category": "Name 5", "subcategory": "Food and drink", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Cocktail", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Cocktails", "category": "Name 5","subcategory": "Food and drink", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Cocktail", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "20th century", "accept": ["20th century cocktail"]},
 {"answer": "7 and 7", "accept": ["7 and 7 cocktail", "Seagram's 7 and 7-UP", "Seven & Seven"]},
 {"answer": "A Long Slow Comfortable Screw Up Against the Wall"},

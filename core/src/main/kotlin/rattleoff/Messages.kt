@@ -129,6 +129,7 @@ data class QuizSummary(
     val title: String,
     val category: String,
     val subcategory: String?,
+    val difficulty: Difficulty,
     val seconds: Int,
     val total: Int,
     val isMap: Boolean,
@@ -149,7 +150,7 @@ data class PlayerSummary(val id: Int, val name: String, val colour: Int, val sco
 @Serializable
 data class Revealed(val answer: String, val foundBy: List<Int>)
 
-fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcategory, quiz.seconds, quiz.slots.size, quiz.map != null, quiz.targets, quiz.hasObscure)
+fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcategory, quiz.difficulty, quiz.seconds, quiz.slots.size, quiz.map != null, quiz.targets, quiz.hasObscure)
 
 fun Addition.summary() = AdditionSummary(id, title, isPack, total = if (isPack) quizzes.size else quizzes.single().quiz.slots.size)
 

@@ -10,6 +10,7 @@ const CONFIRM_MILLIS = 3000;
 const SMALLEST_NAME = 0.58; // Of the usual size
 const MOST_ROWS = 8; // In a leaderboard table
 const MOST_QUIZ_ROWS = 6; // When two of them share a column
+const LEVELS = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const TALL_MAP = 1.35; // Width over height. Below this, scores fit beside the map without shrinking it
 
 followButton("mode");
@@ -216,6 +217,7 @@ const subcategoryButton = ([subcategory, quizzes], index) =>
 function quizButton(summary) {
   const button = tile(summary.id, summary.title, summary.targets.length ? `Name any ${choicesText(summary.targets)}`
     : `${summary.total} answers, ${clockText(summary.seconds * 1000)}${summary.isMap ? ", map" : ""}`);
+  button.append(el("b", { className: `level ${summary.difficulty}`, textContent: LEVELS[summary.difficulty] }));
   button.onclick = () => {
     justPicked = state?.players.length > 0;
     connection.send("select", { id: summary.id });

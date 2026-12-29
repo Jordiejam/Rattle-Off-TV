@@ -91,6 +91,16 @@ class QuizLibraryTest {
     }
 
     @Test
+    fun `quizzes without a difficulty are medium, and ratings survive a restart`() {
+        library.add("""{"name": "Rated", "quizzes": [
+            {"title": "A", "category": "Rated", "difficulty": "hard", "slots": [{"answer": "Ann"}]},
+            {"title": "B", "category": "Rated", "slots": [{"answer": "Ann"}]}
+        ]}""")
+        val rated = QuizLibrary(folder).all().map { it.summary() }.filter { it.category == "Rated" }
+        assertEquals(listOf(Difficulty.HARD, Difficulty.MEDIUM), rated.map { it.difficulty })
+    }
+
+    @Test
     fun `a new pack takes over the quizzes it shares with others, which go once they're empty`() {
         library.add(pack)
         library.add("""{"title": "One", "slots": [{"answer": "Ann"}]}""")

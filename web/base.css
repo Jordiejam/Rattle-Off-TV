@@ -11,6 +11,10 @@
   --found: #6fd8b0;
   --missed: #ff8a73;
   --strong: #ffb52e;
+  --easy: #6fd8b0;
+  --medium: #ffb52e;
+  --hard: #ff8a73;
+  --on-level: #14231e;
   --chosen: #3b3a1c;
   --water: #1f4a5c;
   --on-colour: #14231e; /* Text on any player's colour, in both modes */
@@ -37,6 +41,10 @@
   --found: #0a6b4b;
   --missed: #b93620;
   --strong: #8f5200;
+  --easy: #6cc79b;
+  --medium: #ffbe45;
+  --hard: #f58a72;
+  --on-level: #17231f;
   --chosen: #ffe7b3;
   --water: #bfe0ee;
 }

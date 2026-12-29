@@ -15,6 +15,7 @@ Reply with only JSON in exactly this format:
   "title": "Short title",
   "category": "One or two words, such as Sport",
   "subcategory": "A narrower group within the category, such as NBA",
+  "difficulty": "easy, medium or hard",
   "seconds": 600,
   "answerLabel": "What each answer is, such as Player or Country",
   "hintLabel": "What the hints show, such as Points per game",
@@ -31,6 +32,7 @@ Rules:
 - Never accept a name that would fit two answers on the list.
 - "hint" must not give the answer away. Leave out "hint" and "hintLabel" if there is nothing useful to show.
 - Leave out "subcategory" if the category is narrow enough already.
+- "difficulty" is how hard it would be for most people to get most of the answers.
 - Allow about 6 seconds per answer, between 60 and 1200 seconds overall.
 - At most 300 answers.`;
 

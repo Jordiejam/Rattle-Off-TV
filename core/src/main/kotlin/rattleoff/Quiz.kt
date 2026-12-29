@@ -1,5 +1,6 @@
 package rattleoff
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 private val SECONDS = 10..3600
@@ -8,6 +9,14 @@ private val SLOTS = 1..300
 private val SLOTS_TO_PICK_FROM = 1..2000
 private const val MAX_TEXT = 100
 
+/** How hard a quiz is, for choosing between them. It doesn't change how it plays. */
+@Serializable
+enum class Difficulty {
+    @SerialName("easy") EASY,
+    @SerialName("medium") MEDIUM,
+    @SerialName("hard") HARD,
+}
+
 /** One quiz file. Lists and maps share this format: a map quiz simply has a [map] and positioned slots. */
 @Serializable
 data class Quiz(
@@ -15,6 +24,7 @@ data class Quiz(
     val category: String = "My quizzes",
     /** A narrower group within the category, such as NBA within Sport. */
     val subcategory: String? = null,
+    val difficulty: Difficulty = Difficulty.MEDIUM,
     /** With [targets], the time for the smallest of them. */
     val seconds: Int = 300,
     val answerLabel: String = "Answer",
@@ -25,8 +35,9 @@ data class Quiz(
     val targets: List<Int> = emptyList(),
     val slots: List<Slot>,
 ) {
-    /** Whether scores at this and [other] compare: the same quiz, even if it has moved to another category. */
-    fun playsLike(other: Quiz?) = other != null && copy(category = other.category, subcategory = other.subcategory) == other
+    /** Whether scores at this and [other] compare: the same quiz, even if it has moved to another category or been rated again. */
+    fun playsLike(other: Quiz?) =
+        other != null && copy(category = other.category, subcategory = other.subcategory, difficulty = other.difficulty) == other
 
     val hasObscure get() = targets.isNotEmpty() && slots.any { it.known }
 
