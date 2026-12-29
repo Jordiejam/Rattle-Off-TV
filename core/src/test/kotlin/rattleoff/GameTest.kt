@@ -11,18 +11,20 @@ import kotlin.test.assertTrue
 
 class GameTest {
     private var now = 0L
-    private val records = Records(Files.createTempDirectory("rattle").resolve("records.json").toFile())
-    private val game = Game(records) { now }
+    private val scores = Scores(Files.createTempDirectory("rattle").resolve("rounds.json").toFile())
+    private val game = Game(scores) { now }
     private val quiz = LibraryQuiz("abc", Quiz("ABC", seconds = 60, slots = listOf(Slot("Alpha"), Slot("Bravo"), Slot("Charlie"))))
 
     private fun playing(vararg names: String): List<Player> {
-        val players = names.map { game.join(it, null) }
+        val players = names.map { join(it) }
         game.select(quiz)
         game.start()
         now += Game.COUNTDOWN_MILLIS
         game.tick()
         return players
     }
+
+    private fun join(name: String) = game.join(name, null)!!
 
     private fun Player.say(text: String) = game.guess(this, text, Entry.ENTER).outcome
 
@@ -49,7 +51,7 @@ class GameTest {
 
     @Test
     fun `guesses before the start don't count`() {
-        val ann = game.join("Ann", null)
+        val ann = join("Ann")
         game.select(quiz)
         game.start()
         assertEquals(Outcome.MISS, ann.say("alpha"))
@@ -89,14 +91,30 @@ class GameTest {
 
     @Test
     fun `an unknown token is a new player`() {
-        val ann = game.join("Ann", null)
-        assertNotSame(ann, game.join("Ann", "made-up"))
+        val ann = join("Ann")
+        assertNotSame(ann, game.join("Bob", "made-up"))
+    }
+
+    @Test
+    fun `nobody can join as someone who is playing, but anyone can pick up where they left off`() {
+        val (ann) = playing("Ann", "Bob")
+        ann.say("alpha")
+        assertNull(game.join(" ann ", null))
+        game.leave(ann)
+        assertSame(ann, join("ann"))
+        assertEquals(1, ann.score)
+    }
+
+    @Test
+    fun `someone who has played before keeps the usual spelling of their name`() {
+        scores.add("abc", listOf(Record("Zoë B", 1, 1000)))
+        assertEquals("Zoë B", join("zoë b").name)
     }
 
     @Test
     fun `the controls pass on when the host leaves`() {
-        val ann = game.join("Ann", null)
-        val bob = game.join("Bob", null)
+        val ann = join("Ann")
+        val bob = join("Bob")
         assertSame(ann, game.host)
         game.leave(ann)
         assertSame(bob, game.host)
@@ -108,7 +126,7 @@ class GameTest {
         val (ann) = playing("Ann")
         ann.say("alpha")
         assertEquals(mapOf(0 to "Alpha"), game.stateFor(null).found)
-        val bob = game.join("Bob", null)
+        val bob = join("Bob")
         assertTrue(game.stateFor(null).found.isEmpty())
         assertTrue(game.stateFor(bob).found.isEmpty())
         assertNull(game.stateFor(bob).reveal)
@@ -124,7 +142,7 @@ class GameTest {
         ann.say("alpha")
         game.end()
         assertTrue(game.isNewRecord)
-        assertEquals(Record("Ann", 1, 5000), game.record)
+        assertEquals(listOf(Record("Ann", 1, 5000)), game.bests)
 
         game.start()
         now += Game.COUNTDOWN_MILLIS

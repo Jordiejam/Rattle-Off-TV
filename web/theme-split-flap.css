@@ -63,6 +63,7 @@
 :root[data-theme="split-flap"] .quiz:not(.theme) strong { flex: 1; font-size: 1.75rem; text-overflow: clip; }
 :root[data-theme="split-flap"] .shelf:not([data-kind="themes"]) .quiz span { flex: none; width: 17rem; color: var(--strong); }
 :root[data-theme="split-flap"] .shelf:not([data-kind="themes"]) .quiz:is(:focus, .chosen) strong { --tile: var(--accent); color: var(--on-accent); }
+:root[data-theme="split-flap"] .shelf[data-kind="leaderboard"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; }
 :root[data-theme="split-flap"] .chips li { --tile: var(--colour); border-radius: 0; }
 
 :root[data-theme="split-flap"] .round header { align-items: center; }
@@ -80,7 +81,7 @@
 :root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .strip span { flex: 1; }
 
 :root[data-theme="split-flap"] #verdict { --tile: var(--accent); color: var(--on-accent); font-size: 2.5rem; overflow-wrap: anywhere; line-height: 1.24; padding-block: 0; background-size: auto 1.24em, auto; }
-:root[data-theme="split-flap"] #side .racer { border-radius: 0; background: none; padding: 0 0 0 0.6em; border-left: 1.2rem solid var(--colour); }
+:root[data-theme="split-flap"] :is(#side, .table) .racer { border-radius: 0; background: none; padding: 0 0 0 0.6em; border-left: 1.2rem solid var(--colour); }
 :root[data-theme="split-flap"] .racer::before { display: none; }
 :root[data-theme="split-flap"] .racer .name { flex: 1 1 60%; text-overflow: clip; }
 :root[data-theme="split-flap"] .racer .note { flex: 0 1 auto; }

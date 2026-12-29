@@ -2,7 +2,7 @@ import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, byCategory, categoryOf, Countdown, el, leaderboard, recordText, showOnly } from "./ui.js";
+import { $, bestsSection, byCategory, categoryOf, Countdown, el, leaderboard, recordText, showOnly, tableSection, winsTable } from "./ui.js";
 
 const PAUSE_MILLIS = 900;
 
@@ -18,11 +18,18 @@ let categories = new Map();
 let state = null;
 let me = null;
 let joining = Boolean(memory.get("token"));
+let people = { recent: [], standings: [] };
+let playing = []; // Names already in use
 
 $("name").value = memory.get("name") ?? "";
+showRegulars();
 
 const connection = new Connection("", {
-  onOpen: () => joining && join(),
+  onOpen() {
+    // Until it's back in, this phone is told what everyone can see, not its own part of it.
+    me = null;
+    if (joining) join();
+  },
   onUpdate: (update) => updates[update.type]?.(update),
   onStatus: (online) => ($("offline").hidden = online),
 });
@@ -33,6 +40,14 @@ const updates = {
     memory.set("token", token);
     // Whatever was being typed when the connection dropped still counts.
     if ($("guess").value) guess("paused");
+  },
+  nameTaken({ name }) {
+    leaveGame();
+    $("join-note").textContent = `${name} is already playing. Pick another name.`;
+  },
+  people(update) {
+    people = update;
+    showRegulars();
   },
   theme: ({ id }) => applyTheme(id),
   library({ quizzes }) {
@@ -48,6 +63,8 @@ const updates = {
     board.reset(quiz);
   },
   state(update) {
+    playing = update.players.filter((player) => player.connected).map((player) => player.name);
+    showRegulars();
     if (me === null) return;
     const previous = state?.phase;
     state = update;
@@ -63,9 +80,26 @@ function join() {
 
 $("join").onsubmit = (event) => {
   event.preventDefault();
-  memory.set("name", $("name").value);
-  join();
+  joinWithName($("name").value);
 };
+
+function joinWithName(name) {
+  $("join-note").textContent = "";
+  memory.set("name", name);
+  join();
+}
+
+/** Everyone who has played on this TV before and isn't already in. */
+function showRegulars() {
+  const free = people.recent.filter((name) => !playing.includes(name));
+  $("regulars").hidden = !free.length;
+  $("name-label").textContent = free.length ? "Or type a new name" : "What should we call you?";
+  $("people").replaceChildren(...free.map((name) => {
+    const button = el("button", { type: "button", textContent: name });
+    button.onclick = () => joinWithName(name);
+    return button;
+  }));
+}
 
 function render(previous) {
   const { phase } = state;
@@ -73,6 +107,7 @@ function render(previous) {
   applyTint(tintOf(categories, categoryOf(categories, state.selected)));
   showOnly(phase === "playing" || phase === "finished" ? "round" : phase);
   if (phase === "lobby") renderLobby();
+  if (phase === "lobby" || phase === "finished") renderScores();
   if (phase === "countdown") {
     if (moved) board.reset(quiz);
     $("countdown-title").textContent = quiz.title;
@@ -102,6 +137,20 @@ function renderLobby() {
   $("start").disabled = !state.selected;
 }
 
+function renderScores() {
+  const wins = winsTable(people.standings);
+  if (state.hostId === me) people.standings.forEach(({ name }, index) => wins[index].append(removeButton(name)));
+  document.querySelectorAll(".scores > div").forEach((place, index) => place.replaceChildren(
+    tableSection("Most wins", index ? winsTable(people.standings) : wins, "Nobody has finished a round yet."),
+    bestsSection(state.selected ? quiz : null, state.bests)));
+}
+
+function removeButton(name) {
+  const button = el("button", { textContent: "Remove", ariaLabel: `Remove ${name}` });
+  button.onclick = () => confirm(`Remove ${name} and all their scores from this TV?`) && connection.send("forget", { name });
+  return button;
+}
+
 function renderRound(finished) {
   const mine = state.players.find((player) => player.id === me);
   const total = quiz.slots.length;
@@ -118,7 +167,7 @@ function renderRound(finished) {
     const place = state.players.indexOf(mine) + 1;
     $("verdict").textContent = state.players.length === 1 ? `${mine.score} of ${total}`
       : place === 1 ? `You won with ${mine.score}` : `You came ${ordinal(place)} with ${mine.score}`;
-    $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.record, total);
+    $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.bests, total);
     $("racers").replaceChildren(...leaderboard(state.players, { total, finished }));
     $("host-after").hidden = !isHost;
   }
@@ -131,12 +180,16 @@ function ordinal(n) {
 }
 
 /** Back to the name box, with nothing tying this phone to who it was. */
-function leave() {
+function leaveGame() {
   memory.forget("token");
   joining = false;
   me = null;
   state = null;
   showOnly("join");
+}
+
+function leave() {
+  leaveGame();
   connection.restart();
 }
 

@@ -57,16 +57,64 @@ export const colourOf = (player) => `var(--player-${(player.colour % COLOURS) + 
 /** Leave out `total` before a round, when there are no scores to show. */
 export function leaderboard(players, { total, finished = false } = {}) {
   return players.map((player, index) => {
-    const row = el("li", { className: "racer" + (player.connected ? "" : " away") },
-      el("span", { className: "place", textContent: index + 1 }),
-      el("span", { className: "name", textContent: player.name }),
-      el("span", { className: "note", textContent: finished ? "" : !player.connected ? "reconnecting" : player.done ? "done" : "" }),
-      el("span", { className: "score", textContent: total ? player.score : "" }));
-    row.style.setProperty("--colour", colourOf(player));
-    row.style.setProperty("--progress", total ? player.score / total : 0);
+    const row = placeRow({
+      place: index + 1,
+      name: player.name,
+      note: finished ? "" : !player.connected ? "reconnecting" : player.done ? "done" : "",
+      score: total ? player.score : "",
+      colour: colourOf(player),
+      progress: total ? player.score / total : 0,
+    });
+    row.classList.toggle("away", !player.connected);
     return row;
   });
 }
+
+function placeRow({ place, name, note, score, colour, progress }) {
+  const row = el("li", { className: "racer" },
+    el("span", { className: "place", textContent: place }),
+    el("span", { className: "name", textContent: name }),
+    el("span", { className: "note", textContent: note }),
+    el("span", { className: "score", textContent: score }));
+  row.style.setProperty("--colour", colour);
+  row.style.setProperty("--progress", progress);
+  return row;
+}
+
+/** Everyone's wins on this TV. */
+export function winsTable(standings) {
+  const most = Math.max(1, ...standings.map(({ wins }) => wins));
+  return standings.map(({ name, wins, races }, index) => placeRow({
+    place: index + 1,
+    name,
+    note: `${races} race${races === 1 ? "" : "s"}`,
+    score: wins,
+    colour: "var(--accent)",
+    progress: wins / most,
+  }));
+}
+
+/** Each person's best at one quiz. */
+export function bestsTable(bests, total) {
+  return bests.map(({ name, score, millis }, index) => placeRow({
+    place: index + 1,
+    name,
+    note: clockText(millis),
+    score,
+    colour: "var(--accent)",
+    progress: score / total,
+  }));
+}
+
+/** A heading and its table, or a line saying why there isn't one yet. */
+export function tableSection(title, rows, whenEmpty) {
+  return el("section", { className: "table" }, el("h3", { textContent: title }),
+    rows.length ? el("ol", {}, ...rows) : el("p", { className: "quiet", textContent: whenEmpty }));
+}
+
+export const bestsSection = (quiz, bests) => quiz
+  ? tableSection(quiz.title, bestsTable(bests, quiz.slots.length), "No scores yet.")
+  : tableSection("Best scores", [], "Pick a quiz to see its best scores.");
 
 /** Everyone's colour and score in one line, for above a race. */
 export function scoreStrip(players, total) {
@@ -79,6 +127,6 @@ export function scoreStrip(players, total) {
   });
 }
 
-export function recordText(record, total) {
+export function recordText([record], total) {
   return record ? `Best so far: ${record.score}/${total} by ${record.name}, last answer at ${clockText(record.millis)}` : "No best score yet";
 }

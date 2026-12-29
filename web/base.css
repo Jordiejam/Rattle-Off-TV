@@ -131,3 +131,8 @@ ol, ul { list-style: none; padding: 0; }
 .map.race .area.missed { fill: var(--raised); fill-opacity: 1; }
 .map.race circle.missed { fill: var(--ground); }
 .map.race text.found { fill: var(--text); }
+
+.table { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.table h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 0.4em; }
+.table .note { white-space: nowrap; }
+.table .score { margin-left: auto; }

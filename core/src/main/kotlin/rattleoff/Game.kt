@@ -22,7 +22,7 @@ enum class Outcome {
 class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
 
 /** Someone on a phone, and their progress in the current round. */
-class Player(val id: Int, var name: String, val colour: Int) {
+class Player(val id: Int, val name: String, val colour: Int) {
     /** Private to this player's phone. It lets them back in after a dropped connection. */
     val token: String = UUID.randomUUID().toString()
 
@@ -59,7 +59,7 @@ class Player(val id: Int, var name: String, val colour: Int) {
  * The rules. One round at a time: lobby, countdown, playing, finished.
  * Solo is simply a round with one player. Not thread-safe; [GameServer] takes turns.
  */
-class Game(private val records: Records, private val clock: () -> Long) {
+class Game(private val scores: Scores, private val clock: () -> Long) {
     private val everyone = mutableListOf<Player>()
     private var nextId = 1
 
@@ -84,18 +84,25 @@ class Game(private val records: Records, private val clock: () -> Long) {
     /** The longest-standing player who is still connected gets the controls. */
     val host: Player? get() = everyone.firstOrNull { it.connected }
 
-    val record: Record? get() = selected?.let { records[it.id] }
+    /** Each person's best at the selected quiz. */
+    val bests: List<Record> get() = selected?.let { scores.bests(it.id) }.orEmpty()
 
     val remaining: Long? get() = deadline?.let { (it - clock()).coerceAtLeast(0) }
 
-    /** Lets someone in, or back in if their [token] is known. Joining mid-round is fine. */
-    fun join(name: String, token: String?): Player {
-        val cleanName = name.trim().take(MAX_NAME).ifEmpty { "Player" }
-        val player = everyone.find { it.token == token }?.also { it.name = cleanName }
-            ?: Player(nextId++, cleanName, rarestColour()).also { everyone += it }
+    /**
+     * Lets someone in, or back in if their [token] is known or they give the name of someone who has dropped out.
+     * Joining mid-round is fine. Returns null if someone else is playing under that name.
+     */
+    fun join(name: String, token: String?): Player? {
+        val cleanName = name.trim().take(MAX_NAME).trim().ifEmpty { "Player" }
+        val player = everyone.find { it.token == token }
+            ?: everyone.find { samePerson(it.name, cleanName) }?.also { if (it.connected) return null }
+            ?: Player(nextId++, usualSpelling(cleanName), rarestColour()).also { everyone += it }
         player.connections++
         return player
     }
+
+    private fun usualSpelling(name: String) = scores.names.find { samePerson(it, name) } ?: name
 
     /** Two people only share a colour once they've all been taken. */
     private fun rarestColour() = (0 until COLOURS).minBy { colour -> everyone.count { it.colour == colour } }
@@ -181,8 +188,7 @@ class Game(private val records: Records, private val clock: () -> Long) {
     private fun finish() {
         phase = Phase.FINISHED
         deadline = null
-        val winner = ranked.firstOrNull() ?: return
-        isNewRecord = records.submit(selected!!.id, Record(winner.name, winner.score, winner.lastFoundAt))
+        isNewRecord = scores.add(selected!!.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) })
     }
 
     companion object {

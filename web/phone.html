@@ -16,8 +16,13 @@
   <main data-view="join">
     <h1 class="wordmark">Rattle Off</h1>
     <form id="join">
-      <label for="name">What should we call you?</label>
+      <fieldset id="regulars" hidden>
+        <legend>Played before? Tap your name</legend>
+        <div id="people" class="people"></div>
+      </fieldset>
+      <label id="name-label" for="name"></label>
       <input id="name" maxlength="16" autocomplete="nickname" enterkeyhint="go" required>
+      <p id="join-note" class="problems" role="status"></p>
       <button class="primary">Join</button>
     </form>
   </main>
@@ -31,6 +36,7 @@
       <select id="quiz"></select>
       <button id="start" class="primary">Start</button>
     </div>
+    <details class="scores"><summary>Leaderboard</summary><div></div></details>
     <p><a href="/create">Add quizzes, or make your own</a></p>
     <button class="leave">Leave or change name</button>
   </main>
@@ -59,6 +65,7 @@
         <button id="again" class="primary">Play again</button>
         <button id="another">Another quiz</button>
       </div>
+      <details class="scores"><summary>Leaderboard</summary><div></div></details>
       <button class="leave">Leave or change name</button>
     </section>
     <div id="board"></div>

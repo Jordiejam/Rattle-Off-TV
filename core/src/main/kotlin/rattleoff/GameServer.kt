@@ -50,9 +50,9 @@ class GameServer(
     clock: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
     private val library = QuizLibrary(File(dataDir, "quizzes"))
-    private val records = Records(File(dataDir, "records.json"))
+    private val scores = Scores(File(dataDir, "rounds.json"), oldBests = File(dataDir, "records.json"))
     private val settings = Settings(File(dataDir, "settings.json"))
-    private val game = Game(records, clock)
+    private val game = Game(scores, clock)
 
     /** Everything touching the game or the screens takes turns through this. */
     private val turn = Mutex()
@@ -125,13 +125,13 @@ class GameServer(
         respondText("", status = if (removed) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
     }
 
-    /** Drops best scores for quizzes that [change] removes or alters, but keeps them when a pack is added again unchanged. */
+    /** Forgets the scores for quizzes that [change] removes or alters, but keeps them when a pack is added again unchanged. */
     private fun <T> changingLibrary(change: () -> T): T {
         val before = library.all()
         val result = change()
         for (old in before) {
             if (library[old.id]?.quiz == old.quiz) continue
-            records.forget(old.id)
+            scores.forgetQuiz(old.id)
             game.deselect(old.id)
         }
         val update = libraryUpdate()
@@ -169,6 +169,7 @@ class GameServer(
         private val outbox = Channel<Update>(Channel.UNLIMITED)
         private var player: Player? = null
         private var shownQuiz: LibraryQuiz? = null
+        private var shownStandings: List<Standing>? = null
 
         fun send(update: Update) {
             outbox.trySend(update)
@@ -178,6 +179,8 @@ class GameServer(
             val quiz = game.selected
             if (quiz != null && quiz !== shownQuiz) send(quiz.board())
             shownQuiz = quiz
+            if (scores.standings !== shownStandings) send(Update.People(scores.names, scores.standings))
+            shownStandings = scores.standings
             send(game.stateFor(player))
         }
 
@@ -190,7 +193,7 @@ class GameServer(
                     screens += this
                     send(Update.Theme(settings.theme))
                     send(libraryUpdate())
-                    if (isTv) showState()
+                    showState()
                 }
                 for (frame in session.incoming) {
                     val request = (frame as? Frame.Text)?.let { parse(it.readText()) } ?: continue
@@ -229,7 +232,8 @@ class GameServer(
 
         private fun join(request: Request.Join) {
             if (isTv || player != null) return
-            player = game.join(request.name, request.token).also { send(Update.Joined(it.id, it.token)) }
+            player = game.join(request.name, request.token)
+            send(player?.let { Update.Joined(it.id, it.token) } ?: Update.NameTaken(request.name))
         }
 
         private fun guess(request: Request.Guess) {
@@ -247,6 +251,7 @@ class GameServer(
                 Request.End -> game.end()
                 Request.Lobby -> game.backToLobby()
                 is Request.PickTheme -> pickTheme(request.id)
+                is Request.ForgetPerson -> scores.forgetPerson(request.name)
             }
             if (request is Request.Start) runTimer(scope)
         }

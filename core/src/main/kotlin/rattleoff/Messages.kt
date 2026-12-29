@@ -33,6 +33,10 @@ sealed interface Request {
 
     @Serializable @SerialName("theme")
     data class PickTheme(val id: String) : Control
+
+    /** Takes someone off the leaderboard and the list of people who have played. */
+    @Serializable @SerialName("forget")
+    data class ForgetPerson(val name: String) : Control
 }
 
 /** What the screens are told. Answers are only ever sent to those allowed to see them. */
@@ -40,6 +44,14 @@ sealed interface Request {
 sealed interface Update {
     @Serializable @SerialName("joined")
     data class Joined(val id: Int, val token: String) : Update
+
+    /** They couldn't join, because someone else is playing under that name. */
+    @Serializable @SerialName("nameTaken")
+    data class NameTaken(val name: String) : Update
+
+    /** Everyone who has played on this TV, [recent] with the latest first, and [standings] with the most wins first. */
+    @Serializable @SerialName("people")
+    data class People(val recent: List<String>, val standings: List<Standing>) : Update
 
     @Serializable @SerialName("library")
     data class Library(val quizzes: List<QuizSummary>, val additions: List<AdditionSummary>) : Update
@@ -69,7 +81,8 @@ sealed interface Update {
         val selected: String?,
         val players: List<PlayerSummary>,
         val hostId: Int?,
-        val record: Record?,
+        /** Each person's best at the selected quiz, the highest first. */
+        val bests: List<Record>,
         val newRecord: Boolean,
         /** The answers this screen may show so far, by slot. */
         val found: Map<Int, String>,
@@ -111,6 +124,9 @@ fun LibraryQuiz.board() = with(quiz) {
     Update.QuizBoard(title, seconds, answerLabel, hintLabel, source, map, slots.map { Blank(it.hint, it.x, it.y, it.shape) })
 }
 
+/** How many best scores the screens have room for. */
+private const val MOST_BESTS = 8
+
 /** The game as seen by one [viewer], or by the TV when null. */
 fun Game.stateFor(viewer: Player?): Update.State {
     val slots = selected?.quiz?.slots.orEmpty()
@@ -124,7 +140,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         selected = selected?.id,
         players = ranked.map { PlayerSummary(it.id, it.name, it.colour, it.score, it.connected, it.done) },
         hostId = host?.id,
-        record = record,
+        bests = bests.take(MOST_BESTS),
         newRecord = isNewRecord,
         found = if (inRound && visible != null) visible.found.associateWith { slots[it].answer } else emptyMap(),
         claimed = if (phase == Phase.PLAYING && viewer == null && players.size > 1) {

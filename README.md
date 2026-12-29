@@ -35,6 +35,14 @@ The app comes with the countries of each continent. To add more, tap "Add quizze
 
 Both stay on that TV, including when the app updates.
 
+## Players and the leaderboard
+
+Give the same name each time and Rattle Off knows it's you. Once you've played, your name is there to tap when you next join. There are no passwords, so anyone can tap it, but not while you're playing.
+
+The TV keeps every result, including when the app updates. "Leaderboard", on the TV's first screen and on phones, shows who has won the most races and the best scores at the chosen quiz. Playing alone counts towards best scores, but not wins. If a quiz changes, its best scores start again.
+
+Whoever is in charge of the game can remove people from the leaderboard on their phone.
+
 ## Themes
 
 Pick one with the "Themes" button on the TV, where light and dark mode are too. Phones match the theme, but follow their own light or dark setting.

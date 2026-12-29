@@ -26,7 +26,7 @@ import kotlinx.serialization.json.Json
 
 class GameServerTest {
     private val dataDir = Files.createTempDirectory("rattle").toFile()
-    private val server = GameServer(dataDir)
+    private val server by lazy { GameServer(dataDir) }
 
     private fun serverTest(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         application { with(server) { configure() } }
@@ -127,12 +127,12 @@ class GameServerTest {
         add("Bob")
         val phone = screen()
         phone.send("""{"type":"join","name":"Ann"}""")
-        suspend fun recordFor(id: String): Record? {
+        suspend fun bestFor(id: String): Record? {
             phone.send("""{"type":"select","id":"$id"}""")
-            return phone.await<Update.State> { it.selected == id && it.phase == Phase.LOBBY }.record
+            return phone.await<Update.State> { it.selected == id && it.phase == Phase.LOBBY }.bests.firstOrNull()
         }
         for ((id, answer) in listOf("pack-p-same" to "Ann", "pack-p-new" to "Bob")) {
-            recordFor(id)
+            bestFor(id)
             phone.send("""{"type":"start"}""")
             phone.await<Update.State> { it.phase == Phase.PLAYING }
             phone.send("""{"type":"guess","text":"$answer","entry":"enter"}""")
@@ -142,8 +142,26 @@ class GameServerTest {
         }
         add("Cat")
         phone.await<Update.Library> { it.additions.isNotEmpty() }
-        assertEquals(1, recordFor("pack-p-same")?.score)
-        assertEquals(null, recordFor("pack-p-new"))
+        assertEquals(1, bestFor("pack-p-same")?.score)
+        assertEquals(null, bestFor("pack-p-new"))
+    }
+
+    @Test
+    fun `phones hear who has played before, and can't take a name in use`() = serverTest {
+        Scores(dataDir.resolve("rounds.json")).add("countries-asia", listOf(Record("Ann", 5, 1000), Record("Bob", 4, 1000)))
+        val phone = screen()
+        assertEquals(listOf("Ann", "Bob"), phone.await<Update.People>().recent)
+        phone.send("""{"type":"join","name":"Ann"}""")
+        phone.await<Update.Joined>()
+        val other = screen()
+        assertEquals(listOf("Ann"), other.await<Update.State>().players.map { it.name })
+        other.send("""{"type":"join","name":"ann"}""")
+        assertEquals("ann", other.await<Update.NameTaken>().name)
+        other.send("""{"type":"forget","name":"Bob"}""")
+        other.send("""{"type":"join","name":"Cat"}""")
+        other.await<Update.Joined>()
+        phone.send("""{"type":"forget","name":"Ann"}""")
+        assertEquals(listOf(Standing("Bob", 0, 1)), other.await<Update.People> { "Ann" !in it.recent }.standings)
     }
 
     @Test

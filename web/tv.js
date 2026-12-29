@@ -1,10 +1,11 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { applyTheme, applyTint, followButton, THEMES, tintOf } from "./theme.js";
-import { $, byCategory, categoryOf, colourOf, Countdown, clockText, el, leaderboard, recordText, scoreStrip, showOnly } from "./ui.js";
+import { $, bestsSection, byCategory, categoryOf, colourOf, Countdown, clockText, el, leaderboard, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
 
 const CONFIRM_MILLIS = 3000;
 const SMALLEST_NAME = 0.58; // Of the usual size
+const MOST_ROWS = 8; // In a leaderboard table
 const TALL_MAP = 1.35; // Width over height. Below this, scores fit beside the map without shrinking it
 
 followButton("mode");
@@ -17,7 +18,8 @@ let state = null;
 let justPicked = false;
 let categories = new Map();
 let openCategory = null; // While null, the lobby lists the categories instead
-let choosingTheme = false; // The lobby shows the themes in place of the quizzes
+let instead = null; // What the lobby shows in place of the quizzes: "themes" or "leaderboard"
+let standings = [];
 let hasAdditions = false;
 
 const connection = new Connection("?tv", {
@@ -35,6 +37,9 @@ const updates = {
     categories = byCategory(quizzes);
     hasAdditions = additions.length > 0;
     open(openCategory);
+  },
+  people(update) {
+    standings = update.standings;
   },
   quiz(update) {
     quiz = update;
@@ -56,7 +61,7 @@ function open(category) {
   const focused = document.activeElement.dataset.key;
   const only = categories.size === 1 ? [...categories.keys()][0] : null;
   openCategory = only ?? (categories.has(category) ? category : null);
-  choosingTheme = false;
+  instead = null;
   const kind = openCategory === null ? "categories" : "quizzes";
   fill(kind, openCategory ?? "Pick a category", openCategory === null ? [...categories].map(categoryButton) : categories.get(openCategory).map(quizButton));
   $("back").hidden = openCategory === null || only !== null;
@@ -66,28 +71,41 @@ function open(category) {
   if (focused) (buttonFor(focused) ?? firstQuiz())?.focus();
 }
 
-function openThemes() {
-  choosingTheme = true;
-  fill("themes", "Themes", THEMES.map(themeButton));
+function openInstead(kind, title, nodes) {
+  instead = kind;
+  fill(kind, title, nodes);
   $("back").hidden = false;
   $("back").textContent = "Back to quizzes";
+}
+
+function openThemes() {
+  openInstead("themes", "Themes", THEMES.map(themeButton));
   firstQuiz().focus();
 }
 
-function fill(kind, title, buttons) {
+function openLeaderboard() {
+  openInstead("leaderboard", "Leaderboard", [
+    tableSection("Most wins", winsTable(standings.filter(({ races }) => races).slice(0, MOST_ROWS)), "Race someone to get on here."),
+    bestsSection(state?.selected ? quiz : null, state?.bests),
+  ]);
+}
+
+function fill(kind, title, nodes) {
   $("shelf").dataset.kind = kind;
-  $("shelf").replaceChildren(...buttons);
+  $("shelf").replaceChildren(...nodes);
   $("shelf-title").textContent = title;
+  $("leaderboard").hidden = $("themes").hidden = instead !== null;
   $("mode").hidden = kind !== "themes";
-  $("more").hidden = hasAdditions || kind === "themes";
+  $("more").hidden = hasAdditions || instead !== null;
   markChosen();
 }
 
-/** Out of the themes, or back to every category with the remote on the one just left. */
+/** Out of the themes or leaderboard, or back to every category with the remote on the one just left. */
 function stepBack() {
-  if (choosingTheme) {
+  if (instead) {
+    const opener = $(instead);
     open(openCategory);
-    $("themes").focus();
+    opener.focus();
     return;
   }
   const left = openCategory;
@@ -139,7 +157,7 @@ function offerStart() {
 }
 
 function markChosen() {
-  const chosen = choosingTheme ? document.documentElement.dataset.theme
+  const chosen = instead === "themes" ? document.documentElement.dataset.theme
     : state?.selected && (openCategory === null ? categoryOf(categories, state.selected) : state.selected);
   document.querySelectorAll(".quiz").forEach((button) => button.classList.toggle("chosen", button.dataset.key === chosen));
 }
@@ -175,7 +193,8 @@ function renderLobby() {
   $("start").disabled = !state.players.length || !state.selected;
   $("lobby-note").textContent = !state.players.length ? "Waiting for someone to join"
     : !state.selected ? "Pick a quiz"
-    : `${quiz.title}. ${recordText(state.record, quiz.slots.length)}`;
+    : `${quiz.title}. ${state.bests.length ? `Best: ${state.bests[0].score}/${quiz.slots.length} by ${state.bests[0].name}` : "No best score yet"}`;
+  if (instead === "leaderboard") openLeaderboard();
   markChosen();
   offerStart();
   fitNames();
@@ -214,7 +233,7 @@ function renderRound(finished) {
   if (finished) {
     $("verdict").textContent = verdict(players, total);
     $("verdict").style.setProperty("--longest", Math.max(...$("verdict").textContent.split(" ").map((word) => word.length)));
-    $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.record, total);
+    $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.bests, total);
     $("source").textContent = quiz.source ?? "";
   }
   board.show(state, solo ? players[0].id : null);
@@ -231,6 +250,10 @@ $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");
 $("back").onclick = stepBack;
 $("themes").onclick = openThemes;
+$("leaderboard").onclick = () => {
+  openLeaderboard();
+  $("back").focus();
+};
 
 /** Called by the TV app with its version, and the newer one if there is one. */
 window.showVersion = (installed, newer) => {
@@ -253,7 +276,7 @@ $("update").onclick = () => {
 
 function focusFirst(phase) {
   if (phase === "finished") $("again").focus();
-  if (phase === "lobby") firstQuiz()?.focus();
+  if (phase === "lobby") (firstQuiz() ?? $("back")).focus();
 }
 
 const firstQuiz = () => document.querySelector(".quiz.chosen") ?? document.querySelector(".quiz");
