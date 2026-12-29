@@ -72,8 +72,10 @@ Only `title` and `slots` are required. For a map quiz, add a `map` and give each
 
 ## Release a new version
 
-Push a tag such as `v0.2.0-alpha`, or create a release with that tag on GitHub. GitHub tests it, builds the APK and publishes it, and TVs start offering it as an update.
+1. Raise the number in `version.txt`. While it's in alpha, the middle number goes up for new features and the last one for fixes.
+2. Once that's on `main`, GitHub tests it, builds the APK and leaves a draft under [Releases](https://github.com/Jordiejam/Rattle-Off-TV/releases). Further changes to `main` refresh the draft.
+3. Install the draft's APK on a TV to try it, then edit the draft and press **Publish release**. TVs start offering it as an update.
 
-While it's in alpha, the middle number goes up for new features and the last one for fixes. Leave "Set as a pre-release" unticked, because TVs only look at the latest full release.
+Delete any older draft you decide not to publish. Don't create releases or tags by hand, because they won't have the app attached. Don't rename `build.yml` either: its run number is the build number, which has to keep going up.
 
 Android only installs an update signed with the same key as before. Keep one in the repository's secrets as `SIGNING_KEY` (the keystore file in base64, with the alias `rattle-off`) and `SIGNING_PASSWORD`.
