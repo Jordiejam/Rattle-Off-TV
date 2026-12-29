@@ -55,6 +55,10 @@ In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer sta
 
 Pick one with the "Themes" button on the TV, where light and dark mode are too. Phones match the theme, but follow their own light or dark setting.
 
+Use the TV sound buttons under Themes or in the host phone’s lobby to mute effects or adjust their volume. The TV remembers both settings. Phones stay silent. When playing on a computer, click or press a key on the TV page to enable audio.
+
+Each theme has a matching folder in `web/sounds/`. Use the same MP3 filenames as `standard`. The TV varies the pitch of the tick and correct answer to match the clock and scoring streaks. Run `node --test tests/sounds.test.mjs` with Node 22.12+ to check playback and game events.
+
 To add one, list it in `web/theme.js`, copy one of the `web/theme-*.css` files, and link that from the three pages. Every theme sets the same colours, for both light and dark.
 
 ### Make a pack

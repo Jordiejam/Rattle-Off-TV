@@ -98,6 +98,8 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         private set
     var options = Options(target = null, timed = true)
         private set
+    var timedOut = false
+        private set
     var isNewRecord = false
         private set
 
@@ -181,6 +183,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (selected == null || everyone.none { it.connected }) return
         everyone.removeAll { !it.connected }
         everyone.forEach { it.startRound(barredFor(it)) }
+        timedOut = false
         isNewRecord = false
         phase = Phase.COUNTDOWN
         deadline = clock() + COUNTDOWN_MILLIS
@@ -195,6 +198,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
             startedAt = due
             deadline = if (options.timed) due + selected!!.quiz.secondsFor(options.target) * 1000L else null
         } else {
+            timedOut = true
             finish()
         }
     }

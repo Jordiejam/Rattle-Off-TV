@@ -49,6 +49,34 @@ class GameServerTest {
         }
 
     @Test
+    fun `the host and TV share sound preferences across restarts`() = serverTest {
+        val tv = screen("/screen?tv")
+        val phone = screen()
+        assertEquals(SoundSettings(), tv.await<Update.Sound>().sound)
+        phone.send("""{"type":"join","name":"Ann"}""")
+        phone.await<Update.Joined>()
+        phone.send("""{"type":"sound","sound":{"muted":true,"volume":40}}""")
+        val chosen = SoundSettings(true, 40)
+        assertEquals(chosen, tv.await<Update.Sound>().sound)
+        val guest = screen()
+        assertEquals(chosen, guest.await<Update.Sound>().sound)
+        guest.send("""{"type":"sound","sound":{"volume":90}}""")
+        guest.send("""{"type":"join","name":"Bob"}""")
+        guest.await<Update.Joined>()
+        tv.send("""{"type":"sound","sound":{"volume":101}}""")
+        assertEquals(chosen, tv.await<Update.Sound>().sound)
+        assertEquals(chosen, Settings(dataDir.resolve("settings.json")).sound)
+    }
+
+    @Test
+    fun `only audio files are served from theme folders`() = serverTest {
+        val audio = client.get("/web/sounds/split-flap/tick.mp3")
+        assertEquals(HttpStatusCode.OK, audio.status)
+        assertEquals("audio", audio.contentType()?.contentType)
+        assertEquals(HttpStatusCode.NotFound, client.get("/web/sounds/standard/tv.js").status)
+    }
+
+    @Test
     fun `a phone can join, play, drop out and carry on`() = serverTest {
         val tv = screen("/screen?tv")
         val phone = screen()

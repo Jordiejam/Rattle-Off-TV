@@ -86,6 +86,9 @@ class GameServer(
             get("/") { call.respondPage("phone.html") }
             get("/tv") { call.respondPage("tv.html") }
             get("/create") { call.respondPage("create.html") }
+            get("/web/sounds/{theme}/{file}") {
+                call.respondPage("sounds/${call.parameters["theme"]}/${call.parameters["file"]}")
+            }
             get("/web/{file}") { call.respondPage(call.parameters["file"]!!) }
             get("/join") { call.respondText(joinUrl()) }
             get("/join.svg") { call.respondText(JoinAddress.qrSvg(joinUrl()), ContentType.Image.SVG) }
@@ -227,6 +230,7 @@ class GameServer(
                 turn.withLock {
                     screens += this
                     send(Update.Theme(settings.theme))
+                    send(Update.Sound(settings.sound))
                     send(libraryUpdate())
                     showState()
                 }
@@ -264,7 +268,7 @@ class GameServer(
                 is Request.Control -> if (isTv || (player != null && player == game.host)) control(request, scope)
             }
             // A miss changes nothing for anyone else, and most keystrokes are misses.
-            if (request !is Request.Guess) this@GameServer.showState()
+            if (request !is Request.Guess && request !is Request.SetSound) this@GameServer.showState()
         }
 
         private fun join(request: Request.Join) {
@@ -291,6 +295,10 @@ class GameServer(
                 Request.Start -> game.start()
                 Request.End -> game.end()
                 Request.Lobby -> game.backToLobby()
+                is Request.SetSound -> {
+                    settings.sound = request.sound
+                    screens.forEach { it.send(Update.Sound(settings.sound)) }
+                }
                 is Request.PickTheme -> pickTheme(request.id)
                 is Request.ForgetPerson -> {
                     scores.forgetPerson(request.name)
@@ -316,7 +324,7 @@ class GameServer(
         private const val MAX_UPLOAD = 5_000_000L
         private val DAMAGED_ZIP = listOf("The zip is damaged, so anything not listed here wasn't added.")
         private const val MAX_GUESS = 100
-        private val SAFE_NAME = Regex("[a-z-]+\\.[a-z0-9]+")
+        private val SAFE_NAME = Regex("sounds/[a-z-]+/[a-z-]+\\.mp3|[a-z-]+\\.[a-z0-9]+")
         private val JSON = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true

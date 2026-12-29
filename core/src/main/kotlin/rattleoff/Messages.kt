@@ -43,6 +43,9 @@ sealed interface Request {
     @Serializable @SerialName("lobby")
     data object Lobby : Control
 
+    @Serializable @SerialName("sound")
+    data class SetSound(val sound: SoundSettings) : Control
+
     @Serializable @SerialName("theme")
     data class PickTheme(val id: String) : Control
 
@@ -69,6 +72,9 @@ sealed interface Update {
     data class Library(val quizzes: List<QuizSummary>, val additions: List<AdditionSummary>) : Update
 
     /** How every screen should look. */
+    @Serializable @SerialName("sound")
+    data class Sound(val sound: SoundSettings) : Update
+
     @Serializable @SerialName("theme")
     data class Theme(val id: String) : Update
 
@@ -105,6 +111,7 @@ sealed interface Update {
         /** This player's own setting. Null on the TV, when there are others playing, and for quizzes without targets. */
         val repeats: Repeats?,
         val newRecord: Boolean,
+        val timedOut: Boolean,
         /** The answers this screen may show so far, by blank. With a target, blanks fill up in the order things are named. */
         val found: Map<Int, String>,
         /** During a race, which players have filled each blank. Only the TV gets this, and never with the answer. */
@@ -184,6 +191,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         tries = quizScores?.tries.orEmpty().filterKeys { name -> shownBests.any { it.name == name } },
         repeats = viewer?.let(::repeatsFor),
         newRecord = isNewRecord,
+        timedOut = phase == Phase.FINISHED && timedOut,
         found = if (!inRound || visible == null) emptyMap()
         else if (target == null) visible.found.associateWith { slots[it].answer }
         else visible.found.withIndex().associate { (blank, slot) -> blank to slots[slot].answer },

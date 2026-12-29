@@ -44,3 +44,24 @@ const secondsFor = ({ seconds, targets }, target) => (target === null ? seconds 
 
 /** "5, 10 or 20" */
 export const choicesText = (targets) => targets.join(", ").replace(/, (\d+)$/, " or $1");
+
+/** Both controllers edit the TV's saved sound settings. */
+export class SoundControls {
+  constructor(holder, choose) {
+    this.toggle = el("button", { className: "setting" });
+    this.toggle.onclick = () => choose({ ...this.sound, muted: !this.sound.muted });
+    this.level = el("span", { ariaLive: "polite" });
+    const adjust = (textContent, amount) => el("button", {
+      textContent, className: "setting", ariaLabel: amount < 0 ? "Quieter" : "Louder",
+      onclick: () => choose({ ...this.sound, volume: Math.max(0, Math.min(100, this.sound.volume + amount)) }),
+    });
+    holder.append(this.toggle, adjust("−", -10), this.level, adjust("+", 10));
+  }
+
+  show(sound) {
+    this.sound = sound;
+    this.toggle.textContent = sound.muted ? "TV sound: off" : "TV sound: on";
+    mark(this.toggle, !sound.muted);
+    this.level.textContent = sound.volume + "%";
+  }
+}

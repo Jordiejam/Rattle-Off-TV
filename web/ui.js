@@ -55,6 +55,7 @@ export class Countdown {
   draw() {
     if (this.endsAt === null || this.endsAt === undefined) return;
     const left = Math.max(0, this.endsAt - performance.now());
+    this.onTick?.(left);
     for (const node of this.nodes) {
       node.textContent = this.format(left);
       node.classList.toggle("hurry", left < 15000);

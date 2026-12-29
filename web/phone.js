@@ -1,7 +1,7 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
-import { mark, SettingsPicker } from "./settings.js";
+import { mark, SettingsPicker, SoundControls } from "./settings.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
 import { $, byCategory, Countdown, el, guessReply, leaderboard, placeOf, quizSections, recordText, showOnly, tableSection, winsTable } from "./ui.js";
 
@@ -51,6 +51,7 @@ const updates = {
     people = update;
     showRegulars();
   },
+  sound: ({ sound: value }) => sound.show(value),
   theme: ({ id }) => applyTheme(id),
   library({ quizzes }) {
     library = quizzes;
@@ -77,6 +78,7 @@ const updates = {
   guess: showFeedback,
 };
 
+const sound = new SoundControls($("sound"), (sound) => connection.send("sound", { sound }));
 const settings = new SettingsPicker($("settings"), (options) => connection.send("options", { options }));
 
 function join() {

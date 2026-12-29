@@ -30,6 +30,20 @@ class GameTest {
     private fun Player.say(text: String) = game.guess(this, text, Entry.ENTER).outcome
 
     @Test
+    fun `only an expired deadline signals time up`() {
+        playing("Ann")
+        now += 60_000
+        game.tick()
+        assertTrue(game.stateFor(null).timedOut)
+        game.start()
+        now += Game.COUNTDOWN_MILLIS
+        game.tick()
+        game.end()
+        assertEquals(Phase.FINISHED, game.phase)
+        assertFalse(game.stateFor(null).timedOut)
+    }
+
+    @Test
     fun `needs a quiz and a player to start`() {
         game.start()
         game.select(quiz)

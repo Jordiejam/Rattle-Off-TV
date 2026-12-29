@@ -27,6 +27,8 @@ class MainActivity : Activity() {
         updater = Updater(this)
         page = WebView(this).apply {
             setBackgroundColor(getColor(R.color.ground))
+            // Players can start the round from a phone before touching the TV remote.
+            settings.mediaPlaybackRequiresUserGesture = false
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             webViewClient = object : WebViewClient() {

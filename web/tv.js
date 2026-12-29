@@ -1,6 +1,8 @@
+import { GameSounds } from "./game-sounds.js";
+import { SoundPlayer } from "./sound-player.js";
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
-import { choicesText, SettingsPicker } from "./settings.js";
+import { choicesText, SettingsPicker, SoundControls } from "./settings.js";
 import { applyTheme, applyTint, followButton, subTintOf, THEMES, tintOf } from "./theme.js";
 import { $, byCategory, colourOf, Countdown, clockText, el, guessReply, leaderboard, placeOf, quizSections, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
 
@@ -12,9 +14,13 @@ const TALL_MAP = 1.35; // Width over height. Below this, scores fit beside the m
 
 followButton("mode");
 
+const player = new SoundPlayer();
+const sounds = new GameSounds(player);
+for (const event of ["keydown", "pointerdown"]) document.addEventListener(event, () => player.resume());
 const board = new BoardHolder($("board"), { paged: true });
 const clock = new Countdown($("round-clock"));
 const countdown = new Countdown($("countdown-number"));
+clock.onTick = countdown.onTick = (left) => sounds.tick(left);
 let quiz = null;
 let state = null;
 let justPicked = false;
@@ -28,12 +34,23 @@ let hasAdditions = false;
 
 const connection = new Connection("?tv", {
   onOpen: showAddress,
+  onStatus() {
+    sounds.reset();
+    countdown.set(null);
+    clock.set(null);
+  },
   onUpdate: (update) => updates[update.type]?.(update),
 });
 
 const updates = {
+  sound({ sound: value }) {
+    sound.show(value);
+    player.setMuted(value.muted);
+    player.setVolume(value.volume);
+  },
   theme({ id }) {
     applyTheme(id);
+    player.setTheme(document.documentElement.dataset.theme);
     syncLauncher();
     markChosen();
     fitNames();
@@ -59,6 +76,7 @@ const updates = {
       const { category, subcategory } = placeOf(categories, state.selected);
       open(category, subcategory);
     }
+    sounds.update(previous, state, quiz?.slots.length);
     render(previous?.phase);
     // Its settings and the note take room from the shelf, which mustn't hide the quiz they're for.
     if (state.selected !== previous?.selected) buttonFor(state.selected)?.scrollIntoView({ block: "nearest" });
@@ -66,6 +84,7 @@ const updates = {
   guess: showGuess,
 };
 
+const sound = new SoundControls($("sound"), (sound) => connection.send("sound", { sound }));
 const settings = new SettingsPicker($("settings"), (options) => connection.send("options", { options }));
 
 const buttonFor = (key) => [...document.querySelectorAll(".quiz")].find((button) => button.dataset.key === key);
@@ -141,7 +160,7 @@ function fill(kind, title, nodes) {
   $("shelf").replaceChildren(...nodes);
   $("shelf-title").textContent = title;
   $("leaderboard").hidden = $("themes").hidden = instead !== null;
-  $("mode").hidden = kind !== "themes";
+  $("sound").hidden = $("mode").hidden = kind !== "themes";
   $("more").hidden = hasAdditions || instead !== null;
   showSettings();
   markChosen();
@@ -246,7 +265,11 @@ function render(previous) {
     countdown.set(state.remaining, (left) => Math.ceil(left / 1000) || "Go!");
   }
   if (phase === "playing" || phase === "finished") renderRound(phase === "finished");
-  if (moved) focusFirst(phase);
+  if (moved) {
+    if (phase !== "countdown") countdown.set(null);
+    if (phase !== "playing") clock.set(null);
+    focusFirst(phase);
+  }
 }
 
 function renderLobby() {
@@ -387,6 +410,7 @@ function moveFocus([dx, dy]) {
     return ahead > 1 ? ahead + 3 * Math.abs(across * dy + down * dx) : Infinity;
   };
   const nearest = buttons.reduce((best, button) => (distance(button) < distance(best) ? button : best), current);
+  if (nearest !== current) sounds.navigate();
   nearest.focus();
   nearest.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
