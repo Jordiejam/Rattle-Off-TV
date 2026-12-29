@@ -173,10 +173,12 @@ class MapBoard extends Board {
   constructor(quiz) {
     super(quiz);
     this.outlines = [];
-    const { width, height, paths, land, insets = [] } = quiz.map;
+    const { width, height, paths, land, art = [], insets = [] } = quiz.map;
     this.svg = shape("svg", { viewBox: `0 0 ${width} ${height}`, class: "map" });
     this.svg.style.setProperty("--map-width", width);
+    this.svg.classList.toggle("printed", art.length > 0);
     if (land) this.svg.append(shape("path", { d: land, class: "land" }));
+    this.svg.append(...art.map(({ color, path }) => shape("path", { d: path, fill: color })));
     this.insets = insets.map((inset) => inset.box);
     for (const { box, from, land: zoomed } of insets) {
       this.svg.append(shape("rect", { ...box, class: "inset" }));
@@ -189,7 +191,7 @@ class MapBoard extends Board {
       this.svg.append(line);
     }
     this.markers = quiz.slots.map((slot) =>
-      slot.shape ? shape("path", { d: slot.shape, class: "area" }) : shape("circle", { cx: slot.x, cy: slot.y, r: DOT }));
+      slot.shape ? shape("path", { d: slot.shape, class: art.length ? "space" : "area" }) : shape("circle", { cx: slot.x, cy: slot.y, r: DOT }));
     this.dots = quiz.slots.filter((slot) => !slot.shape);
     this.size = this.dots.length === quiz.slots.length ? DOT_LABEL : AREA_LABEL;
     this.labels = shape("g", {});

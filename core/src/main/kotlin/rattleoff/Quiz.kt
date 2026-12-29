@@ -78,6 +78,8 @@ data class QuizMap(
     val height: Double,
     /** Areas that aren't part of the quiz, as an SVG path. */
     val land: String? = null,
+    /** A backdrop in its own colours, whatever the theme, such as a game's board. Its areas stay clear until they're found. */
+    val art: List<Art> = emptyList(),
     val paths: List<MapPath> = emptyList(),
     val insets: List<Inset> = emptyList(),
 )
@@ -88,6 +90,10 @@ data class Inset(val box: Box, val from: Box, val land: String? = null)
 
 @Serializable
 data class Box(val x: Double, val y: Double, val width: Double, val height: Double)
+
+/** A solid piece of a picture, as an SVG path. */
+@Serializable
+data class Art(val color: String, val path: String)
 
 @Serializable
 data class MapPath(val color: String, val width: Double, val points: List<List<Double>>)
