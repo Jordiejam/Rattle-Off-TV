@@ -80,8 +80,9 @@ function newsOf(previous, state) {
 
 /** The phone during hot potato. It keeps its height, so the box stays put as turns come and go. */
 export class PotatoTurn {
-  constructor(holder) {
+  constructor(holder, said) {
     this.holder = holder;
+    this.said = said.querySelector("ul");
     this.title = el("h2");
     holder.innerHTML = POTATO;
     holder.append(this.title);
@@ -91,5 +92,6 @@ export class PotatoTurn {
     this.holder.classList.toggle("mine", potato.holder === me);
     const holding = players.find(({ id }) => id === potato.holder);
     this.title.textContent = potato.lives[me] === 0 ? "You’re out" : potato.holder === me ? "Your turn!" : `${potato.next === me ? "You’re next after" : "Potato:"} ${holding.name}`;
+    this.said.replaceChildren(...potato.said.map((answer) => el("li", { textContent: answer })));
   }
 }

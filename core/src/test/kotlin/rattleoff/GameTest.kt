@@ -427,6 +427,8 @@ class GameTest {
         val players = passing("Ann", "Bob")
         val turns = List(24) { turn -> game.remaining.also { players[turn % 2].say(thing(turn)) } }
         assertEquals(List(10) { 15_000L } + List(10) { 10_000L } + List(4) { 5_000L }, turns)
+        assertEquals(List(20) { thing(23 - it) }, game.stateFor(null).potato!!.said)
+        assertEquals(List(24) { thing(23 - it) }, game.stateFor(players[0]).potato!!.said)
     }
 
     @Test

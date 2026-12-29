@@ -161,7 +161,7 @@ data class PotatoSummary(
     /** How many each player has left. Anyone missing joined too late to play. */
     val lives: Map<Int, Int>,
     val saidCount: Int,
-    /** The latest first, and only as many as could fit on a screen. */
+    /** The latest first. The TV only gets as many as could fit on it. */
     val said: List<String>,
 )
 
@@ -196,7 +196,7 @@ fun LibraryQuiz.board(options: Options) = with(quiz) {
 /** How many best scores the screens have room for. */
 private const val MOST_BESTS = 8
 
-/** Plenty to fill the TV's two lines. */
+/** Plenty to fill the TV's two lines. Phones can scroll, so they get everything. */
 private const val MOST_SAID = 20
 
 /** The game as seen by one [viewer], or by the TV when null. */
@@ -235,7 +235,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
             shown.map { Revealed(slots[it].answer, finders(it)) }
         } else null,
         potato = potato?.let {
-            PotatoSummary(it.turn, it.holder.id, it.next?.id, it.lives, it.said.size, it.said.toList().takeLast(MOST_SAID).reversed().map { slot -> slots[slot].answer })
+            PotatoSummary(it.turn, it.holder.id, it.next?.id, it.lives, it.said.size, it.said.toList().takeLast(if (viewer == null) MOST_SAID else it.said.size).reversed().map { slot -> slots[slot].answer })
         },
     )
 }

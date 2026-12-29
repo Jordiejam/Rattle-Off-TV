@@ -106,3 +106,7 @@ section { display: grid; gap: 0.7rem; }
 #potato.mine .potato { opacity: 1; }
 #potato h2 { font-size: 1.6rem; overflow-wrap: anywhere; }
 #count .hearts { margin-left: 0.5em; }
+/* Scrolls on its own, so nothing below it moves as it fills up. */
+#said ul { display: flex; flex-wrap: wrap; align-content: start; gap: 0.4rem; height: 9rem; overflow-y: auto; }
+#said h3 { font-size: 0.95rem; font-weight: 400; }
+#said li { padding: 0.2em 0.7em; background: var(--raised); border-radius: var(--radius); font-weight: 600; }

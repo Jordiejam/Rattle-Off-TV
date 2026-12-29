@@ -14,7 +14,7 @@ keepPlayer();
 
 const board = new BoardHolder($("board"));
 const clock = new Countdown($("clock"));
-const potato = new PotatoTurn($("potato"));
+const potato = new PotatoTurn($("potato"), $("said"));
 const countdown = new Countdown($("countdown-number"));
 let quiz = null;
 let picked = null; // The clue being answered, in a quiz where players pick one
@@ -206,7 +206,7 @@ function renderRound(finished) {
   $("guess").disabled = mine.done;
   $("guess").placeholder = passing && mine.done ? (me in state.potato.lives ? "Watch the TV" : "You’ll be in the next game") : passing && !myTurn() ? "Get one ready" : mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
   $("count").replaceChildren(...(passing ? [pointsText(mine.score), hearts(state.potato.lives[me] ?? 0)] : [`${mine.score} / ${total}`]));
-  $("potato").hidden = !passing;
+  $("potato").hidden = $("said").hidden = !passing;
   $("board").hidden = passing;
   if (passing) potato.show(state, me);
   if (passing && mine.done) $("guess").value = "";
