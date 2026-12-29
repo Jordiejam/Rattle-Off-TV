@@ -390,6 +390,7 @@ export class BoardHolder {
 
   /** Clears the blanks, ready for a new round of `quiz`. */
   reset(quiz) {
+    this.quiz = quiz;
     this.board?.dispose?.();
     const List = this.paged ? PagedListBoard : ListBoard;
     this.board = quiz.map ? new MapBoard(quiz) : new List(quiz);
@@ -402,6 +403,11 @@ export class BoardHolder {
   }
 
   show(state, viewerId) {
+    // With a target, there's a row at the end for each thing named, which can be more than the blanks after a race.
+    if (state.reveal && this.quiz.target && !this.board.revealed) {
+      this.reset({ ...this.quiz, slots: state.reveal.map(() => ({})) });
+      if (!state.reveal.length) this.holder.replaceChildren();
+    }
     this.board.colours = new Map(state.players.map((player) => [player.id, colourOf(player)]));
     if (state.reveal) return this.board.showReveal(state.reveal, viewerId);
     this.board.showClaimed(state.claimed);

@@ -51,6 +51,16 @@ class QuizLibraryTest {
         assertEquals(3, error.problems.size)
     }
 
+    @Test
+    fun `a quiz with targets can be long, but needs enough answers and none twice`() {
+        fun quiz(targets: String, count: Int) = """{"title": "Long", "targets": $targets, "slots": [${(1..count).joinToString { """{"answer": "a$it"}""" }}]}"""
+        library.add(quiz("[5, 10]", 400))
+        assertFailsWith<InvalidQuiz> { library.add(quiz("[]", 400)) }
+        assertFailsWith<InvalidQuiz> { library.add(quiz("[5, 10]", 9)) }
+        assertFailsWith<InvalidQuiz> { library.add(quiz("[10, 5]", 20)) }
+        assertFailsWith<InvalidQuiz> { library.add("""{"title": "Twice", "targets": [1], "slots": [{"answer": "Ann"}, {"answer": "ann"}]}""") }
+    }
+
     private val pack = """{"name": "Pop & Rock", "quizzes": [
         {"title": "One", "slots": [{"answer": "Ann"}]},
         {"title": "Two", "slots": [{"answer": "Bob"}]}

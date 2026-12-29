@@ -23,6 +23,16 @@ class ScoresTest {
     }
 
     @Test
+    fun `keeps each target's bests apart, and forgets them together`() {
+        scores.add("abc", listOf(Record("Ann", 5, 900)), target = 5)
+        assertTrue(scores.add("abc", listOf(Record("Bob", 4, 900)), target = 10))
+        assertEquals(listOf("Ann"), reopened().bests("abc", 5).map { it.name })
+        assertEquals(emptyList(), reopened().bests("abc"))
+        scores.forgetQuiz("abc")
+        assertEquals(emptyList(), scores.bests("abc", 5) + scores.bests("abc", 10))
+    }
+
+    @Test
     fun `only races count towards wins`() {
         scores.add("abc", listOf(Record("Ann", 2, 900), Record("Bob", 0, 0)))
         scores.add("abc", listOf(Record("Bob", 3, 900)))

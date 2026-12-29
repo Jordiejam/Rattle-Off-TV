@@ -136,3 +136,6 @@ ol, ul { list-style: none; padding: 0; }
 .table h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 0.4em; }
 .table .note { white-space: nowrap; }
 .table .score { margin-left: auto; }
+
+.settings { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.setting.chosen { border-color: var(--accent); background: var(--chosen); }

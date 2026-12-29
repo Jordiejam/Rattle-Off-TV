@@ -21,6 +21,18 @@ enum class Outcome {
 
 class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
 
+/** How a quiz is to be played. [target] is how many to name, or null for all of them. */
+@Serializable
+data class Options(val target: Int?, val timed: Boolean)
+
+/** Naming a few from a long list isn't timed unless someone asks for it. */
+fun Quiz.usualOptions() = Options(targets.firstOrNull(), timed = targets.isEmpty())
+
+/** Every answer gets the same time, however many are wanted. */
+fun Quiz.secondsFor(target: Int?) = if (target == null) seconds else seconds * target / targets.first()
+
+fun Quiz.allows(options: Options) = if (targets.isEmpty()) options.target == null else options.target in targets
+
 /** Someone on a phone, and their progress in the current round. */
 class Player(val id: Int, val name: String, val colour: Int) {
     /** Private to this player's phone. It lets them back in after a dropped connection. */
@@ -31,6 +43,7 @@ class Player(val id: Int, val name: String, val colour: Int) {
     val connected get() = connections > 0
 
     private val foundAt = mutableMapOf<Int, Long>()
+    /** In the order they were named. */
     val found: Set<Int> get() = foundAt.keys
     val score get() = foundAt.size
 
@@ -67,6 +80,8 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
         private set
     var selected: LibraryQuiz? = null
         private set
+    var options = Options(target = null, timed = true)
+        private set
     var isNewRecord = false
         private set
 
@@ -85,7 +100,7 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
     val host: Player? get() = everyone.firstOrNull { it.connected }
 
     /** Each person's best at the selected quiz. */
-    val bests: List<Record> get() = selected?.let { scores.bests(it.id) }.orEmpty()
+    val bests: List<Record> get() = selected?.let { scores.bests(it.id, options.target) }.orEmpty()
 
     val remaining: Long? get() = deadline?.let { (it - clock()).coerceAtLeast(0) }
 
@@ -112,7 +127,13 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
     }
 
     fun select(quiz: LibraryQuiz) {
-        if (phase == Phase.LOBBY) selected = quiz
+        if (phase != Phase.LOBBY || selected === quiz) return
+        selected = quiz
+        options = quiz.quiz.usualOptions()
+    }
+
+    fun choose(options: Options) {
+        if (phase == Phase.LOBBY && selected?.quiz?.allows(options) == true) this.options = options
     }
 
     fun deselect(quizId: String) {
@@ -136,7 +157,7 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
         if (phase == Phase.COUNTDOWN) {
             phase = Phase.PLAYING
             startedAt = due
-            deadline = due + selected!!.quiz.seconds * 1000L
+            deadline = if (options.timed) due + selected!!.quiz.secondsFor(options.target) * 1000L else null
         } else {
             finish()
         }
@@ -152,7 +173,7 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
             slots.isEmpty() -> GuessResult(Outcome.MISS)
             fresh.isEmpty() -> GuessResult(Outcome.ALREADY, slots)
             else -> {
-                player.fill(fresh, clock() - startedAt, quiz.quiz.slots.size)
+                player.fill(fresh, clock() - startedAt, options.target ?: quiz.quiz.slots.size)
                 finishIfEveryoneIsDone()
                 GuessResult(Outcome.FOUND, fresh)
             }
@@ -188,7 +209,9 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
     private fun finish() {
         phase = Phase.FINISHED
         deadline = null
-        isNewRecord = scores.add(selected!!.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) })
+        // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
+        if (!options.timed) return
+        isNewRecord = scores.add(selected!!.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.target)
     }
 
     companion object {

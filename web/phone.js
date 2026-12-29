@@ -1,6 +1,7 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
+import { SettingsPicker } from "./settings.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
 import { $, bestsSection, byCategory, categoryOf, Countdown, el, guessReply, leaderboard, recordText, showOnly, tableSection, winsTable } from "./ui.js";
 
@@ -14,6 +15,7 @@ const board = new BoardHolder($("board"));
 const clock = new Countdown($("clock"));
 const countdown = new Countdown($("countdown-number"));
 let quiz = null;
+let library = [];
 let categories = new Map();
 let state = null;
 let me = null;
@@ -51,11 +53,12 @@ const updates = {
   },
   theme: ({ id }) => applyTheme(id),
   library({ quizzes }) {
+    library = quizzes;
     categories = byCategory(quizzes);
     $("quiz").replaceChildren(
       el("option", { value: "", textContent: "Pick a quiz", disabled: true }),
       ...[...categories].map(([category, group]) => el("optgroup", { label: category },
-        ...group.map((q) => el("option", { value: q.id, textContent: `${q.title} (${q.total})` })))));
+        ...group.map((q) => el("option", { value: q.id, textContent: q.targets.length ? q.title : `${q.title} (${q.total})` })))));
     $("quiz").value = state?.selected ?? "";
   },
   quiz(update) {
@@ -72,6 +75,8 @@ const updates = {
   },
   guess: showFeedback,
 };
+
+const settings = new SettingsPicker($("settings"), (options) => connection.send("options", { options }));
 
 function join() {
   joining = true;
@@ -134,6 +139,7 @@ function renderLobby() {
   $("lobby-players").replaceChildren(...leaderboard(state.players));
   $("host-tools").hidden = !isHost;
   $("quiz").value = state.selected ?? "";
+  settings.show(library.find(({ id }) => id === state.selected), state.options);
   $("start").disabled = !state.selected;
 }
 
@@ -161,12 +167,14 @@ function renderRound(finished) {
   $("guess").disabled = mine.done;
   $("guess").placeholder = mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
   $("count").textContent = `${mine.score} / ${total}`;
+  $("clock").hidden = state.remaining === null;
   clock.set(state.remaining);
   $("source").textContent = finished ? quiz.source ?? "" : "";
   if (finished) {
     const place = state.players.indexOf(mine) + 1;
-    $("verdict").textContent = state.players.length === 1 ? `${mine.score} of ${total}`
+    $("verdict").textContent = state.players.length === 1 ? (quiz.target && mine.score === total ? `That’s ${total}!` : `${mine.score} of ${total}`)
       : place === 1 ? `You won with ${mine.score}` : `You came ${ordinal(place)} with ${mine.score}`;
+    $("record").hidden = !state.options.timed;
     $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.bests, total);
     $("racers").replaceChildren(...leaderboard(state.players, { total, finished }));
     $("host-after").hidden = !isHost;

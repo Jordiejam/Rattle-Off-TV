@@ -22,6 +22,10 @@ sealed interface Request {
     @Serializable @SerialName("select")
     data class Select(val id: String) : Control
 
+    /** How to play the selected quiz. */
+    @Serializable @SerialName("options")
+    data class Choose(val options: Options) : Control
+
     @Serializable @SerialName("start")
     data object Start : Control
 
@@ -60,6 +64,7 @@ sealed interface Update {
     @Serializable @SerialName("theme")
     data class Theme(val id: String) : Update
 
+    /** The selected quiz, with a blank for each answer to find: all of them, or as many as the [target]. */
     @Serializable @SerialName("quiz")
     data class QuizBoard(
         val title: String,
@@ -68,6 +73,7 @@ sealed interface Update {
         val hintLabel: String?,
         val source: String?,
         val map: QuizMap?,
+        val target: Int?,
         val slots: List<Blank>,
     ) : Update
 
@@ -79,16 +85,17 @@ sealed interface Update {
         val phase: Phase,
         val remaining: Long?,
         val selected: String?,
+        val options: Options,
         val players: List<PlayerSummary>,
         val hostId: Int?,
         /** Each person's best at the selected quiz, the highest first. */
         val bests: List<Record>,
         val newRecord: Boolean,
-        /** The answers this screen may show so far, by slot. */
+        /** The answers this screen may show so far, by blank. With a target, blanks fill up in the order things are named. */
         val found: Map<Int, String>,
-        /** During a race, which players have each slot. Only the TV gets this, and never with the answer. */
+        /** During a race, which players have filled each blank. Only the TV gets this, and never with the answer. */
         val claimed: Map<Int, List<Int>>,
-        /** Every answer and who got it, once the round is over. */
+        /** Every answer and who got it, once the round is over. With a target, only those that someone named. */
         val reveal: List<Revealed>?,
     ) : Update
 }
@@ -101,6 +108,7 @@ data class QuizSummary(
     val seconds: Int,
     val total: Int,
     val isMap: Boolean,
+    val targets: List<Int>,
 )
 
 /** A pack or quiz someone added, so that it can be listed and deleted. */
@@ -116,12 +124,23 @@ data class PlayerSummary(val id: Int, val name: String, val colour: Int, val sco
 @Serializable
 data class Revealed(val answer: String, val foundBy: List<Int>)
 
-fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, quiz.seconds, quiz.slots.size, quiz.map != null)
+fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, quiz.seconds, quiz.slots.size, quiz.map != null, quiz.targets)
 
 fun Addition.summary() = AdditionSummary(id, title, isPack, total = if (isPack) quizzes.size else quizzes.single().quiz.slots.size)
 
-fun LibraryQuiz.board() = with(quiz) {
-    Update.QuizBoard(title, seconds, answerLabel, hintLabel, source, map, slots.map { Blank(it.hint, it.x, it.y, it.shape) })
+fun LibraryQuiz.board(options: Options) = with(quiz) {
+    val target = options.target
+    val blanks = if (target == null) slots.map { Blank(it.hint, it.x, it.y, it.shape) } else List(target) { Blank(null, null, null, null) }
+    Update.QuizBoard(
+        title = if (target == null) title else "Name $target: $title",
+        seconds = secondsFor(target),
+        answerLabel = answerLabel,
+        hintLabel = hintLabel.takeIf { target == null },
+        source = source,
+        map = map,
+        target = target,
+        slots = blanks,
+    )
 }
 
 /** How many best scores the screens have room for. */
@@ -130,7 +149,9 @@ private const val MOST_BESTS = 8
 /** The game as seen by one [viewer], or by the TV when null. */
 fun Game.stateFor(viewer: Player?): Update.State {
     val slots = selected?.quiz?.slots.orEmpty()
+    val target = options.target
     val finders = { slot: Int -> players.filter { slot in it.found }.map { it.id } }
+    val whoFilled = { blank: Int -> if (target == null) finders(blank) else players.filter { it.score > blank }.map { it.id } }
     // The TV shows answers live only when there's nobody else to copy them.
     val visible = viewer ?: players.singleOrNull()
     val inRound = phase == Phase.PLAYING || phase == Phase.FINISHED
@@ -138,16 +159,20 @@ fun Game.stateFor(viewer: Player?): Update.State {
         phase = phase,
         remaining = remaining,
         selected = selected?.id,
+        options = options,
         players = ranked.map { PlayerSummary(it.id, it.name, it.colour, it.score, it.connected, it.done) },
         hostId = host?.id,
         bests = bests.take(MOST_BESTS),
         newRecord = isNewRecord,
-        found = if (inRound && visible != null) visible.found.associateWith { slots[it].answer } else emptyMap(),
+        found = if (!inRound || visible == null) emptyMap()
+        else if (target == null) visible.found.associateWith { slots[it].answer }
+        else visible.found.withIndex().associate { (blank, slot) -> blank to slots[slot].answer },
         claimed = if (phase == Phase.PLAYING && viewer == null && players.size > 1) {
-            slots.indices.associateWith(finders).filterValues { it.isNotEmpty() }
+            (0 until (target ?: slots.size)).associateWith(whoFilled).filterValues { it.isNotEmpty() }
         } else emptyMap(),
         reveal = if (phase == Phase.FINISHED) {
-            slots.mapIndexed { index, slot -> Revealed(slot.answer, finders(index)) }
+            val shown = if (target == null) slots.indices else ranked.flatMap { it.found }.distinct()
+            shown.map { Revealed(slots[it].answer, finders(it)) }
         } else null,
     )
 }

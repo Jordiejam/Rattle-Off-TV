@@ -4,6 +4,8 @@ import kotlinx.serialization.Serializable
 
 private val SECONDS = 10..3600
 private val SLOTS = 1..300
+/** Far more fit when they're not all on screen as blanks. */
+private val SLOTS_TO_PICK_FROM = 1..2000
 private const val MAX_TEXT = 100
 
 /** One quiz file. Lists and maps share this format: a map quiz simply has a [map] and positioned slots. */
@@ -11,11 +13,14 @@ private const val MAX_TEXT = 100
 data class Quiz(
     val title: String,
     val category: String = "My quizzes",
+    /** With [targets], the time for the smallest of them. */
     val seconds: Int = 300,
     val answerLabel: String = "Answer",
     val hintLabel: String? = null,
     val source: String? = null,
     val map: QuizMap? = null,
+    /** For naming any few of a long list instead of all of it: how many, as choices such as 5, 10 and 20. */
+    val targets: List<Int> = emptyList(),
     val slots: List<Slot>,
 ) {
     /** Everything that stops this quiz being playable, in words its author can act on. */
@@ -23,7 +28,15 @@ data class Quiz(
         if (title.isBlank()) add("The quiz needs a title.")
         if (title.length > MAX_TEXT) add("The title is too long.")
         if (seconds !in SECONDS) add("The time limit must be between ${SECONDS.first} and ${SECONDS.last} seconds.")
-        if (slots.size !in SLOTS) add("A quiz needs between ${SLOTS.first} and ${SLOTS.last} answers, this has ${slots.size}.")
+        val sizes = if (targets.isEmpty()) SLOTS else SLOTS_TO_PICK_FROM
+        if (slots.size !in sizes) add("A quiz needs between ${sizes.first} and ${sizes.last} answers, this has ${slots.size}.")
+        if (targets.isNotEmpty()) {
+            if (targets.any { it !in 1..minOf(slots.size, SLOTS.last) }) add("Each target must be at least 1, and no more than there are answers.")
+            if (targets != targets.distinct().sorted()) add("The targets must go up in order.")
+            if (map != null) add("A map quiz can't have targets.")
+            slots.groupBy { AnswerMatcher.keyOf(it.answer) }.values.filter { it.size > 1 }
+                .forEach { add("\"${it.first().answer}\" is in the list twice.") }
+        }
         slots.forEachIndexed { index, slot ->
             val label = "Answer ${index + 1}"
             if (AnswerMatcher.keyOf(slot.answer).isEmpty()) add("$label (\"${slot.answer}\") has no letters or numbers to type.")

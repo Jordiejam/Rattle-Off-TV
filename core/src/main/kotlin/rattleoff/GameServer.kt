@@ -169,6 +169,7 @@ class GameServer(
         private val outbox = Channel<Update>(Channel.UNLIMITED)
         private var player: Player? = null
         private var shownQuiz: LibraryQuiz? = null
+        private var shownTarget: Int? = null
         private var shownStandings: List<Standing>? = null
 
         fun send(update: Update) {
@@ -177,8 +178,10 @@ class GameServer(
 
         fun showState() {
             val quiz = game.selected
-            if (quiz != null && quiz !== shownQuiz) send(quiz.board())
+            val target = game.options.target
+            if (quiz != null && (quiz !== shownQuiz || target != shownTarget)) send(quiz.board(game.options))
             shownQuiz = quiz
+            shownTarget = target
             if (scores.standings !== shownStandings) send(Update.People(scores.names, scores.standings))
             shownStandings = scores.standings
             send(game.stateFor(player))
@@ -250,6 +253,7 @@ class GameServer(
         private fun control(request: Request.Control, scope: CoroutineScope) {
             when (request) {
                 is Request.Select -> library[request.id]?.let(game::select)
+                is Request.Choose -> game.choose(request.options)
                 Request.Start -> game.start()
                 Request.End -> game.end()
                 Request.Lobby -> game.backToLobby()

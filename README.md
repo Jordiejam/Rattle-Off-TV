@@ -30,7 +30,7 @@ Pages in `web/` are served straight from disk, so edit one and refresh to see th
 
 ## Add quizzes
 
-The app comes with the countries of each continent. To add more, tap "Add quizzes" on your phone.
+The app comes with the countries of each continent, and the "Name 5" quizzes. To add more, tap "Add quizzes" on your phone.
 
 - **Quiz packs:** one file holding any number of quizzes. Save it on your phone, then choose it. Adding a newer version replaces the old one, and keeps best scores for quizzes that haven't changed.
 - **Make your own:** it writes instructions for any AI chat, then checks what you paste back.
@@ -44,6 +44,12 @@ Give the same name each time and Rattle Off knows it's you. Once you've played, 
 The TV keeps every result, including when the app updates. "Leaderboard", on the TV's first screen and on phones, shows who has won the most races and the best scores at the chosen quiz. Playing alone counts towards best scores, but not wins. If a quiz changes, its best scores start again.
 
 Whoever is in charge of the game can remove people from the leaderboard on their phone.
+
+## Settings
+
+Once you've picked a quiz, you can turn its timer on or off on the TV or the host's phone. Rounds without a timer end when everyone has finished or given up, and their scores aren't kept.
+
+In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores.
 
 ## Themes
 
@@ -75,7 +81,7 @@ It checks every quiz first and says what to fix. Each quiz file looks like this:
 }
 ```
 
-Only `title` and `slots` are required. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside. A map line's colour can be `text` or `water` to suit both light and dark mode. `tools/make-country-maps.mjs` draws the country maps.
+Only `title` and `slots` are required. For a quiz like the "Name 5" ones, add `"targets": [5, 10, 20]`. It can then have up to 2,000 answers, and `seconds` is the time for the smallest target. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside. A map line's colour can be `text` or `water` to suit both light and dark mode. `tools/make-country-maps.mjs` draws the country maps.
 
 ## How it fits together
 

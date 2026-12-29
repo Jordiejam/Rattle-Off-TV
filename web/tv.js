@@ -1,5 +1,6 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
+import { choicesText, SettingsPicker } from "./settings.js";
 import { applyTheme, applyTint, followButton, THEMES, tintOf } from "./theme.js";
 import { $, bestsSection, byCategory, categoryOf, colourOf, Countdown, clockText, el, guessReply, leaderboard, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
 
@@ -16,6 +17,7 @@ const countdown = new Countdown($("countdown-number"));
 let quiz = null;
 let state = null;
 let justPicked = false;
+let library = [];
 let categories = new Map();
 let openCategory = null; // While null, the lobby lists the categories instead
 let instead = null; // What the lobby shows in place of the quizzes: "themes" or "leaderboard"
@@ -34,6 +36,7 @@ const updates = {
     fitNames();
   },
   library({ quizzes, additions }) {
+    library = quizzes;
     categories = byCategory(quizzes);
     hasAdditions = additions.length > 0;
     open(openCategory);
@@ -51,9 +54,13 @@ const updates = {
     // The host's phone can pick a quiz from any category, so the TV follows.
     if (state.selected && state.selected !== previous?.selected) open(categoryOf(categories, state.selected));
     render(previous?.phase);
+    // Its settings and the note take room from the shelf, which mustn't hide the quiz they're for.
+    if (state.selected !== previous?.selected) buttonFor(state.selected)?.scrollIntoView({ block: "nearest" });
   },
   guess: showGuess,
 };
+
+const settings = new SettingsPicker($("settings"), (options) => connection.send("options", { options }));
 
 const buttonFor = (key) => [...document.querySelectorAll(".quiz")].find((button) => button.dataset.key === key);
 
@@ -98,6 +105,7 @@ function fill(kind, title, nodes) {
   $("leaderboard").hidden = $("themes").hidden = instead !== null;
   $("mode").hidden = kind !== "themes";
   $("more").hidden = hasAdditions || instead !== null;
+  showSettings();
   markChosen();
 }
 
@@ -141,7 +149,8 @@ function categoryButton([category, quizzes]) {
 }
 
 function quizButton(summary) {
-  const button = tile(summary.id, summary.title, `${summary.total} answers, ${clockText(summary.seconds * 1000)}${summary.isMap ? ", map" : ""}`);
+  const button = tile(summary.id, summary.title, summary.targets.length ? `Name any ${choicesText(summary.targets)}`
+    : `${summary.total} answers, ${clockText(summary.seconds * 1000)}${summary.isMap ? ", map" : ""}`);
   button.onclick = () => {
     justPicked = state?.players.length > 0;
     connection.send("select", { id: summary.id });
@@ -197,11 +206,18 @@ function renderLobby() {
   $("start").disabled = !state.players.length || !state.selected;
   $("lobby-note").textContent = !state.players.length ? "Waiting for someone to join"
     : !state.selected ? "Pick a quiz"
+    : !state.options.timed ? `${quiz.title}. Not scored`
     : `${quiz.title}. ${state.bests.length ? `Best: ${state.bests[0].score}/${quiz.slots.length} by ${state.bests[0].name}` : "No best score yet"}`;
   if (instead === "leaderboard") openLeaderboard();
+  showSettings();
   markChosen();
   offerStart();
   fitNames();
+}
+
+function showSettings() {
+  const summary = instead ? null : library.find(({ id }) => id === state?.selected);
+  settings.show(summary, state?.options);
 }
 
 /** Shrinks the players' names until everyone's fits, as the Update button can leave little room. */
@@ -223,7 +239,7 @@ function renderRound(finished) {
   $("round").dataset.stage = finished ? "finished" : "playing";
   $("round").style.setProperty("--winner", colourOf(players[0]));
   $("round-title").textContent = quiz.title;
-  $("round-clock").hidden = finished;
+  $("round-clock").hidden = state.remaining === null;
   clock.set(state.remaining);
   $("round-count").textContent = solo ? `${players[0].score} / ${total}` : finished ? "" : `out of ${total}`;
   $("side").hidden = !finished;
@@ -238,6 +254,7 @@ function renderRound(finished) {
   if (finished) {
     $("verdict").textContent = verdict(players, total);
     $("verdict").style.setProperty("--longest", Math.max(...$("verdict").textContent.split(" ").map((word) => word.length)));
+    $("record").hidden = !state.options.timed;
     $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.bests, total);
     $("source").textContent = quiz.source ?? "";
   }
@@ -264,7 +281,7 @@ function clearGuess() {
 function verdict(players, total) {
   const [first] = players;
   if (players.length > 1) return first.score ? `${first.name} wins` : "Nobody got any!";
-  return first.score === total ? "Every single one!" : `${first.name} got ${first.score} of ${total}`;
+  return first.score === total ? (quiz.target ? `That’s ${total}!` : "Every single one!") : `${first.name} got ${first.score} of ${total}`;
 }
 
 $("start").onclick = () => connection.send("start");

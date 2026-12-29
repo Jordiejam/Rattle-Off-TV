@@ -135,6 +135,66 @@ class GameTest {
         assertEquals(listOf(ann.id), game.stateFor(null).reveal?.first()?.foundBy)
     }
 
+    private val long = LibraryQuiz("long", Quiz("Letters", seconds = 60, targets = listOf(2, 4), slots = ('a'..'z').map { Slot("letter $it") }))
+
+    private fun naming(options: Options, vararg names: String): List<Player> {
+        val players = names.map { join(it) }
+        game.select(long)
+        game.choose(options)
+        game.start()
+        now += Game.COUNTDOWN_MILLIS
+        game.tick()
+        return players
+    }
+
+    @Test
+    fun `naming a few starts at the smallest target with no timer, and only takes what the quiz offers`() {
+        game.select(long)
+        assertEquals(Options(2, timed = false), game.options)
+        game.choose(Options(3, timed = true))
+        game.choose(Options(null, timed = true))
+        assertEquals(Options(2, timed = false), game.options)
+        game.choose(Options(4, timed = true))
+        game.select(long)
+        assertEquals(Options(4, timed = true), game.options)
+        game.select(quiz)
+        assertEquals(Options(null, timed = true), game.options)
+        game.choose(Options(2, timed = true))
+        assertEquals(Options(null, timed = true), game.options)
+    }
+
+    @Test
+    fun `without a timer the round lasts until the target is reached, and isn't scored`() {
+        val (ann) = naming(Options(2, timed = false), "Ann")
+        assertNull(game.remaining)
+        now += 100_000_000
+        assertEquals(Outcome.FOUND, ann.say("letter q"))
+        assertEquals(mapOf(0 to "letter q"), game.stateFor(null).found)
+        assertEquals(Phase.PLAYING, game.phase)
+        ann.say("letter c")
+        assertEquals(Phase.FINISHED, game.phase)
+        assertEquals(listOf("letter q", "letter c"), game.stateFor(ann).reveal?.map { it.answer })
+        assertFalse(game.isNewRecord)
+        assertEquals(emptyList(), scores.names)
+    }
+
+    @Test
+    fun `racing to a target shows how far along everyone is, and times each target in proportion`() {
+        val (ann, bob) = naming(Options(4, timed = true), "Ann", "Bob")
+        assertEquals(120_000, game.remaining)
+        ann.say("letter a")
+        ann.say("letter b")
+        bob.say("letter z")
+        assertEquals(mapOf(0 to listOf(ann.id, bob.id), 1 to listOf(ann.id)), game.stateFor(null).claimed)
+        assertEquals(4, long.board(game.options).slots.size)
+        game.end()
+        assertEquals(listOf("letter a", "letter b", "letter z"), game.stateFor(null).reveal?.map { it.answer })
+        assertEquals(listOf("Ann", "Bob"), game.bests.map { it.name })
+        game.backToLobby()
+        game.choose(Options(2, timed = true))
+        assertEquals(emptyList(), game.bests)
+    }
+
     @Test
     fun `keeps the best result`() {
         val (ann) = playing("Ann")

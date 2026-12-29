@@ -37,6 +37,8 @@ button { font-size: 1.9rem; }
 .shelf[data-kind="leaderboard"] { gap: 2.5rem; }
 .table h3 { font-size: 1.8rem; }
 .table .racer { font-size: 1.55rem; }
+.settings { padding: 0 0.4rem; }
+.settings button { font-size: 1.6rem; padding-block: 0.3em; }
 .actions { display: flex; gap: 1rem; align-items: center; }
 .actions p { flex: 1; }
 

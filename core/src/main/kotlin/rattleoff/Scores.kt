@@ -27,16 +27,16 @@ fun samePerson(a: String, b: String) = a.equals(b, ignoreCase = true)
  * Before v0.3.0 only the best for each quiz was kept, in [oldBests], so those are brought in the first time.
  */
 class Scores(private val file: File, oldBests: File? = null) {
-    /** The best first. [quizId] is null once the quiz has gone or changed, and [at] when the date isn't known. */
+    /** The best first. [quizId] is null once the quiz has gone or changed, [at] when the date isn't known, and [target] when it was to name them all. */
     @Serializable
-    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>)
+    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null)
 
     /** Someone who has been removed has no name, but still counts as an opponent. */
     @Serializable
     private data class Result(val name: String?, val score: Int, val millis: Long)
 
     private val rounds: MutableList<Round> = (load() ?: oldBests?.let(::fromBests)).orEmpty().toMutableList()
-    private val bests = mutableMapOf<String, List<Record>>()
+    private val bests = mutableMapOf<Pair<String, Int?>, List<Record>>()
 
     /** Everyone who has played, the most recent first. */
     var names: List<String> = findNames()
@@ -46,10 +46,10 @@ class Scores(private val file: File, oldBests: File? = null) {
     var standings: List<Standing> = findStandings()
         private set
 
-    /** Each person's best at a quiz, the highest first. */
-    fun bests(quizId: String): List<Record> = bests.getOrPut(quizId) {
+    /** Each person's best at a quiz, the highest first. Naming 5 and naming 10 are kept apart. */
+    fun bests(quizId: String, target: Int? = null): List<Record> = bests.getOrPut(quizId to target) {
         val order = compareByDescending<Record> { it.score }.thenBy { it.millis }
-        rounds.filter { it.quizId == quizId }.flatMap { it.results }
+        rounds.filter { it.quizId == quizId && it.target == target }.flatMap { it.results }
             .mapNotNull { result -> result.name?.let { Record(it, result.score, result.millis) } }
             .filter { it.score > 0 }
             .sortedWith(order)
@@ -57,10 +57,10 @@ class Scores(private val file: File, oldBests: File? = null) {
     }
 
     /** Saves a round, given the winner first. Returns true if that's a new best. A round where nobody scored isn't kept. */
-    fun add(quizId: String, results: List<Record>): Boolean {
+    fun add(quizId: String, results: List<Record>, target: Int? = null): Boolean {
         val winner = results.firstOrNull()?.takeIf { it.score > 0 } ?: return false
-        val isBest = winner.beats(bests(quizId).firstOrNull())
-        rounds += Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) })
+        val isBest = winner.beats(bests(quizId, target).firstOrNull())
+        rounds += Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, target)
         save()
         return isBest
     }

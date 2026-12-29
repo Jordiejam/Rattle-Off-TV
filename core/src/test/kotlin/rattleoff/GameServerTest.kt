@@ -77,6 +77,18 @@ class GameServerTest {
     }
 
     @Test
+    fun `changing how many to name sends the right number of blanks, and never the list`() = serverTest {
+        val phone = screen()
+        phone.send("""{"type":"join","name":"Ann"}""")
+        phone.send("""{"type":"select","id":"name-cocktails"}""")
+        assertEquals(5, phone.await<Update.QuizBoard>().slots.size)
+        phone.send("""{"type":"options","options":{"target":10,"timed":true}}""")
+        val board = phone.await<Update.QuizBoard>()
+        assertEquals(10 to 120, board.slots.size to board.seconds)
+        assertEquals(Options(10, timed = true), phone.await<Update.State> { it.options.target == 10 }.options)
+    }
+
+    @Test
     fun `the TV's theme reaches every phone and is remembered`() = serverTest {
         val phone = screen()
         assertEquals("standard", phone.await<Update.Theme>().id)
@@ -212,6 +224,7 @@ class GameServerTest {
         val tv = screen("/screen?tv")
         val ann = screen()
         ann.send("""{"type":"join","name":"Ann"}""")
+        ann.await<Update.Joined>()
         tv.send("""{"type":"select","id":"countries-south-america"}""")
         tv.send("""{"type":"start"}""")
         ann.await<Update.State> { it.phase == Phase.PLAYING }
