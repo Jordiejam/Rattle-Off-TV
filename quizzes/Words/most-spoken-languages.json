@@ -1,0 +1,22 @@
+{"title": "Most spoken languages", "category": "Words", "seconds": 300, "answerLabel": "Language", "hintLabel": "Speakers", "source": "From Wikipedia’s “List of languages by total number of speakers”, December 2026 (CC BY-SA). Ethnologue’s figures, counting second-language speakers.", "slots": [
+{"answer": "English", "hint": "1,493m"},
+{"answer": "Mandarin Chinese", "accept": ["Mandarin", "Chinese"], "hint": "1,182m"},
+{"answer": "Hindi", "hint": "611m"},
+{"answer": "Spanish", "hint": "562m"},
+{"answer": "Arabic", "hint": "335m"},
+{"answer": "French", "hint": "333m"},
+{"answer": "Bengali", "accept": ["Bangla"], "hint": "277m"},
+{"answer": "Portuguese", "hint": "270m"},
+{"answer": "Indonesian", "accept": ["Bahasa", "Bahasa Indonesia"], "hint": "255m"},
+{"answer": "Urdu", "hint": "246m"},
+{"answer": "Russian", "hint": "210m"},
+{"answer": "German", "hint": "133m"},
+{"answer": "Japanese", "hint": "126m"},
+{"answer": "Nigerian Pidgin", "accept": ["Pidgin", "Pidgin English"], "hint": "121m"},
+{"answer": "Marathi", "hint": "99m"},
+{"answer": "Vietnamese", "hint": "97m"},
+{"answer": "Telugu", "hint": "96m"},
+{"answer": "Swahili", "accept": ["Kiswahili"], "hint": "95m"},
+{"answer": "Hausa", "hint": "94m"},
+{"answer": "Turkish", "hint": "93m"}
+]}

@@ -1,0 +1,22 @@
+{"title": "Greek gods", "category": "History", "seconds": 240, "answerLabel": "God", "hintLabel": "Ruled over", "pickClue": true, "source": "From Wikipedia’s “List of Greek deities”, December 2026 (CC BY-SA). The main gods.", "slots": [
+{"answer": "Zeus", "hint": "King of the gods, the sky"},
+{"answer": "Hera", "hint": "Marriage, queen of the gods"},
+{"answer": "Poseidon", "hint": "The sea and earthquakes"},
+{"answer": "Hades", "hint": "The underworld"},
+{"answer": "Athena", "hint": "Wisdom and war strategy"},
+{"answer": "Apollo", "hint": "The sun, music and prophecy"},
+{"answer": "Artemis", "hint": "Hunting and the moon"},
+{"answer": "Ares", "hint": "War"},
+{"answer": "Aphrodite", "hint": "Love and beauty"},
+{"answer": "Hephaestus", "hint": "Fire and metalwork"},
+{"answer": "Hermes", "hint": "Messengers, travellers, thieves"},
+{"answer": "Dionysus", "hint": "Wine"},
+{"answer": "Demeter", "hint": "Harvest and farming"},
+{"answer": "Hestia", "hint": "The hearth and home"},
+{"answer": "Persephone", "hint": "Spring, queen of the underworld"},
+{"answer": "Pan", "hint": "The wild, shepherds and flocks"},
+{"answer": "Eros", "hint": "Desire, with a bow"},
+{"answer": "Nike", "hint": "Victory"},
+{"answer": "Hypnos", "hint": "Sleep"},
+{"answer": "Thanatos", "hint": "Death"}
+]}
