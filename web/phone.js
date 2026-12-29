@@ -1,9 +1,10 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
+import { hearts, PotatoTurn, secondsText } from "./potato.js";
 import { SettingsPicker, SoundControls, Switch } from "./settings.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, byCategory, colourOf, Countdown, el, guessReply, leaderboard, placeOf, quizSections, recordText, showOnly, tableSection, winsTable } from "./ui.js";
+import { $, byCategory, colourOf, Countdown, el, guessReply, leaderboard, mostFor, placeOf, pointsText, quizSections, recordText, showOnly, tableSection, winsTable } from "./ui.js";
 
 const PAUSE_MILLIS = 900;
 
@@ -13,6 +14,7 @@ keepPlayer();
 
 const board = new BoardHolder($("board"));
 const clock = new Countdown($("clock"));
+const potato = new PotatoTurn($("potato"));
 const countdown = new Countdown($("countdown-number"));
 let quiz = null;
 let library = [];
@@ -72,9 +74,11 @@ const updates = {
     playing = update.players.filter((player) => player.connected).map((player) => player.name);
     showRegulars();
     if (me === null) return;
-    const previous = state?.phase;
+    const previous = state;
     state = update;
-    render(previous);
+    render(previous?.phase);
+    // Anything typed while waiting goes in now.
+    if (myTurn() && previous?.potato?.turn !== state.potato.turn && $("guess").value.trim()) guess("paused");
   },
   guess: showFeedback,
 };
@@ -191,27 +195,34 @@ function removeButton(name) {
 
 function renderRound(finished) {
   const mine = state.players.find((player) => player.id === me);
-  const total = quiz.slots.length;
+  const total = mostFor(quiz, state.players);
   const isHost = state.hostId === me;
+  const passing = quiz.potato && !finished;
   $("play-bar").hidden = finished;
   $("results").hidden = !finished;
   $("give-up").hidden = finished || mine.done;
   $("guess").disabled = mine.done;
-  $("guess").placeholder = mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
-  $("count").textContent = `${mine.score} / ${total}`;
+  $("guess").placeholder = passing && mine.done ? (me in state.potato.lives ? "Watch the TV" : "You’ll be in the next game") : passing && !myTurn() ? "Get one ready" : mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
+  $("count").replaceChildren(...(passing ? [pointsText(mine.score), hearts(state.potato.lives[me] ?? 0)] : [`${mine.score} / ${total}`]));
+  $("potato").hidden = !passing;
+  $("board").hidden = passing;
+  if (passing) potato.show(state, me);
+  if (passing && mine.done) $("guess").value = "";
   $("clock").hidden = state.remaining === null;
-  clock.set(state.remaining);
+  if (passing) clock.set(state.remaining, secondsText, 3000);
+  else clock.set(state.remaining);
   $("source").textContent = finished ? quiz.source ?? "" : "";
   if (finished) {
     const place = state.players.indexOf(mine) + 1;
-    $("verdict").textContent = state.players.length === 1 ? (quiz.target && mine.score === total ? `That’s ${total}!` : `${mine.score} of ${total}`)
-      : place === 1 ? `You won with ${mine.score}` : `You came ${ordinal(place)} with ${mine.score}`;
-    $("record").hidden = !state.options.timed;
-    $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.bests, total);
+    const score = quiz.potato ? pointsText(mine.score) : mine.score;
+    $("verdict").textContent = state.players.length === 1 ? (quiz.potato ? score : quiz.target && mine.score === total ? `That’s ${total}!` : `${mine.score} of ${total}`)
+      : place === 1 ? `You won with ${score}` : `You came ${ordinal(place)} with ${score}`;
+    $("record").hidden = quiz.potato ? state.players.length > 1 : !state.options.timed;
+    $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.bests, quiz);
     $("racers").replaceChildren(...leaderboard(state.players, { total, finished }));
     $("host-after").hidden = !isHost;
   }
-  board.show(state, me);
+  if (!passing) board.show(state, me);
 }
 
 function ordinal(n) {
@@ -239,8 +250,11 @@ document.querySelectorAll(".leave").forEach((button) => (button.onclick = leave)
 
 let pause = null;
 
+const myTurn = () => state?.phase === "playing" && state.potato?.holder === me;
+
 function guess(entry) {
   clearTimeout(pause);
+  if (state?.potato && !myTurn()) return;
   const text = $("guess").value;
   // An emptied box is only worth sending so that the TV can empty its copy.
   if (!text.trim() && entry !== "typing") return;
@@ -260,7 +274,7 @@ function showFeedback(update) {
   const input = $("guess");
   const entered = input.dataset.entry === "enter";
   if (outcome === "miss" && !entered) return;
-  $("feedback").textContent = guessReply(update);
+  $("feedback").textContent = guessReply(update, quiz.potato);
   $("feedback").className = outcome;
   if (outcome === "miss") {
     input.select();
@@ -276,4 +290,4 @@ $("quiz").onchange = () => connection.send("select", { id: $("quiz").value });
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");
-$("give-up").onclick = () => confirm("Give up and stop answering?") && connection.send("giveUp");
+$("give-up").onclick = () => confirm(quiz.potato ? "Give up and drop out?" : "Give up and stop answering?") && connection.send("giveUp");

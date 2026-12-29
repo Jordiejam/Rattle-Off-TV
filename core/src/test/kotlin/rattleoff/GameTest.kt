@@ -315,4 +315,125 @@ class GameTest {
         game.end()
         assertFalse(game.isNewRecord)
     }
+
+    private val list = LibraryQuiz("p", Quiz("P", targets = listOf(5), slots = List(40) { Slot("thing number ${'a' + it / 10}${'a' + it % 10}", known = it == 0) }))
+
+    private fun thing(index: Int) = list.quiz.slots[index].answer
+
+    private fun passing(vararg names: String, obscure: Boolean = false): List<Player> {
+        val players = names.map { join(it) }
+        game.select(list)
+        game.choose(game.options.copy(potato = true, obscure = obscure))
+        game.start()
+        now += Game.COUNTDOWN_MILLIS
+        game.tick()
+        return players
+    }
+
+    private fun timeOut() {
+        now += game.remaining!!
+        game.tick()
+    }
+
+    @Test
+    fun `hot potato is only for quizzes with targets`() {
+        game.select(quiz)
+        game.choose(game.options.copy(potato = true))
+        assertFalse(game.options.potato)
+    }
+
+    @Test
+    fun `a new answer passes the potato, and only its holder can give one`() {
+        val (ann, bob) = passing("Ann", "Bob")
+        assertSame(ann, game.potato!!.holder)
+        assertEquals(Outcome.MISS, bob.say(thing(1)))
+        assertEquals(Outcome.FOUND, ann.say(thing(0)))
+        assertSame(bob, game.potato!!.holder)
+        assertEquals(15_000, game.remaining)
+        assertEquals(Outcome.ALREADY, bob.say(thing(0)))
+        assertSame(bob, game.potato!!.holder)
+        assertEquals(Outcome.FOUND, bob.say(thing(1)))
+        assertEquals(listOf(1, 2), listOf(ann, bob).map(game::scoreOf))
+        assertEquals(listOf(thing(1), thing(0)), game.stateFor(null).potato!!.said)
+    }
+
+    @Test
+    fun `running out of time costs a life and points but never below none, until one is left`() {
+        val (ann, bob, cat) = passing("Ann", "Bob", "Cat")
+        ann.say(thing(1))
+        timeOut()
+        assertEquals(0, game.scoreOf(bob))
+        cat.say(thing(2))
+        ann.say(thing(3))
+        timeOut()
+        assertTrue(game.isDone(bob))
+        timeOut()
+        assertEquals(0, game.scoreOf(cat))
+        assertSame(ann, game.potato!!.holder)
+        ann.say(thing(4))
+        timeOut()
+        assertEquals(Phase.FINISHED, game.phase)
+        assertEquals(listOf(ann, cat, bob), game.ranked)
+        assertEquals(1, scores.standings.first { it.name == "Ann" }.wins)
+        assertEquals(emptyList(), game.bests)
+    }
+
+    @Test
+    fun `the most points wins, even for someone who went out`() {
+        val (ann, bob) = passing("Ann", "Bob")
+        ann.say(thing(1))
+        bob.say(thing(0))
+        ann.say(thing(2))
+        bob.say(thing(3))
+        ann.say(thing(4))
+        timeOut()
+        game.giveUp(ann)
+        assertEquals(Phase.FINISHED, game.phase)
+        assertEquals(listOf(ann, bob), game.ranked)
+        assertEquals(listOf(6, 1), game.ranked.map(game::scoreOf))
+    }
+
+    @Test
+    fun `the clock is 15 seconds for five times round, 10 for five more, then 5`() {
+        val players = passing("Ann", "Bob")
+        val turns = List(24) { turn -> game.remaining.also { players[turn % 2].say(thing(turn)) } }
+        assertEquals(List(10) { 15_000L } + List(10) { 10_000L } + List(4) { 5_000L }, turns)
+    }
+
+    @Test
+    fun `alone, hot potato lasts until both lives go and keeps a best score`() {
+        val (ann) = passing("Ann")
+        ann.say(thing(1))
+        ann.say(thing(2))
+        timeOut()
+        assertEquals(Phase.PLAYING, game.phase)
+        ann.say(thing(3))
+        ann.say(thing(4))
+        timeOut()
+        assertEquals(Phase.FINISHED, game.phase)
+        assertTrue(game.isNewRecord)
+        assertEquals(listOf(4), game.bests.map { it.score })
+        assertEquals(emptyList(), Scores(folder.resolve("rounds.json")).bests("p"))
+        assertEquals(4, Scores(folder.resolve("rounds.json")).bests("p", potato = true).single().score)
+    }
+
+    @Test
+    fun `it ends if there's nothing left to say, and latecomers wait`() {
+        val (ann, bob) = passing("Ann", "Bob", obscure = true)
+        assertEquals(Outcome.KNOWN, ann.say(thing(0)))
+        val cat = join("Cat")
+        assertTrue(game.isDone(cat))
+        (1 until 40).forEach { listOf(ann, bob)[(it - 1) % 2].say(thing(it)) }
+        assertEquals(Phase.FINISHED, game.phase)
+        assertFalse(game.timedOut)
+        assertEquals(listOf(ann, bob, cat), game.ranked)
+    }
+
+    @Test
+    fun `someone else starts each game`() {
+        val (_, bob) = passing("Ann", "Bob")
+        game.end()
+        game.start()
+        assertSame(bob, game.potato!!.holder)
+    }
 }

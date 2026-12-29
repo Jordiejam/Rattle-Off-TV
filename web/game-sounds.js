@@ -1,3 +1,5 @@
+import { lostLife } from "./potato.js";
+
 const STREAK = [0, 2, 4, 7, 12];
 const STREAK_GAP = 1500;
 const COUNTDOWN = [0, 4, 9];
@@ -40,7 +42,7 @@ export class GameSounds {
       if (phase === "playing") this.player.play("go");
       if (phase === "finished") {
         if (state.timedOut) this.player.play("times-up");
-        const complete = players.some(player => player.score === total);
+        const complete = total > 0 && players.some(player => player.score === total);
         const result = complete ? "all-found" : state.newRecord ? "new-record" : "round-complete";
         this.player.play(result, 0, state.timedOut ? 1.1 : 0);
       }
@@ -53,6 +55,10 @@ export class GameSounds {
       if (state.selected && state.selected !== previous.selected) this.player.play("quiz-selected");
     }
     if (phase === "playing") {
+      if (state.potato && state.potato.turn !== previous.potato?.turn) {
+        this.lastTick = Infinity;
+        if (lostLife(previous, state)) this.player.play("times-up");
+      }
       // Rankings can change on every guess.
       const scores = new Map(previous.players.map(player => [player.id, player.score]));
       if (players.some(player => player.score > scores.get(player.id))) this.correct();

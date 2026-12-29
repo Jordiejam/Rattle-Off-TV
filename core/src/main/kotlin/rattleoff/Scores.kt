@@ -38,10 +38,10 @@ fun samePerson(a: String, b: String) = a.equals(b, ignoreCase = true)
 class Scores(private val file: File, oldBests: File? = null) {
     /** The best first. [quizId] is null once the quiz has gone or changed, [at] when the date isn't known, and [target] when it was to name them all. */
     @Serializable
-    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true)
+    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false)
 
     /** What has to match for scores to compare. */
-    private data class Setup(val quizId: String, val target: Int?, val obscure: Boolean, val clues: Boolean)
+    private data class Setup(val quizId: String, val target: Int?, val obscure: Boolean, val clues: Boolean, val potato: Boolean)
 
     /** Someone who has been removed has no name, but still counts as an opponent. */
     @Serializable
@@ -58,10 +58,13 @@ class Scores(private val file: File, oldBests: File? = null) {
     var standings: List<Standing> = findStandings()
         private set
 
-    /** Naming 5, naming 10, obscure mode and playing without clues are kept apart. */
-    fun of(quizId: String, target: Int? = null, obscure: Boolean = false, clues: Boolean = true) = quizScores.getOrPut(Setup(quizId, target, obscure, clues)) {
+    /**
+     * Naming 5, naming 10, obscure mode, playing without clues and hot potato are kept apart.
+     * In company, hot potato only lasts as long as the others do, so just the games played alone compare.
+     */
+    fun of(quizId: String, target: Int? = null, obscure: Boolean = false, clues: Boolean = true, potato: Boolean = false) = quizScores.getOrPut(Setup(quizId, target, obscure, clues, potato)) {
         val order = compareByDescending<Record> { it.score }.thenBy { it.millis }
-        val played = rounds.filter { it.quizId == quizId && it.target == target && it.obscure == obscure && it.clues == clues }
+        val played = rounds.filter { it.quizId == quizId && it.target == target && it.obscure == obscure && it.clues == clues && it.potato == potato && (!potato || it.results.size == 1) }
             .flatMap { round -> round.results.mapNotNull { result -> result.name?.let { round to Record(it, result.score, result.millis) } } }
         val byPerson = played.groupBy { (_, record) -> record.name.lowercase() }
         val bests = played.map { it.second }.filter { it.score > 0 }.sortedWith(order).distinctBy { it.name.lowercase() }
@@ -73,7 +76,7 @@ class Scores(private val file: File, oldBests: File? = null) {
         )
     }
 
-    fun bests(quizId: String, target: Int? = null, obscure: Boolean = false, clues: Boolean = true) = of(quizId, target, obscure, clues).bests
+    fun bests(quizId: String, target: Int? = null, obscure: Boolean = false, clues: Boolean = true, potato: Boolean = false) = of(quizId, target, obscure, clues, potato).bests
 
     /** The quizzes that anyone in [people] has played, however it was set up. */
     fun playedBy(people: List<String>): Set<String> =
@@ -81,10 +84,10 @@ class Scores(private val file: File, oldBests: File? = null) {
             .mapNotNull { it.quizId }.toSet()
 
     /** Saves a round, given the winner first. Returns true if that's a new best. A round where nobody scored isn't kept. */
-    fun add(quizId: String, results: List<Record>, target: Int? = null, obscure: Boolean = false, clues: Boolean = true): Boolean {
+    fun add(quizId: String, results: List<Record>, target: Int? = null, obscure: Boolean = false, clues: Boolean = true, potato: Boolean = false): Boolean {
         val winner = results.firstOrNull()?.takeIf { it.score > 0 } ?: return false
-        val isBest = winner.beats(bests(quizId, target, obscure, clues).firstOrNull())
-        rounds += Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, target, obscure, clues)
+        val isBest = (!potato || results.size == 1) && winner.beats(bests(quizId, target, obscure, clues, potato).firstOrNull())
+        rounds += Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, target, obscure, clues, potato)
         save()
         return isBest
     }

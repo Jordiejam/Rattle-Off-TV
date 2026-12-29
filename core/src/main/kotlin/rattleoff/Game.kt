@@ -27,9 +27,9 @@ enum class Outcome {
 
 class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
 
-/** How a quiz is to be played. [target] is how many to name, or null for all of them. */
+/** How a quiz is to be played. [target] is how many to name, or null for all of them. In hot [potato], neither that nor [timed] matters. */
 @Serializable
-data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true)
+data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false)
 
 /** Whether someone's [used] answers at a quiz are [barred], and how many there are. */
 @Serializable
@@ -43,7 +43,7 @@ fun Quiz.secondsFor(target: Int?) = if (target == null) seconds else seconds * t
 
 fun Quiz.allows(options: Options) =
     (if (targets.isEmpty()) options.target == null else options.target in targets) &&
-        (hasObscure || !options.obscure) && (hasClues || options.clues)
+        (hasObscure || !options.obscure) && (hasClues || options.clues) && (targets.isNotEmpty() || !options.potato)
 
 /** Someone on a phone, and their progress in the current round. */
 class Player(val id: Int, val name: String, val colour: Int) {
@@ -108,18 +108,31 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     var deadline: Long? = null
         private set
 
+    /** The current or last round, if it's hot potato. */
+    var potato: HotPotato? = null
+        private set
+
     private var startedAt = 0L
+    private var potatoesStarted = 0
 
     /** Mid-round, dropped players keep their place. In the lobby only those present count. */
     val players: List<Player> get() = if (phase == Phase.LOBBY) everyone.filter { it.connected } else everyone
 
-    val ranked: List<Player> get() = players.sortedWith(compareByDescending<Player> { it.score }.thenBy { it.lastFoundAt })
+    /** The best first. During hot potato they stay in the order they take turns. */
+    val ranked: List<Player> get() {
+        val potato = potato ?: return players.sortedWith(compareByDescending<Player> { it.score }.thenBy { it.lastFoundAt })
+        return if (phase == Phase.FINISHED) (potato.ranked + players).distinct() else players
+    }
+
+    fun scoreOf(player: Player) = potato?.points(player) ?: player.score
+
+    fun isDone(player: Player) = potato?.let { !it.isIn(player) } ?: player.done
 
     /** The longest-standing player who is still connected gets the controls. */
     val host: Player? get() = everyone.firstOrNull { it.connected }
 
     /** How everyone has done at the selected quiz, played this way. */
-    val quizScores: QuizScores? get() = selected?.let { scores.of(it.id, options.target, options.obscure, options.clues) }
+    val quizScores: QuizScores? get() = selected?.let { scores.of(it.id, options.target.takeUnless { options.potato }, options.obscure, options.clues, options.potato) }
     val bests: List<Record> get() = quizScores?.bests.orEmpty()
 
     /** The quizzes that anyone here has played before, for picking the next one. */
@@ -159,8 +172,8 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         selected?.let { usedAnswers.reset(player.name, it.id) }
     }
 
-    /** Null when it makes no difference: in company, or when the selected quiz wants every answer. */
-    fun repeatsFor(player: Player): Repeats? = selected?.takeIf { it.quiz.targets.isNotEmpty() && players.size == 1 }?.let {
+    /** Null when it makes no difference: in company, in hot potato, or when the selected quiz wants every answer. */
+    fun repeatsFor(player: Player): Repeats? = selected?.takeIf { it.quiz.targets.isNotEmpty() && players.size == 1 && !options.potato }?.let {
         Repeats(barred = usedAnswers.noRepeats(player.name), used = usedAnswers.used(player.name, it.id).size)
     }
 
@@ -187,11 +200,15 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (selected == null || everyone.none { it.connected }) return
         everyone.removeAll { !it.connected }
         everyone.forEach { it.startRound(barredFor(it)) }
+        potato = if (options.potato) HotPotato(startingWith(potatoesStarted++), selected!!.quiz.slots, options.obscure) else null
         timedOut = false
         isNewRecord = false
         phase = Phase.COUNTDOWN
         deadline = clock() + COUNTDOWN_MILLIS
     }
+
+    /** Someone else goes first each time. */
+    private fun startingWith(first: Int) = everyone.indices.map { everyone[(first + it) % everyone.size] }
 
     /** Moves on if the current deadline has passed. */
     fun tick() {
@@ -200,7 +217,11 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (phase == Phase.COUNTDOWN) {
             phase = Phase.PLAYING
             startedAt = due
-            deadline = if (options.timed) due + selected!!.quiz.secondsFor(options.target) * 1000L else null
+            deadline = potato?.let { due + it.turnMillis } ?: if (options.timed) due + selected!!.quiz.secondsFor(options.target) * 1000L else null
+        } else if (potato != null) {
+            potato!!.loseLife()
+            timedOut = potato!!.isOver
+            nextTurn(potato!!)
         } else {
             timedOut = true
             finish()
@@ -210,7 +231,8 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     fun guess(player: Player, text: String, entry: Entry): GuessResult {
         tick()
         val quiz = selected
-        if (phase != Phase.PLAYING || quiz == null || player.done) return GuessResult(Outcome.MISS)
+        if (phase != Phase.PLAYING || quiz == null || isDone(player)) return GuessResult(Outcome.MISS)
+        potato?.let { return guessInTurn(it, player, quiz, text, entry) }
         val slots = quiz.matcher.match(text, entry, player.found)
         val fresh = slots - player.found
         return when {
@@ -226,8 +248,35 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         }
     }
 
+    private fun guessInTurn(potato: HotPotato, player: Player, quiz: LibraryQuiz, text: String, entry: Entry): GuessResult {
+        if (player !== potato.holder) return GuessResult(Outcome.MISS)
+        val slots = quiz.matcher.match(text, entry, potato.said)
+        val fresh = slots - potato.said
+        return when {
+            slots.isEmpty() -> GuessResult(Outcome.MISS)
+            fresh.isEmpty() -> GuessResult(Outcome.ALREADY, slots)
+            options.obscure && fresh.any { quiz.quiz.slots[it].known } -> GuessResult(Outcome.KNOWN, slots)
+            else -> {
+                player.fill(fresh, clock() - startedAt, quiz.quiz.slots.size)
+                potato.answer(fresh)
+                nextTurn(potato)
+                GuessResult(Outcome.FOUND, fresh)
+            }
+        }
+    }
+
+    private fun nextTurn(potato: HotPotato) {
+        if (potato.isOver) finish() else deadline = clock() + potato.turnMillis
+    }
+
     fun giveUp(player: Player) {
         if (phase != Phase.PLAYING) return
+        potato?.let {
+            val turn = it.turn
+            it.drop(player)
+            if (it.isOver) finish() else if (it.turn != turn) nextTurn(it)
+            return
+        }
         player.giveUp()
         finishIfEveryoneIsDone()
     }
@@ -244,6 +293,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     fun backToLobby() {
         if (phase == Phase.PLAYING) return
         phase = Phase.LOBBY
+        potato = null
         deadline = null
     }
 
@@ -256,6 +306,11 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         phase = Phase.FINISHED
         deadline = null
         val quiz = selected!!
+        potato?.let { game ->
+            val results = game.ranked.map { Record(it.name, game.points(it), it.lastFoundAt) }
+            isNewRecord = scores.add(quiz.id, results, target = null, options.obscure, options.clues, potato = true)
+            return
+        }
         if (quiz.quiz.targets.isNotEmpty()) {
             everyone.singleOrNull()?.let { player -> usedAnswers.add(player.name, quiz.id, player.found.map { quiz.quiz.slots[it].answer }) }
         }

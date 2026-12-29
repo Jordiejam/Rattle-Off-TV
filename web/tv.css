@@ -109,3 +109,25 @@ button { font-size: 1.9rem; }
 .map { width: 100%; height: 100%; display: block; }
 
 #toast { position: fixed; bottom: 3rem; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--ground); font-weight: 700; padding: 0.8rem 2rem; border-radius: 3rem; }
+
+.potato-game { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.4rem; }
+.seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+.seats li { display: flex; align-items: center; gap: 1rem; background: var(--raised); border: 0.25rem solid transparent; border-left: 1rem solid var(--colour); border-radius: var(--radius); padding: 0.7rem 1.2rem; }
+.seats.crowded li { padding-block: 0.2rem; }
+.seats b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seats strong { font-variant-numeric: tabular-nums; }
+.seats .on { border-color: var(--colour); }
+.seats .out { opacity: 0.5; }
+.now { flex: 1; min-height: 0; display: grid; grid-template-columns: 15rem minmax(0, 1fr) auto; align-items: center; gap: 3rem; padding: 1rem 3.5rem 1rem 2.5rem; background: var(--raised); border-left: 1rem solid var(--colour); border-radius: var(--radius); }
+.now h3 { font-size: 4rem; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now .typing { display: flex; gap: 1.5rem; height: 4rem; margin-top: 0.6rem; font-size: 3rem; line-height: 4rem; white-space: nowrap; }
+.typing > * { overflow: hidden; text-overflow: ellipsis; }
+.typing strong { flex: none; max-width: 75%; }
+.typing .found { color: var(--found); }
+.typing .already { color: var(--strong); }
+.typing :is(.miss, .known) { color: var(--missed); }
+.news { height: 2.6rem; line-height: 2.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#potato .clock { font-size: 13rem; line-height: 1; }
+.said h4 { color: var(--quiet); font-size: 1.5rem; font-weight: 400; margin-bottom: 0.4rem; }
+.said ul { display: flex; flex-wrap: wrap; gap: 0.6rem; height: 6.6rem; overflow: hidden; }
+.said li { height: 3rem; line-height: 3rem; font-size: 1.7rem; font-weight: 700; padding: 0 1rem; background: var(--raised); border-radius: var(--radius); }

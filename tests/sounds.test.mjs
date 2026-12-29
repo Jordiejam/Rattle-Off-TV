@@ -102,3 +102,14 @@ test("mute and theme changes stop voices and stale decodes cannot replace curren
   player.setTheme("standard");
   assert.equal(voices.size, 0);
 });
+
+test("each hot potato turn ticks afresh, and losing a life sounds", () => {
+  const { played, update, sounds } = game();
+  const potato = (turn, lives) => ({ remaining: 5000, potato: { turn, lives: { 0: lives, 1: 2 } } });
+  update("countdown", [0, 0], potato(1, 2));
+  update("playing", [0, 0], potato(1, 2));
+  sounds.tick(900);
+  update("playing", [0, 0], potato(2, 1));
+  sounds.tick(4900);
+  assert.deepEqual(played.map(([clip]) => clip), ["go", "tick", "times-up", "tick"]);
+});

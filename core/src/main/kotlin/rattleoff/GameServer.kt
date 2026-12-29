@@ -264,14 +264,16 @@ class GameServer(
             }
 
         private fun handle(request: Request, scope: CoroutineScope) {
+            val due = game.deadline
             when (request) {
                 is Request.Join -> join(request)
                 is Request.Guess -> guess(request)
                 Request.GiveUp -> player?.let(game::giveUp)
                 is Request.NoRepeats -> player?.let { game.setNoRepeats(it, request.on) }
                 Request.ResetUsed -> player?.let(game::resetUsed)
-                is Request.Control -> if (isTv || (player != null && player == game.host)) control(request, scope)
+                is Request.Control -> if (isTv || (player != null && player == game.host)) control(request)
             }
+            if (game.deadline != due) runTimer(scope)
             // A miss changes nothing for anyone else, and most keystrokes are misses.
             if (request !is Request.Guess && request !is Request.SetSound) this@GameServer.showState()
         }
@@ -284,16 +286,19 @@ class GameServer(
 
         private fun guess(request: Request.Guess) {
             val guesser = player ?: return
+            val due = game.deadline
+            val turn = game.potato
+            if (turn != null && turn.holder !== guesser) return
             val result = game.guess(guesser, request.text.take(MAX_GUESS), request.entry)
             val answer = result.slots.firstOrNull()?.let { game.selected?.quiz?.slots?.get(it)?.answer }
             val reply = Update.Guessed(request.text, request.entry, result.outcome, answer, result.slots)
             send(reply)
-            // A team sharing one phone can follow along on the TV. In a race it would give answers away.
-            if (game.phase == Phase.PLAYING && game.players.size == 1) screens.filter { it.isTv }.forEach { it.send(reply) }
-            if (result.outcome == Outcome.FOUND || game.phase != Phase.PLAYING) this@GameServer.showState()
+            // A team sharing one phone can follow along on the TV, and so can everyone in hot potato. In a race it would give answers away.
+            if (game.phase == Phase.PLAYING && (game.players.size == 1 || turn != null)) screens.filter { it.isTv }.forEach { it.send(reply) }
+            if (result.outcome == Outcome.FOUND || game.phase != Phase.PLAYING || game.deadline != due) this@GameServer.showState()
         }
 
-        private fun control(request: Request.Control, scope: CoroutineScope) {
+        private fun control(request: Request.Control) {
             when (request) {
                 is Request.Select -> library[request.id]?.let(game::select)
                 is Request.Choose -> game.choose(request.options)
@@ -310,7 +315,6 @@ class GameServer(
                     usedAnswers.forgetPerson(request.name)
                 }
             }
-            if (request is Request.Start) runTimer(scope)
         }
     }
 

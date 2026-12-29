@@ -53,6 +53,8 @@ Once you've picked a quiz, you can turn its timer on or off on the TV or the hos
 
 In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. When you play alone, answers you've used in earlier rounds alone don't count. On your phone, you can turn that off with "No repeats", or reset it to make the quiz's whole list available again.
 
+**Hot potato** is another way to play the "Name 5" lists. Take turns to name one that nobody has said yet, and a right answer passes the potato on. You get 15 seconds a turn for the first five times round, 10 for the next five, then 5. Run out and you lose one of your two lives and 2 points. Answers score 2, or 1 if they're well known, and nobody goes below 0. It ends when one player is left, and the most points wins. You can type an answer while you wait. Alone, you play until you're out, and the TV keeps your best score. Wrong or repeated answers only cost time. In company it counts towards wins.
+
 If a quiz shows clues beside its blanks, you can turn them off for a harder round, which has its own best scores. Fill-in-the-blanks quizzes always show theirs. That means any quiz with `__` in a `hint`.
 
 ## Themes

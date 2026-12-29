@@ -407,8 +407,8 @@ export class BoardHolder {
   }
 
   show(state, viewerId) {
-    // With a target, there's a row at the end for each thing named, which can be more than the blanks after a race.
-    if (state.reveal && this.quiz.target && !this.board.revealed) {
+    // With a target or in hot potato, there's a row at the end for each thing named, which can be more than the blanks after a race.
+    if (state.reveal && (this.quiz.target || this.quiz.potato) && !this.board.revealed) {
       this.reset({ ...this.quiz, slots: state.reveal.map(() => ({})) });
       if (!state.reveal.length) this.holder.replaceChildren();
     }

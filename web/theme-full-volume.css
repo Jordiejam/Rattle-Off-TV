@@ -122,3 +122,5 @@
 :root[data-theme="full-volume"] #play-bar span { color: inherit; }
 :root[data-theme="full-volume"] #play-bar .clock { font-size: 3.4rem; line-height: 1; }
 :root[data-theme="full-volume"] #play-bar input { background: #fff; color: #0b1030; border-color: #fff; font-weight: 700; }
+:root[data-theme="full-volume"] #play-bar .hearts svg { stroke: currentColor; }
+:root[data-theme="full-volume"] #play-bar .hearts svg:not(.gone) { fill: currentColor; }

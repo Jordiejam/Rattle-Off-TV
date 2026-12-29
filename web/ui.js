@@ -46,9 +46,10 @@ export class Countdown {
     setInterval(() => this.draw(), 100);
   }
 
-  set(remaining, format = clockText) {
+  set(remaining, format = clockText, hurry = 15000) {
     this.endsAt = remaining === null ? null : performance.now() + remaining;
     this.format = format;
+    this.hurry = hurry;
     this.draw();
   }
 
@@ -58,7 +59,7 @@ export class Countdown {
     this.onTick?.(left);
     for (const node of this.nodes) {
       node.textContent = this.format(left);
-      node.classList.toggle("hurry", left < 15000);
+      node.classList.toggle("hurry", left < this.hurry);
     }
   }
 }
@@ -95,7 +96,7 @@ function placeRow({ place, name, note, score, colour, progress }) {
 }
 
 /** What to say about a guess, on the phone it came from and on the TV. */
-export const guessReply = ({ outcome, answer }) => ({ found: `✓ ${answer}`, already: `Already got ${answer}`, miss: "Not on the list", known: `${answer} is too well known`, used: `You’ve used ${answer} before` })[outcome];
+export const guessReply = ({ outcome, answer }, potato = false) => ({ found: `✓ ${answer}`, already: potato ? "Already said" : `Already got ${answer}`, miss: "Not on the list", known: `${answer} is too well known`, used: `You’ve used ${answer} before` })[outcome];
 
 /** Everyone's wins on this TV. */
 export function winsTable(standings) {
@@ -131,7 +132,7 @@ export function tableSection(title, rows, whenEmpty) {
 /** Everyone's best at a quiz, and what they got the first time. `most` is how many rows each has room for. */
 export function quizSections(quiz, state, most) {
   if (!quiz || !state?.selected) return [tableSection("Best scores", [], "Pick a quiz to see its scores.")];
-  const total = quiz.slots.length;
+  const total = mostFor(quiz, [...state.bests, ...state.firsts]);
   return [
     tableSection(`Best: ${quiz.title}`, scoresTable(state.bests.slice(0, most), total, state.tries), "No scores yet."),
     tableSection("First attempts", scoresTable(state.firsts.slice(0, most), total), "No first attempts yet."),
@@ -149,6 +150,13 @@ export function scoreStrip(players, total) {
   });
 }
 
-export function recordText([record], total) {
+/** What a full bar stands for: every answer, or in hot potato, which has no end, the most anyone got. */
+export const mostFor = (quiz, results) => (quiz.potato ? Math.max(1, ...results.map(({ score }) => score)) : quiz.slots.length);
+
+export const pointsText = (points) => `${points} point${points === 1 ? "" : "s"}`;
+
+export function recordText([record], quiz) {
+  if (record && quiz.potato) return `Best alone: ${pointsText(record.score)} by ${record.name}`;
+  const total = quiz.slots.length;
   return record ? `Best so far: ${record.score}/${total} by ${record.name}, last answer at ${clockText(record.millis)}` : "No best score yet";
 }

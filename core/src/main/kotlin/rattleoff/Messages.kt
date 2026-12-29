@@ -88,6 +88,8 @@ sealed interface Update {
         val source: String?,
         val map: QuizMap?,
         val target: Int?,
+        /** In hot potato there are no blanks, as nobody knows how many will be named. */
+        val potato: Boolean,
         val slots: List<Blank>,
     ) : Update
 
@@ -120,6 +122,7 @@ sealed interface Update {
         val claimed: Map<Int, List<Int>>,
         /** Every answer and who got it, once the round is over. With a target, only those that someone named. */
         val reveal: List<Revealed>?,
+        val potato: PotatoSummary?,
     ) : Update
 }
 
@@ -148,6 +151,19 @@ data class Blank(val hint: String?, val x: Double?, val y: Double?, val shape: S
 @Serializable
 data class PlayerSummary(val id: Int, val name: String, val colour: Int, val score: Int, val connected: Boolean, val done: Boolean)
 
+/** Everyone hears what's said in hot potato, so there's nothing here to hide. */
+@Serializable
+data class PotatoSummary(
+    val turn: Int,
+    val holder: Int,
+    val next: Int?,
+    /** How many each player has left. Anyone missing joined too late to play. */
+    val lives: Map<Int, Int>,
+    val saidCount: Int,
+    /** The latest first, and only as many as could fit on a screen. */
+    val said: List<String>,
+)
+
 @Serializable
 data class Revealed(val answer: String, val foundBy: List<Int>)
 
@@ -156,22 +172,30 @@ fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcatego
 fun Addition.summary() = AdditionSummary(id, title, isPack, total = if (isPack) quizzes.size else quizzes.single().quiz.slots.size)
 
 fun LibraryQuiz.board(options: Options) = with(quiz) {
-    val target = options.target
-    val blanks = if (target == null) slots.map { Blank(it.hint.takeIf { options.clues }, it.x, it.y, it.shape) } else List(target) { Blank(null, null, null, null) }
+    val target = options.target.takeUnless { options.potato }
+    val blanks = if (options.potato) emptyList() else if (target == null) slots.map { Blank(it.hint.takeIf { options.clues }, it.x, it.y, it.shape) } else List(target) { Blank(null, null, null, null) }
     Update.QuizBoard(
-        title = if (target == null) title else "Name $target${if (options.obscure) " obscure" else ""}: $title",
+        title = when {
+            options.potato -> "${if (options.obscure) "Obscure hot" else "Hot"} potato: $title"
+            target != null -> "Name $target${if (options.obscure) " obscure" else ""}: $title"
+            else -> title
+        },
         seconds = secondsFor(target),
         answerLabel = answerLabel,
         hintLabel = hintLabel.takeIf { target == null && options.clues },
         source = source,
         map = map,
         target = target,
+        potato = options.potato,
         slots = blanks,
     )
 }
 
 /** How many best scores the screens have room for. */
 private const val MOST_BESTS = 8
+
+/** Plenty to fill the TV's two lines. */
+private const val MOST_SAID = 20
 
 /** The game as seen by one [viewer], or by the TV when null. */
 fun Game.stateFor(viewer: Player?): Update.State {
@@ -181,6 +205,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
     val whoFilled = { blank: Int -> if (target == null) finders(blank) else players.filter { it.score > blank }.map { it.id } }
     // The TV shows answers live only when there's nobody else to copy them.
     val visible = viewer ?: players.singleOrNull()
+    val potato = potato
     val inRound = phase == Phase.PLAYING || phase == Phase.FINISHED
     val shownBests = bests.take(MOST_BESTS)
     return Update.State(
@@ -188,7 +213,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         remaining = remaining,
         selected = selected?.id,
         options = options,
-        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, it.score, it.connected, it.done) },
+        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it)) },
         hostId = host?.id,
         bests = shownBests,
         firsts = quizScores?.firsts.orEmpty().take(MOST_BESTS),
@@ -197,15 +222,18 @@ fun Game.stateFor(viewer: Player?): Update.State {
         repeats = viewer?.let(::repeatsFor),
         newRecord = isNewRecord,
         timedOut = phase == Phase.FINISHED && timedOut,
-        found = if (!inRound || visible == null) emptyMap()
+        found = if (!inRound || visible == null || potato != null) emptyMap()
         else if (target == null) visible.found.associateWith { slots[it].answer }
         else visible.found.withIndex().associate { (blank, slot) -> blank to slots[slot].answer },
-        claimed = if (phase == Phase.PLAYING && viewer == null && players.size > 1) {
+        claimed = if (phase == Phase.PLAYING && viewer == null && players.size > 1 && potato == null) {
             (0 until (target ?: slots.size)).associateWith(whoFilled).filterValues { it.isNotEmpty() }
         } else emptyMap(),
         reveal = if (phase == Phase.FINISHED) {
-            val shown = if (target == null) slots.indices else ranked.flatMap { it.found }.distinct()
+            val shown = if (target == null && potato == null) slots.indices else ranked.flatMap { it.found }.distinct()
             shown.map { Revealed(slots[it].answer, finders(it)) }
         } else null,
+        potato = potato?.let {
+            PotatoSummary(it.turn, it.holder.id, it.next?.id, it.lives, it.said.size, it.said.toList().takeLast(MOST_SAID).reversed().map { slot -> slots[slot].answer })
+        },
     )
 }

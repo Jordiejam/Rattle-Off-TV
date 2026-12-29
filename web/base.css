@@ -181,3 +181,7 @@ ol, ul { list-style: none; padding: 0; }
 .switch::before { content: ""; display: block; width: 1.1em; height: 1.1em; border-radius: 50%; background: var(--ground); transition: transform 0.15s; }
 [aria-checked="true"] > .switch { background: var(--found); }
 [aria-checked="true"] > .switch::before { transform: translateX(1.1em); }
+
+.hearts { display: inline-flex; gap: 0.15em; vertical-align: -0.12em; }
+.hearts svg { width: 1em; height: 1em; fill: var(--missed); stroke: var(--missed); stroke-width: 2; }
+.hearts .gone { fill: none; stroke: var(--quiet); }

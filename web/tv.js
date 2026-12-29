@@ -2,9 +2,10 @@ import { GameSounds } from "./game-sounds.js";
 import { SoundPlayer } from "./sound-player.js";
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
+import { PotatoTable, secondsText } from "./potato.js";
 import { choicesText, SettingsPicker, SoundControls } from "./settings.js";
 import { applyTheme, applyTint, followButton, subTintOf, THEMES, tintOf } from "./theme.js";
-import { $, byCategory, colourOf, Countdown, clockText, el, guessReply, leaderboard, placeOf, quizSections, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
+import { $, byCategory, colourOf, Countdown, clockText, el, guessReply, leaderboard, mostFor, placeOf, pointsText, quizSections, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
 
 const CONFIRM_MILLIS = 3000;
 const SMALLEST_NAME = 0.58; // Of the usual size
@@ -19,7 +20,8 @@ const player = new SoundPlayer();
 const sounds = new GameSounds(player);
 for (const event of ["keydown", "pointerdown"]) document.addEventListener(event, () => player.resume());
 const board = new BoardHolder($("board"), { paged: true });
-const clock = new Countdown($("round-clock"));
+const potato = new PotatoTable($("potato"));
+const clock = new Countdown($("round-clock"), potato.clock);
 const countdown = new Countdown($("countdown-number"));
 clock.onTick = countdown.onTick = (left) => sounds.tick(left);
 let quiz = null;
@@ -79,6 +81,7 @@ const updates = {
     }
     sounds.update(previous, state, quiz?.slots.length);
     render(previous?.phase);
+    if (state.potato && state.phase === "playing") potato.show(previous, state);
     // Its settings and the note take room from the shelf, which mustn't hide the quiz they're for.
     if (state.selected !== previous?.selected) buttonFor(state.selected)?.scrollIntoView({ block: "nearest" });
   },
@@ -270,7 +273,7 @@ function render(previous) {
       clearGuess();
     }
     $("countdown-title").textContent = quiz.title;
-    $("countdown-note").textContent = players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
+    $("countdown-note").textContent = quiz.potato ? "Name one nobody’s said before your time runs out. The most points wins" : players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
     countdown.set(state.remaining, (left) => Math.ceil(left / 1000) || "Go!");
   }
   if (phase === "playing" || phase === "finished") renderRound(phase === "finished");
@@ -291,6 +294,8 @@ function renderLobby() {
   $("picked").textContent = library.find(({ id }) => id === state.selected)?.title ?? "";
   $("lobby-note").textContent = !state.players.length ? "Waiting for someone to join"
     : !state.selected ? "Pick a quiz"
+    : state.options.potato && state.players.length > 1 ? "The most points wins"
+    : state.options.potato ? (state.bests.length ? recordText(state.bests, quiz) : "No best score yet")
     : !state.options.timed ? "Not scored"
     : state.bests.length ? `Best: ${state.bests[0].score}/${quiz.slots.length} by ${state.bests[0].name}` : "No best score yet";
   if (instead === "leaderboard") openLeaderboard();
@@ -319,18 +324,22 @@ document.fonts.addEventListener("loadingdone", fitNames);
 
 function renderRound(finished) {
   const { players } = state;
-  const total = quiz.slots.length;
+  const total = mostFor(quiz, players);
   const solo = players.length === 1;
   $("round").dataset.shape = quiz.map && quiz.map.width / quiz.map.height < TALL_MAP ? "tall" : "wide";
   $("round").dataset.stage = finished ? "finished" : "playing";
   $("round").style.setProperty("--winner", colourOf(players[0]));
   $("round-title").textContent = quiz.title;
-  $("round-clock").hidden = state.remaining === null;
-  clock.set(state.remaining);
-  $("round-count").textContent = solo ? `${players[0].score} / ${total}` : finished ? "" : `out of ${total}`;
+  const passing = quiz.potato && !finished;
+  $("potato").hidden = !passing;
+  $("round-body").hidden = passing;
+  $("round-clock").hidden = state.remaining === null || passing;
+  if (passing) clock.set(state.remaining, secondsText, 3000);
+  else clock.set(state.remaining);
+  $("round-count").textContent = quiz.potato ? `${state.potato.saidCount} said` : solo ? `${players[0].score} / ${total}` : finished ? "" : `out of ${total}`;
   $("side").hidden = !finished;
-  $("strip").hidden = solo || finished;
-  $("guess").hidden = !solo || finished;
+  $("strip").hidden = solo || finished || passing;
+  $("guess").hidden = !solo || finished || passing;
   $("round").style.setProperty("--players", players.length);
   $("side").classList.toggle("crowded", players.length > 4);
   $("strip").replaceChildren(...scoreStrip(players, total));
@@ -340,15 +349,16 @@ function renderRound(finished) {
   if (finished) {
     $("verdict").textContent = verdict(players, total);
     $("verdict").style.setProperty("--longest", Math.max(...$("verdict").textContent.split(" ").map((word) => word.length)));
-    $("record").hidden = !state.options.timed;
-    $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.bests, total);
+    $("record").hidden = quiz.potato ? !solo : !state.options.timed;
+    $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.bests, quiz);
     $("source").textContent = quiz.source ?? "";
   }
-  board.show(state, solo ? players[0].id : null);
+  if (!passing) board.show(state, solo ? players[0].id : null);
 }
 
-/** Playing alone, so that a team sharing one phone can all see what's being typed and how it went. */
+/** Playing alone or in hot potato, so that a team sharing one phone can all see what's being typed and how it went. */
 function showGuess(update) {
+  if (quiz.potato) return potato.showGuess(update);
   const replying = update.outcome !== "miss" || update.entry === "enter";
   if (!update.text.trim()) {
     // The phone empties its box after an answer, which shouldn't take the reply away.
@@ -362,10 +372,12 @@ function showGuess(update) {
 
 function clearGuess() {
   $("guess-text").textContent = $("guess-reply").textContent = "";
+  potato.clear();
 }
 
 function verdict(players, total) {
   const [first] = players;
+  if (quiz.potato && players.length === 1) return `${first.name} got ${pointsText(first.score)}`;
   if (players.length > 1) return first.score ? `${first.name} wins` : "Nobody got any!";
   return first.score === total ? (quiz.target ? `That’s ${total}!` : "Every single one!") : `${first.name} got ${first.score} of ${total}`;
 }

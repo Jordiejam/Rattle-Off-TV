@@ -92,3 +92,9 @@ legend { font-weight: 700; padding: 0; margin-bottom: 0.7rem; }
 .button input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
 .button:focus-within { outline: 0.2em solid var(--text); outline-offset: 0.1em; }
 section { display: grid; gap: 0.7rem; }
+
+#potato { display: flex; align-items: center; gap: 0.9rem; height: 5.5rem; }
+#potato .potato { flex: none; width: 5.5rem; opacity: 0.3; }
+#potato.mine .potato { opacity: 1; }
+#potato h2 { font-size: 1.6rem; overflow-wrap: anywhere; }
+#count .hearts { margin-left: 0.5em; }
