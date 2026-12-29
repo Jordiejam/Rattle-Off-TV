@@ -22,16 +22,18 @@ enum class Entry {
 class AnswerMatcher(quiz: Quiz) {
     private val slotsByKey: Map<String, Set<Int>>
 
-    /** Accepted spellings ignored because they would fit more than one answer. There are none if players pick a clue, as that settles which. */
+    /** Accepted spellings ignored because they would fit more than one answer. There are none if players pick a clue, as that settles which, or in a picture quiz. */
     val ambiguous: Set<String>
 
     init {
         val answers = quiz.slots.withIndex().groupBy({ keyOf(it.value.answer) }, { it.index })
+        // Pictures that look the same, such as two flags, list each other's names so that either one fills both.
+        val shareable = quiz.pickClue || quiz.slots.all { it.picture != null }
         val spellings = quiz.slots
             .flatMap { slot -> slot.accept.map { Spelling(it, keyOf(it), keyOf(slot.answer)) } }
             .filter { it.key.isNotEmpty() && it.key != it.answerKey }
         val (clear, unclear) = spellings.groupBy { it.key }.values.partition { same ->
-            quiz.pickClue || (same.first().key !in answers && same.distinctBy { it.answerKey }.size == 1)
+            shareable || (same.first().key !in answers && same.distinctBy { it.answerKey }.size == 1)
         }
         slotsByKey = answers.mapValues { it.value.toSet() } +
             clear.associate { same ->

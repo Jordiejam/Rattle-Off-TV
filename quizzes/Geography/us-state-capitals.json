@@ -1,4 +1,4 @@
-{"title": "US state capitals", "category": "Geography", "difficulty": "hard", "seconds": 480, "answerLabel": "Capital", "hintLabel": "State", "pickClue": true, "source": "From Wikipedia’s “List of capitals in the United States”, December 2026 (CC BY-SA).", "slots": [
+{"title": "US state capitals", "category": "Geography", "difficulty": "hard", "seconds": 480, "answerLabel": "Capital", "hintLabel": "State", "source": "From Wikipedia’s “List of capitals in the United States”, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Montgomery", "hint": "Alabama"},
 {"answer": "Juneau", "hint": "Alaska"},
 {"answer": "Phoenix", "hint": "Arizona"},

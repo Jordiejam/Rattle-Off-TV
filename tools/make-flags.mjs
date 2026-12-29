@@ -48,7 +48,6 @@ writeFileSync(new URL("flags-of-the-world.json", quizzes), JSON.stringify({
   subcategory: "Countries",
   seconds: 300,
   draw: 20,
-  pickClue: true,
   answerLabel: "Country",
   source: "The 193 UN members and four other states. Flags: flag-icons.",
   slots,

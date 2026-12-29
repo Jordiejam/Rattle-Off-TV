@@ -1,4 +1,4 @@
-{"title": "Greek gods", "category": "History", "seconds": 240, "answerLabel": "God", "hintLabel": "Ruled over", "pickClue": true, "source": "From Wikipedia’s “List of Greek deities”, December 2026 (CC BY-SA). The main gods.", "slots": [
+{"title": "Greek gods", "category": "History", "seconds": 240, "answerLabel": "God", "hintLabel": "Ruled over", "source": "From Wikipedia’s “List of Greek deities”, December 2026 (CC BY-SA). The main gods.", "slots": [
 {"answer": "Zeus", "hint": "King of the gods, the sky"},
 {"answer": "Hera", "hint": "Marriage, queen of the gods"},
 {"answer": "Poseidon", "hint": "The sea and earthquakes"},

@@ -288,6 +288,14 @@ class GameTest {
         assertEquals(setOf("Otter", "Brown one"), AnswerMatcher(Quiz("P", slots = slots)).ambiguous)
     }
 
+    @Test
+    fun `either name fills both of two pictures that look the same`() {
+        val twins = listOf(Slot("Chad", accept = listOf("Romania"), picture = "a"), Slot("Romania", accept = listOf("Chad"), picture = "b"))
+        val matcher = AnswerMatcher(Quiz("F", slots = twins))
+        assertEquals(emptySet(), matcher.ambiguous)
+        assertEquals(setOf(0, 1), matcher.match("romania", Entry.ENTER, emptySet()))
+    }
+
     private val animals = listOf("Otter", "Badger", "Hedgehog", "Squirrel", "Dormouse")
 
     private fun drawing(draw: Int, pickClue: Boolean = false) =

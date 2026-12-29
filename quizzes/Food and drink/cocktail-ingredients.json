@@ -1,4 +1,4 @@
-{"title": "Cocktails by ingredients", "category": "Food and drink", "seconds": 240, "answerLabel": "Cocktail", "hintLabel": "Ingredients", "pickClue": true, "draw": 20, "source": "Usual recipes, checked against Wikipedia’s “List of IBA official cocktails”, December 2026.", "slots": [
+{"title": "Cocktails by ingredients", "category": "Food and drink", "seconds": 240, "answerLabel": "Cocktail", "hintLabel": "Ingredients", "draw": 20, "source": "Usual recipes, checked against Wikipedia’s “List of IBA official cocktails”, December 2026.", "slots": [
 {"answer": "Mojito", "hint": "White rum, lime, mint, sugar, soda"},
 {"answer": "Margarita", "hint": "Tequila, triple sec, lime"},
 {"answer": "Espresso martini", "hint": "Vodka, coffee liqueur, espresso"},

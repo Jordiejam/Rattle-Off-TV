@@ -1,4 +1,4 @@
-{"title": "Capitals of Europe", "category": "Geography", "difficulty": "easy", "seconds": 420, "answerLabel": "Capital", "hintLabel": "Country", "pickClue": true, "source": "From Wikipedia’s “List of sovereign states”, December 2026 (CC BY-SA).", "slots": [
+{"title": "Capitals of Europe", "category": "Geography", "difficulty": "easy", "seconds": 420, "answerLabel": "Capital", "hintLabel": "Country", "source": "From Wikipedia’s “List of sovereign states”, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Tirana", "accept": ["Tiranë"], "hint": "Albania"},
 {"answer": "Andorra la Vella", "hint": "Andorra"},
 {"answer": "Vienna", "accept": ["Wien"], "hint": "Austria"},
