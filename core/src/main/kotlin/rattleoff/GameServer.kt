@@ -56,7 +56,8 @@ class GameServer(
     private val library = QuizLibrary(File(dataDir, "quizzes"))
     private val scores = Scores(File(dataDir, "rounds.json"), oldBests = File(dataDir, "records.json"))
     private val settings = Settings(File(dataDir, "settings.json"))
-    private val game = Game(scores, clock)
+    private val usedAnswers = UsedAnswers(File(dataDir, "used.json"))
+    private val game = Game(scores, usedAnswers, clock)
 
     /** Everything touching the game or the screens takes turns through this. */
     private val turn = Mutex()
@@ -158,7 +159,10 @@ class GameServer(
         val result = change()
         for (old in before) {
             if (old.quiz.playsLike(library[old.id]?.quiz)) continue
-            scores.moveQuiz(old.id, to = library.all().find { old.quiz.playsLike(it.quiz) }?.id)
+            val to = library.all().find { old.quiz.playsLike(it.quiz) }?.id
+            scores.moveQuiz(old.id, to)
+            // Unlike scores, used answers still make sense if the quiz has changed.
+            if (to != null) usedAnswers.moveQuiz(old.id, to)
             game.deselect(old.id)
         }
         val update = libraryUpdate()
@@ -255,6 +259,8 @@ class GameServer(
                 is Request.Join -> join(request)
                 is Request.Guess -> guess(request)
                 Request.GiveUp -> player?.let(game::giveUp)
+                is Request.NoRepeats -> player?.let { game.setNoRepeats(it, request.on) }
+                Request.ResetUsed -> player?.let(game::resetUsed)
                 is Request.Control -> if (isTv || (player != null && player == game.host)) control(request, scope)
             }
             // A miss changes nothing for anyone else, and most keystrokes are misses.
@@ -286,7 +292,10 @@ class GameServer(
                 Request.End -> game.end()
                 Request.Lobby -> game.backToLobby()
                 is Request.PickTheme -> pickTheme(request.id)
-                is Request.ForgetPerson -> scores.forgetPerson(request.name)
+                is Request.ForgetPerson -> {
+                    scores.forgetPerson(request.name)
+                    usedAnswers.forgetPerson(request.name)
+                }
             }
             if (request is Request.Start) runTimer(scope)
         }

@@ -34,7 +34,7 @@ export class SettingsPicker {
   }
 }
 
-function mark(button, chosen) {
+export function mark(button, chosen) {
   button.classList.toggle("chosen", chosen);
   button.setAttribute("aria-pressed", chosen);
 }

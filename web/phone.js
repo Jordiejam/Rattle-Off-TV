@@ -1,9 +1,9 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
-import { SettingsPicker } from "./settings.js";
+import { mark, SettingsPicker } from "./settings.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, bestsSection, byCategory, Countdown, el, guessReply, leaderboard, placeOf, recordText, showOnly, tableSection, winsTable } from "./ui.js";
+import { $, byCategory, Countdown, el, guessReply, leaderboard, placeOf, quizSections, recordText, showOnly, tableSection, winsTable } from "./ui.js";
 
 const PAUSE_MILLIS = 900;
 
@@ -142,6 +142,16 @@ function renderLobby() {
   $("quiz").value = state.selected ?? "";
   settings.show(library.find(({ id }) => id === state.selected), state.options);
   $("start").disabled = !state.selected;
+  renderRepeats(state.repeats);
+}
+
+/** Everyone sets this for themselves, not just the host. */
+function renderRepeats(repeats) {
+  $("repeats").hidden = !repeats;
+  if (!repeats) return;
+  mark($("no-repeats"), repeats.barred);
+  $("reset-used").hidden = !repeats.used;
+  $("reset-used").textContent = `Reset my ${repeats.used} used answer${repeats.used === 1 ? "" : "s"}`;
 }
 
 function renderScores() {
@@ -149,7 +159,7 @@ function renderScores() {
   if (state.hostId === me) people.standings.forEach(({ name }, index) => wins[index].append(removeButton(name)));
   document.querySelectorAll(".scores > div").forEach((place, index) => place.replaceChildren(
     tableSection("Most wins", index ? winsTable(people.standings) : wins, "Nobody has finished a round yet."),
-    bestsSection(state.selected ? quiz : null, state.bests)));
+    ...quizSections(quiz, state)));
 }
 
 function removeButton(name) {
@@ -233,7 +243,7 @@ function showFeedback(update) {
   $("feedback").className = outcome;
   if (outcome === "miss") {
     input.select();
-  } else if ((outcome === "found" || outcome === "known" || entered) && input.value.startsWith(text)) {
+  } else if ((["found", "known", "used"].includes(outcome) || entered) && input.value.startsWith(text)) {
     // Keep anything typed since the guess was sent.
     input.value = input.value.slice(text.length).trimStart();
     clearTimeout(pause);
@@ -242,6 +252,8 @@ function showFeedback(update) {
 }
 
 $("quiz").onchange = () => connection.send("select", { id: $("quiz").value });
+$("no-repeats").onclick = () => connection.send("noRepeats", { on: !state.repeats.barred });
+$("reset-used").onclick = () => confirm("Let yourself use all of this quiz’s answers again?") && connection.send("resetUsed");
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");

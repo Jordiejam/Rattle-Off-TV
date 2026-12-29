@@ -20,6 +20,9 @@ enum class Outcome {
 
     /** On the list, but too well known for obscure mode. */
     @SerialName("known") KNOWN,
+
+    /** They've named it in an earlier round, and have chosen not to repeat themselves. */
+    @SerialName("used") USED,
 }
 
 class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
@@ -27,6 +30,10 @@ class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
 /** How a quiz is to be played. [target] is how many to name, or null for all of them. */
 @Serializable
 data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false)
+
+/** Whether someone's [used] answers at a quiz are [barred], and how many there are. */
+@Serializable
+data class Repeats(val barred: Boolean, val used: Int)
 
 /** Naming a few from a long list isn't timed unless someone asks for it. */
 fun Quiz.usualOptions() = Options(targets.firstOrNull(), timed = targets.isEmpty())
@@ -57,7 +64,12 @@ class Player(val id: Int, val name: String, val colour: Int) {
     var done = false
         private set
 
-    fun startRound() {
+    /** What they can't name this round, having used it before. */
+    var barred: Set<Int> = emptySet()
+        private set
+
+    fun startRound(barred: Set<Int>) {
+        this.barred = barred
         foundAt.clear()
         done = false
     }
@@ -76,7 +88,7 @@ class Player(val id: Int, val name: String, val colour: Int) {
  * The rules. One round at a time: lobby, countdown, playing, finished.
  * Solo is simply a round with one player. Not thread-safe; [GameServer] takes turns.
  */
-class Game(private val scores: Scores, private val clock: () -> Long) {
+class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, private val clock: () -> Long) {
     private val everyone = mutableListOf<Player>()
     private var nextId = 1
 
@@ -103,8 +115,9 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
     /** The longest-standing player who is still connected gets the controls. */
     val host: Player? get() = everyone.firstOrNull { it.connected }
 
-    /** Each person's best at the selected quiz. */
-    val bests: List<Record> get() = selected?.let { scores.bests(it.id, options.target, options.obscure) }.orEmpty()
+    /** How everyone has done at the selected quiz, played this way. */
+    val quizScores: QuizScores? get() = selected?.let { scores.of(it.id, options.target, options.obscure) }
+    val bests: List<Record> get() = quizScores?.bests.orEmpty()
 
     val remaining: Long? get() = deadline?.let { (it - clock()).coerceAtLeast(0) }
 
@@ -116,7 +129,10 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
         val cleanName = name.trim().take(MAX_NAME).trim().ifEmpty { "Player" }
         val player = everyone.find { it.token == token }
             ?: everyone.find { samePerson(it.name, cleanName) }?.also { if (it.connected) return null }
-            ?: Player(nextId++, usualSpelling(cleanName), rarestColour()).also { everyone += it }
+            ?: Player(nextId++, usualSpelling(cleanName), rarestColour()).also {
+                it.startRound(barredFor(it))
+                everyone += it
+            }
         player.connections++
         return player
     }
@@ -125,6 +141,25 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
 
     /** Two people only share a colour once they've all been taken. */
     private fun rarestColour() = (0 until COLOURS).minBy { colour -> everyone.count { it.colour == colour } }
+
+    /** The selected quiz's answers that [player] has used before, if they've chosen not to repeat them. */
+    private fun barredFor(player: Player): Set<Int> {
+        val quiz = selected?.takeIf { it.quiz.targets.isNotEmpty() && usedAnswers.noRepeats(player.name) } ?: return emptySet()
+        val used = usedAnswers.used(player.name, quiz.id)
+        return quiz.quiz.slots.indices.filter { quiz.quiz.slots[it].answer in used }.toSet()
+    }
+
+    /** From the next round on. */
+    fun setNoRepeats(player: Player, on: Boolean) = usedAnswers.setNoRepeats(player.name, on)
+
+    fun resetUsed(player: Player) {
+        selected?.let { usedAnswers.reset(player.name, it.id) }
+    }
+
+    /** Null when the selected quiz wants every answer, as there's no avoiding repeats. */
+    fun repeatsFor(player: Player): Repeats? = selected?.takeIf { it.quiz.targets.isNotEmpty() }?.let {
+        Repeats(barred = usedAnswers.noRepeats(player.name), used = usedAnswers.used(player.name, it.id).size)
+    }
 
     fun leave(player: Player) {
         player.connections--
@@ -148,7 +183,7 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
         if (phase != Phase.LOBBY && phase != Phase.FINISHED) return
         if (selected == null || everyone.none { it.connected }) return
         everyone.removeAll { !it.connected }
-        everyone.forEach { it.startRound() }
+        everyone.forEach { it.startRound(barredFor(it)) }
         isNewRecord = false
         phase = Phase.COUNTDOWN
         deadline = clock() + COUNTDOWN_MILLIS
@@ -177,6 +212,7 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
             slots.isEmpty() -> GuessResult(Outcome.MISS)
             fresh.isEmpty() -> GuessResult(Outcome.ALREADY, slots)
             options.obscure && fresh.any { quiz.quiz.slots[it].known } -> GuessResult(Outcome.KNOWN, slots)
+            fresh.any { it in player.barred } -> GuessResult(Outcome.USED, slots)
             else -> {
                 player.fill(fresh, clock() - startedAt, options.target ?: quiz.quiz.slots.size)
                 finishIfEveryoneIsDone()
@@ -214,9 +250,13 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
     private fun finish() {
         phase = Phase.FINISHED
         deadline = null
+        val quiz = selected!!
+        if (quiz.quiz.targets.isNotEmpty()) {
+            everyone.forEach { player -> usedAnswers.add(player.name, quiz.id, player.found.map { quiz.quiz.slots[it].answer }) }
+        }
         // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
         if (!options.timed) return
-        isNewRecord = scores.add(selected!!.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.target, options.obscure)
+        isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.target, options.obscure)
     }
 
     companion object {

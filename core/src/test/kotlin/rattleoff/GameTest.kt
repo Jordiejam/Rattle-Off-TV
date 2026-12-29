@@ -11,8 +11,9 @@ import kotlin.test.assertTrue
 
 class GameTest {
     private var now = 0L
-    private val scores = Scores(Files.createTempDirectory("rattle").resolve("rounds.json").toFile())
-    private val game = Game(scores) { now }
+    private val folder = Files.createTempDirectory("rattle").toFile()
+    private val scores = Scores(folder.resolve("rounds.json"))
+    private val game = Game(scores, UsedAnswers(folder.resolve("used.json"))) { now }
     private val quiz = LibraryQuiz("abc", Quiz("ABC", seconds = 60, slots = listOf(Slot("Alpha"), Slot("Bravo"), Slot("Charlie"))))
 
     private fun playing(vararg names: String): List<Player> {
@@ -213,6 +214,29 @@ class GameTest {
         game.backToLobby()
         game.choose(Options(2, timed = true))
         assertEquals(emptyList(), game.bests)
+    }
+
+    @Test
+    fun `no repeats turns down only that player's earlier answers, until they reset them`() {
+        val (ann, bob) = naming(Options(2, timed = false), "Ann", "Bob")
+        listOf(ann, bob).forEach { it.say("letter a") }
+        game.end()
+        game.setNoRepeats(ann, true)
+        assertEquals(Repeats(barred = true, used = 1), game.repeatsFor(ann))
+
+        fun again() {
+            game.start()
+            now += Game.COUNTDOWN_MILLIS
+        }
+        again()
+        assertEquals(Outcome.USED, ann.say("letter a"))
+        assertEquals(Outcome.FOUND, bob.say("letter a"))
+        assertEquals(Outcome.FOUND, ann.say("letter b"))
+        assertEquals(Outcome.ALREADY, ann.say("letter b"))
+        game.end()
+        game.resetUsed(ann)
+        again()
+        assertEquals(Outcome.FOUND, ann.say("letter a"))
     }
 
     @Test

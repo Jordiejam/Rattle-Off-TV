@@ -15,6 +15,14 @@ sealed interface Request {
     @Serializable @SerialName("giveUp")
     data object GiveUp : Request
 
+    /** Whether answers this player has used before should be turned down, in quizzes with targets. */
+    @Serializable @SerialName("noRepeats")
+    data class NoRepeats(val on: Boolean) : Request
+
+    /** Lets this player use all of the selected quiz's answers again. */
+    @Serializable @SerialName("resetUsed")
+    data object ResetUsed : Request
+
     /** These need the controls: the TV, or the host's phone. */
     @Serializable
     sealed interface Control : Request
@@ -90,6 +98,12 @@ sealed interface Update {
         val hostId: Int?,
         /** Each person's best at the selected quiz, the highest first. */
         val bests: List<Record>,
+        /** What each person got the first time they played it, the highest first. */
+        val firsts: List<Record>,
+        /** How many times each person in [bests] has played it. */
+        val tries: Map<String, Int>,
+        /** This player's own setting. Null on the TV, and for quizzes without targets. */
+        val repeats: Repeats?,
         val newRecord: Boolean,
         /** The answers this screen may show so far, by blank. With a target, blanks fill up in the order things are named. */
         val found: Map<Int, String>,
@@ -157,6 +171,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
     // The TV shows answers live only when there's nobody else to copy them.
     val visible = viewer ?: players.singleOrNull()
     val inRound = phase == Phase.PLAYING || phase == Phase.FINISHED
+    val shownBests = bests.take(MOST_BESTS)
     return Update.State(
         phase = phase,
         remaining = remaining,
@@ -164,7 +179,10 @@ fun Game.stateFor(viewer: Player?): Update.State {
         options = options,
         players = ranked.map { PlayerSummary(it.id, it.name, it.colour, it.score, it.connected, it.done) },
         hostId = host?.id,
-        bests = bests.take(MOST_BESTS),
+        bests = shownBests,
+        firsts = quizScores?.firsts.orEmpty().take(MOST_BESTS),
+        tries = quizScores?.tries.orEmpty().filterKeys { name -> shownBests.any { it.name == name } },
+        repeats = viewer?.let(::repeatsFor),
         newRecord = isNewRecord,
         found = if (!inRound || visible == null) emptyMap()
         else if (target == null) visible.found.associateWith { slots[it].answer }

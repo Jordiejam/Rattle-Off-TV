@@ -2,11 +2,12 @@ import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { choicesText, SettingsPicker } from "./settings.js";
 import { applyTheme, applyTint, followButton, subTintOf, THEMES, tintOf } from "./theme.js";
-import { $, bestsSection, byCategory, colourOf, Countdown, clockText, el, guessReply, leaderboard, placeOf, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
+import { $, byCategory, colourOf, Countdown, clockText, el, guessReply, leaderboard, placeOf, quizSections, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
 
 const CONFIRM_MILLIS = 3000;
 const SMALLEST_NAME = 0.58; // Of the usual size
 const MOST_ROWS = 8; // In a leaderboard table
+const MOST_QUIZ_ROWS = 6; // When two of them share a column
 const TALL_MAP = 1.35; // Width over height. Below this, scores fit beside the map without shrinking it
 
 followButton("mode");
@@ -131,7 +132,7 @@ function openThemes() {
 function openLeaderboard() {
   openInstead("leaderboard", "Leaderboard", [
     tableSection("Most wins", winsTable(standings.filter(({ races }) => races).slice(0, MOST_ROWS)), "Race someone to get on here."),
-    bestsSection(state?.selected ? quiz : null, state?.bests),
+    el("div", { className: "tables" }, ...quizSections(quiz, state, MOST_QUIZ_ROWS)),
   ]);
 }
 

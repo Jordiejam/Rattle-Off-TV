@@ -1,8 +1,6 @@
 package rattleoff
 
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -18,6 +16,17 @@ data class Record(val name: String, val score: Int, val millis: Long) {
 /** How someone has done in every race on this TV. */
 @Serializable
 data class Standing(val name: String, val wins: Int, val races: Int)
+
+/** How everyone has done at one quiz. */
+@Serializable
+data class QuizScores(
+    /** Each person's best, the highest first. */
+    val bests: List<Record>,
+    /** What each person got the first time they played, the highest first. */
+    val firsts: List<Record>,
+    /** How many rounds each person in [bests] has played. */
+    val tries: Map<String, Int>,
+)
 
 /** There are no accounts: whoever gives the same name is the same person. */
 fun samePerson(a: String, b: String) = a.equals(b, ignoreCase = true)
@@ -36,7 +45,7 @@ class Scores(private val file: File, oldBests: File? = null) {
     private data class Result(val name: String?, val score: Int, val millis: Long)
 
     private val rounds: MutableList<Round> = (load() ?: oldBests?.let(::fromBests)).orEmpty().toMutableList()
-    private val bests = mutableMapOf<Triple<String, Int?, Boolean>, List<Record>>()
+    private val quizScores = mutableMapOf<Triple<String, Int?, Boolean>, QuizScores>()
 
     /** Everyone who has played, the most recent first. */
     var names: List<String> = findNames()
@@ -46,15 +55,22 @@ class Scores(private val file: File, oldBests: File? = null) {
     var standings: List<Standing> = findStandings()
         private set
 
-    /** Each person's best at a quiz, the highest first. Naming 5, naming 10 and obscure mode are kept apart. */
-    fun bests(quizId: String, target: Int? = null, obscure: Boolean = false): List<Record> = bests.getOrPut(Triple(quizId, target, obscure)) {
+    /** Naming 5, naming 10 and obscure mode are kept apart. */
+    fun of(quizId: String, target: Int? = null, obscure: Boolean = false) = quizScores.getOrPut(Triple(quizId, target, obscure)) {
         val order = compareByDescending<Record> { it.score }.thenBy { it.millis }
-        rounds.filter { it.quizId == quizId && it.target == target && it.obscure == obscure }.flatMap { it.results }
-            .mapNotNull { result -> result.name?.let { Record(it, result.score, result.millis) } }
-            .filter { it.score > 0 }
-            .sortedWith(order)
-            .distinctBy { it.name.lowercase() }
+        val played = rounds.filter { it.quizId == quizId && it.target == target && it.obscure == obscure }
+            .flatMap { round -> round.results.mapNotNull { result -> result.name?.let { round to Record(it, result.score, result.millis) } } }
+        val byPerson = played.groupBy { (_, record) -> record.name.lowercase() }
+        val bests = played.map { it.second }.filter { it.score > 0 }.sortedWith(order).distinctBy { it.name.lowercase() }
+        QuizScores(
+            bests = bests,
+            // Before v0.3.0 only the best was kept, with no date, so whether it was the first isn't known.
+            firsts = byPerson.values.map { it.first() }.filter { (round, _) -> round.at != null }.map { it.second }.sortedWith(order),
+            tries = bests.associate { it.name to byPerson.getValue(it.name.lowercase()).size },
+        )
     }
+
+    fun bests(quizId: String, target: Int? = null, obscure: Boolean = false) = of(quizId, target, obscure).bests
 
     /** Saves a round, given the winner first. Returns true if that's a new best. A round where nobody scored isn't kept. */
     fun add(quizId: String, results: List<Record>, target: Int? = null, obscure: Boolean = false): Boolean {
@@ -96,15 +112,11 @@ class Scores(private val file: File, oldBests: File? = null) {
         runCatching { Json.decodeFromString(BESTS, file.readText()) }.getOrDefault(emptyMap())
             .map { (quizId, best) -> Round(quizId, at = null, listOf(Result(best.name, best.score, best.millis))) }
 
-    /** Written alongside and then swapped in, because TVs get switched off at the wall. */
     private fun save() {
-        bests.clear()
+        quizScores.clear()
         names = findNames()
         standings = findStandings()
-        file.absoluteFile.parentFile.mkdirs()
-        val fresh = File("${file.path}.new")
-        fresh.writeText(Json.encodeToString(ROUNDS, rounds))
-        Files.move(fresh.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        file.swapIn(Json.encodeToString(ROUNDS, rounds))
     }
 
     private companion object {

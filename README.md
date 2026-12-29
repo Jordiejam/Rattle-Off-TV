@@ -41,7 +41,7 @@ Both stay on that TV, including when the app updates.
 
 Give the same name each time and Rattle Off knows it's you. Once you've played, your name is there to tap when you next join. There are no passwords, so anyone can tap it, but not while you're playing.
 
-The TV keeps every result, including when the app updates. "Leaderboard", on the TV's first screen and on phones, shows who has won the most races and the best scores at the chosen quiz. Playing alone counts towards best scores, but not wins. If a quiz changes, its best scores start again.
+The TV keeps every result, including when the app updates. "Leaderboard", on the TV's first screen and on phones, shows who has won the most races and at the chosen quiz, everyone's best score, how many tries they've had and what they got on their first. Only rounds with a timer where somebody scored count as tries. Playing alone counts towards best scores, but not wins. If a quiz changes, its best scores start again.
 
 Whoever is in charge of the game can remove people from the leaderboard on their phone.
 
@@ -49,7 +49,7 @@ Whoever is in charge of the game can remove people from the leaderboard on their
 
 Once you've picked a quiz, you can turn its timer on or off on the TV or the host's phone. Rounds without a timer end when everyone has finished or given up, and their scores aren't kept.
 
-In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers.
+In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. Each player can also turn on "No repeats for me" on their own phone, so that answers they've used in earlier rounds don't count. Resetting it there makes the quiz's whole list available to them again.
 
 ## Themes
 

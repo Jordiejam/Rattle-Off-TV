@@ -33,6 +33,17 @@ class ScoresTest {
     }
 
     @Test
+    fun `counts tries, and keeps first attempts even when they were beaten or scored nothing`() {
+        scores.add("abc", listOf(Record("Ann", 1, 900), Record("Bob", 0, 0)))
+        scores.add("abc", listOf(Record("bob", 3, 500), Record("Ann", 2, 700)))
+        scores.add("abc", listOf(Record("Ann", 1, 100)))
+        scores.add("abc", listOf(Record("Ann", 5, 100)), target = 5)
+        val played = reopened().of("abc")
+        assertEquals(mapOf("bob" to 2, "Ann" to 3), played.tries)
+        assertEquals(listOf(Record("Ann", 1, 900), Record("Bob", 0, 0)), played.firsts)
+    }
+
+    @Test
     fun `only races count towards wins`() {
         scores.add("abc", listOf(Record("Ann", 2, 900), Record("Bob", 0, 0)))
         scores.add("abc", listOf(Record("Bob", 3, 900)))
@@ -68,6 +79,7 @@ class ScoresTest {
         oldBests.writeText("""{"abc":{"name":"Ann","score":2,"millis":900}}""")
         val updated = reopened()
         assertEquals(listOf(Record("Ann", 2, 900)), updated.bests("abc"))
+        assertEquals(emptyList(), updated.of("abc").firsts)
         assertEquals(listOf(Standing("Ann", 0, 0)), updated.standings)
         assertFalse(updated.add("abc", listOf(Record("Bob", 1, 100))))
         updated.forgetPerson("Ann")

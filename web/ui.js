@@ -94,7 +94,7 @@ function placeRow({ place, name, note, score, colour, progress }) {
 }
 
 /** What to say about a guess, on the phone it came from and on the TV. */
-export const guessReply = ({ outcome, answer }) => ({ found: `✓ ${answer}`, already: `Already got ${answer}`, miss: "Not on the list", known: `${answer} is too well known` })[outcome];
+export const guessReply = ({ outcome, answer }) => ({ found: `✓ ${answer}`, already: `Already got ${answer}`, miss: "Not on the list", known: `${answer} is too well known`, used: `You’ve used ${answer} before` })[outcome];
 
 /** Everyone's wins on this TV. */
 export function winsTable(standings) {
@@ -109,12 +109,12 @@ export function winsTable(standings) {
   }));
 }
 
-/** Each person's best at one quiz. */
-export function bestsTable(bests, total) {
-  return bests.map(({ name, score, millis }, index) => placeRow({
+/** People's scores at one quiz, saying how many `tries` they've had if given. */
+function scoresTable(records, total, tries) {
+  return records.map(({ name, score, millis }, index) => placeRow({
     place: index + 1,
     name,
-    note: clockText(millis),
+    note: [clockText(millis), tries && `${tries[name]} tr${tries[name] === 1 ? "y" : "ies"}`].filter(Boolean).join(", "),
     score,
     colour: "var(--accent)",
     progress: score / total,
@@ -127,9 +127,15 @@ export function tableSection(title, rows, whenEmpty) {
     rows.length ? el("ol", {}, ...rows) : el("p", { className: "quiet", textContent: whenEmpty }));
 }
 
-export const bestsSection = (quiz, bests) => quiz
-  ? tableSection(quiz.title, bestsTable(bests, quiz.slots.length), "No scores yet.")
-  : tableSection("Best scores", [], "Pick a quiz to see its best scores.");
+/** Everyone's best at a quiz, and what they got the first time. `most` is how many rows each has room for. */
+export function quizSections(quiz, state, most) {
+  if (!quiz || !state?.selected) return [tableSection("Best scores", [], "Pick a quiz to see its scores.")];
+  const total = quiz.slots.length;
+  return [
+    tableSection(`Best: ${quiz.title}`, scoresTable(state.bests.slice(0, most), total, state.tries), "No scores yet."),
+    tableSection("First attempts", scoresTable(state.firsts.slice(0, most), total), "No first attempts yet."),
+  ];
+}
 
 /** Everyone's colour and score in one line, for above a race. */
 export function scoreStrip(players, total) {
