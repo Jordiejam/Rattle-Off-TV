@@ -9,15 +9,19 @@ button { font-size: 1.9rem; }
 .join .wordmark { font-size: 5rem; }
 #qr { width: 20rem; aspect-ratio: 1; border-radius: 1rem; background: #fff; }
 #address { display: block; color: var(--strong); font-size: 2.1rem; }
-.chips { display: flex; flex-wrap: wrap; gap: 0.6rem; overflow: hidden; }
-.chips li { background: var(--colour); color: var(--on-colour); font-weight: 800; border-radius: 2rem; padding: 0.25rem 1.2rem; }
-.version { margin-top: auto; }
-.version p { font-size: 1.3rem; margin-top: 0.6rem; }
+/* Once there's a crowd, their names need the room more. */
+.join:has(.chips li:nth-child(5)) #qr { width: 15rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.3em; overflow: hidden; }
+.chips li { background: var(--colour); color: var(--on-colour); font-weight: 800; border-radius: 2rem; padding: 0.13em 0.63em; }
+.version { margin-top: auto; display: flex; align-items: center; gap: 1.2rem; }
+.version button { flex: none; }
+.version p { font-size: 1.3rem; }
 
 .choose { display: flex; flex-direction: column; min-height: 0; gap: 1.5rem; }
+.choose header { display: flex; align-items: center; gap: 1rem; min-height: 4.6rem; padding: 0 0.4rem; }
+.choose h2 { flex: 1; font-size: 3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choose header button { flex: none; }
 .quizzes { flex: 1; overflow: hidden; padding: 0.4rem; }
-.quizzes h2 { font-size: 1.7rem; color: var(--quiet); margin: 1rem 0 0.6rem; letter-spacing: 0; }
-.quizzes h2:first-child { margin-top: 0; }
 .quizzes p { margin-top: 1.2rem; }
 .shelf { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
 .quiz { text-align: left; padding: 0.7rem 1.2rem; min-width: 0; }
@@ -25,6 +29,11 @@ button { font-size: 1.9rem; }
 .quiz strong { font-size: 1.7rem; }
 .quiz span { font-size: 1.5rem; font-weight: 400; color: var(--quiet); }
 .quiz.chosen { border-color: var(--accent); background: var(--chosen); }
+.theme { padding: 1.4rem; background: var(--ground); color: var(--text); font-family: var(--font); }
+.theme strong { font-synthesis: none; font-family: var(--title-font); font-size: 2.2rem; }
+.swatches { display: flex !important; gap: 0.6rem; margin-top: 1rem; }
+.swatches i { width: 2.6rem; height: 2.6rem; border-radius: var(--radius); background: var(--colour); }
+.theme.chosen { background: var(--ground); outline-offset: 0.3rem; }
 .actions { display: flex; gap: 1rem; align-items: center; }
 .actions p { flex: 1; }
 
@@ -41,6 +50,9 @@ button { font-size: 1.9rem; }
 #side { width: 26rem; display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
 #side .actions { flex-direction: column; align-items: stretch; }
 #racers { overflow: hidden; }
+/* Everyone should fit, up to eight. */
+#side.crowded .racer { font-size: 1.3rem; padding-block: 0.1em; margin-bottom: 0.2em; }
+#side.crowded button { font-size: 1.6rem; padding-block: 0.4em; }
 #verdict { font-size: 2.6rem; font-weight: 800; line-height: 1.1; }
 #source { font-size: 1.15rem; margin-top: auto; }
 #board { flex: 1; min-width: 0; min-height: 0; }

@@ -35,6 +35,12 @@ The app comes with the countries of each continent. To add more, tap "Add quizze
 
 Both stay on that TV, including when the app updates.
 
+## Themes
+
+Pick one with the "Themes" button on the TV, where light and dark mode are too. Phones match the theme, but follow their own light or dark setting.
+
+To add one, list it in `web/theme.js`, copy one of the `web/theme-*.css` files, and link that from the three pages. Every theme sets the same colours, for both light and dark.
+
 ### Make a pack
 
 Put quiz files in a folder named after the pack, then:

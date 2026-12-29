@@ -1,8 +1,8 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
-import { followDevice } from "./theme.js";
-import { $, Countdown, el, leaderboard, recordText, showOnly } from "./ui.js";
+import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
+import { $, byCategory, categoryOf, Countdown, el, leaderboard, recordText, showOnly } from "./ui.js";
 
 const PAUSE_MILLIS = 900;
 
@@ -14,6 +14,7 @@ const board = new BoardHolder($("board"));
 const clock = new Countdown($("clock"));
 const countdown = new Countdown($("countdown-number"));
 let quiz = null;
+let categories = new Map();
 let state = null;
 let me = null;
 let joining = Boolean(memory.get("token"));
@@ -33,10 +34,13 @@ const updates = {
     // Whatever was being typed when the connection dropped still counts.
     if ($("guess").value) guess("paused");
   },
+  theme: ({ id }) => applyTheme(id),
   library({ quizzes }) {
+    categories = byCategory(quizzes);
     $("quiz").replaceChildren(
       el("option", { value: "", textContent: "Pick a quiz", disabled: true }),
-      ...quizzes.map((q) => el("option", { value: q.id, textContent: `${q.title} (${q.total})` })));
+      ...[...categories].map(([category, group]) => el("optgroup", { label: category },
+        ...group.map((q) => el("option", { value: q.id, textContent: `${q.title} (${q.total})` })))));
     $("quiz").value = state?.selected ?? "";
   },
   quiz(update) {
@@ -66,6 +70,7 @@ $("join").onsubmit = (event) => {
 function render(previous) {
   const { phase } = state;
   const moved = phase !== previous;
+  applyTint(tintOf(categories, categoryOf(categories, state.selected)));
   showOnly(phase === "playing" || phase === "finished" ? "round" : phase);
   if (phase === "lobby") renderLobby();
   if (phase === "countdown") {

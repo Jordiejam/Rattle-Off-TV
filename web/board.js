@@ -76,7 +76,7 @@ class ListBoard extends Board {
 
   bringIntoView(slot) {
     this.items[slot].scrollIntoView({ behavior: "smooth", block: "start" });
-    this.items[slot].animate([{ background: "#ffb52e" }, {}], 900);
+    this.items[slot].animate([{ background: "var(--accent)" }, {}], 900);
   }
 }
 
@@ -123,7 +123,7 @@ class PagedListBoard extends ListBoard {
 
   bringIntoView(slot) {
     this.turnTo(Math.floor(slot / this.pageSize));
-    this.items[slot].animate([{ background: "#ffb52e" }, {}], 900);
+    this.items[slot].animate([{ background: "var(--accent)" }, {}], 900);
   }
 
   /** Long names shrink onto two lines rather than being cut short. */
@@ -156,6 +156,10 @@ class PagedListBoard extends ListBoard {
 /** Text sizes: areas need theirs smaller, to fit names inside countries. */
 const DOT_LABEL = 30;
 const AREA_LABEL = 23;
+/** What to try in turn for a name with no clear spot: its size, and how much of it can go to one side of the dot. */
+const CENTRED = [0.5];
+const NUDGED = [0.5, 0.3, 0.7, 0.15, 0.85];
+const FALLBACKS = [[1, CENTRED], [1, NUDGED], [0.9, NUDGED], [0.8, NUDGED], [0.7, NUDGED], [0.6, NUDGED]];
 const BOX_MARGIN = 5;
 const LINE_HEIGHT = 0.95;
 const DOT = 11;
@@ -217,26 +221,39 @@ class MapBoard extends Board {
     this.labels.append(label);
   }
 
-  /** Tries each side of the dot, on one line or two, for the spot that covers the least. */
-  clearestSpot({ x, y, shape: area }, answer) {
+  /** The spot that covers the least. Names only move off centre or shrink when they'd run into another. */
+  clearestSpot(slot, answer) {
     // Names in a zoomed-in box stay in it.
-    const home = this.insets.find((box) => contains(box, { x, y, width: 0, height: 0 })) ?? { x: 0, y: 0, ...this.quiz.map };
+    const home = this.insets.find((box) => contains(box, { x: slot.x, y: slot.y, width: 0, height: 0 })) ?? { x: 0, y: 0, ...this.quiz.map };
+    const cheapest = (spots) => spots.reduce((best, spot) => (this.cost(spot, home) < this.cost(best, home) ? spot : best));
+    const tries = [];
+    for (const [shrink, shares] of FALLBACKS) {
+      const spot = cheapest(this.spotsAround(slot, answer, this.size * shrink, shares));
+      if (!this.boxes.some((box) => overlap(spot, box))) return spot;
+      tries.push(spot);
+    }
+    return cheapest(tries);
+  }
+
+  /** Each side of the dot, on one line or two. */
+  spotsAround({ x, y, shape: area }, answer, size, shares) {
     // A name belongs inside its area, but may step out when the middle is taken.
-    const gaps = area ? [0, this.size] : [DOT + 5];
+    const gaps = area ? [0, size] : [DOT + 5];
     const choices = [[answer], inTwo(answer)].filter(Boolean).flatMap((rows) => gaps.map((gap) => [rows, gap]));
-    const spots = choices.flatMap(([rows, gap]) => {
-      const width = Math.max(...rows.map(widthOf)) * this.size;
-      const height = rows.length * this.size * LINE_HEIGHT;
+    return choices.flatMap(([rows, gap]) => {
+      const width = Math.max(...rows.map(widthOf)) * size;
+      const height = rows.length * size * LINE_HEIGHT;
       const near = gap * 0.7;
       return [
         ...(area ? [[x - width / 2, y - height / 2, "middle"]] : []),
-        [x + gap, y - height / 2, "start"], [x - gap - width, y - height / 2, "end"],
-        [x - width / 2, y - gap - height, "middle"], [x - width / 2, y + gap, "middle"],
+        ...shares.flatMap((share) => [
+          [x + gap, y - height * share, "start"], [x - gap - width, y - height * share, "end"],
+          [x - width * share, y - gap - height, "middle"], [x - width * share, y + gap, "middle"],
+        ]),
         [x + near, y - near - height, "start"], [x + near, y + near, "start"],
         [x - near - width, y - near - height, "end"], [x - near - width, y + near, "end"],
-      ].map(([left, top, anchor]) => ({ x: left, y: top, width, height, anchor, rows }));
+      ].map(([left, top, anchor]) => ({ x: left, y: top, width, height, anchor, rows, size }));
     });
-    return spots.reduce((best, spot) => (this.cost(spot, home) < this.cost(best, home) ? spot : best));
   }
 
   cost(spot, home) {
@@ -247,7 +264,7 @@ class MapBoard extends Board {
     const dots = this.dots.reduce((sum, dot) => sum + overlap(spot, around(dot, DOT)) * 40 + overlap(spot, around(dot, this.size)), 0);
     const lines = this.lines.filter(([x, y]) =>
       x > spot.x && x < spot.x + spot.width && y > spot.y && y < spot.y + spot.height).length;
-    return (outside ? 1e6 : 0) + labels * 8 + dots + lines * 60;
+    return (outside ? 1e6 : 0) + labels * 20 + dots + lines * 60;
   }
 
   /** One colour fills the place. Several share it in stripes, which show up whatever its shape. */
@@ -258,10 +275,10 @@ class MapBoard extends Board {
   }
 
   stripes(colours) {
-    const id = `stripes${colours.join("")}`.replaceAll("#", "-");
+    const id = `stripes${colours.join("").replace(/\W/g, "")}`;
     if (!this.svg.getElementById(id)) {
       const pattern = shape("pattern", { id, width: STRIPE * colours.length, height: STRIPE, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
-      pattern.append(...colours.map((colour, index) => shape("rect", { x: index * STRIPE, width: STRIPE, height: STRIPE, fill: colour })));
+      pattern.append(...colours.map((colour, index) => shape("rect", { x: index * STRIPE, width: STRIPE, height: STRIPE, style: `fill: ${colour}` })));
       this.svg.prepend(pattern);
     }
     return id;

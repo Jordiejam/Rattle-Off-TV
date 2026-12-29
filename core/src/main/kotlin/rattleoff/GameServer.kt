@@ -51,6 +51,7 @@ class GameServer(
 ) {
     private val library = QuizLibrary(File(dataDir, "quizzes"))
     private val records = Records(File(dataDir, "records.json"))
+    private val settings = Settings(File(dataDir, "settings.json"))
     private val game = Game(records, clock)
 
     /** Everything touching the game or the screens takes turns through this. */
@@ -141,6 +142,11 @@ class GameServer(
 
     private fun libraryUpdate() = Update.Library(library.all().map { it.summary() }, library.additions.map { it.summary() })
 
+    private fun pickTheme(id: String) {
+        settings.theme = id
+        screens.forEach { it.send(Update.Theme(settings.theme)) }
+    }
+
     private fun showState() = screens.forEach { it.showState() }
 
     /** Wakes up whenever the countdown or round is due to end. */
@@ -182,6 +188,7 @@ class GameServer(
             try {
                 turn.withLock {
                     screens += this
+                    send(Update.Theme(settings.theme))
                     send(libraryUpdate())
                     if (isTv) showState()
                 }
@@ -239,6 +246,7 @@ class GameServer(
                 Request.Start -> game.start()
                 Request.End -> game.end()
                 Request.Lobby -> game.backToLobby()
+                is Request.PickTheme -> pickTheme(request.id)
             }
             if (request is Request.Start) runTimer(scope)
         }

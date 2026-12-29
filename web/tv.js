@@ -1,11 +1,13 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
-import { followButton } from "./theme.js";
-import { $, colourOf, Countdown, clockText, el, leaderboard, recordText, scoreStrip, showOnly } from "./ui.js";
+import { applyTheme, applyTint, followButton, THEMES, tintOf } from "./theme.js";
+import { $, byCategory, categoryOf, colourOf, Countdown, clockText, el, leaderboard, recordText, scoreStrip, showOnly } from "./ui.js";
 
 const CONFIRM_MILLIS = 3000;
+const SMALLEST_NAME = 0.58; // Of the usual size
+const TALL_MAP = 1.35; // Width over height. Below this, scores fit beside the map without shrinking it
 
-followButton("theme");
+followButton("mode");
 
 const board = new BoardHolder($("board"), { paged: true });
 const clock = new Countdown($("round-clock"));
@@ -13,6 +15,10 @@ const countdown = new Countdown($("countdown-number"));
 let quiz = null;
 let state = null;
 let justPicked = false;
+let categories = new Map();
+let openCategory = null; // While null, the lobby lists the categories instead
+let choosingTheme = false; // The lobby shows the themes in place of the quizzes
+let hasAdditions = false;
 
 const connection = new Connection("?tv", {
   onOpen: showAddress,
@@ -20,36 +26,103 @@ const connection = new Connection("?tv", {
 });
 
 const updates = {
-  library({ quizzes, additions }) {
-    const shelves = byCategory(quizzes);
-    $("quizzes").replaceChildren(...[...shelves].flatMap(([category, shelf]) => [
-      el("h2", { textContent: category }),
-      el("div", { className: "shelf" }, ...shelf.map(quizButton)),
-    ]), additions.length ? "" : el("p", { className: "quiet", textContent: "For more quizzes, tap “Add quizzes” on your phone." }));
+  theme({ id }) {
+    applyTheme(id);
     markChosen();
+    fitNames();
+  },
+  library({ quizzes, additions }) {
+    categories = byCategory(quizzes);
+    hasAdditions = additions.length > 0;
+    open(openCategory);
   },
   quiz(update) {
     quiz = update;
     board.reset(quiz);
   },
   state(update) {
-    const previous = state?.phase;
+    const previous = state;
     state = update;
-    render(previous);
+    // The host's phone can pick a quiz from any category, so the TV follows.
+    if (state.selected && state.selected !== previous?.selected) open(categoryOf(categories, state.selected));
+    render(previous?.phase);
   },
 };
 
-function byCategory(quizzes) {
-  const shelves = new Map();
-  for (const q of quizzes) shelves.set(q.category, [...(shelves.get(q.category) ?? []), q]);
-  return shelves;
+const buttonFor = (key) => [...document.querySelectorAll(".quiz")].find((button) => button.dataset.key === key);
+
+/** Shows one category's quizzes, or every category when there's none to show. */
+function open(category) {
+  const focused = document.activeElement.dataset.key;
+  const only = categories.size === 1 ? [...categories.keys()][0] : null;
+  openCategory = only ?? (categories.has(category) ? category : null);
+  choosingTheme = false;
+  const kind = openCategory === null ? "categories" : "quizzes";
+  fill(kind, openCategory ?? "Pick a category", openCategory === null ? [...categories].map(categoryButton) : categories.get(openCategory).map(quizButton));
+  $("back").hidden = openCategory === null || only !== null;
+  $("back").textContent = "All categories";
+  applyTint(tintOf(categories, openCategory));
+  // The buttons are new, so the remote needs putting back where it was.
+  if (focused) (buttonFor(focused) ?? firstQuiz())?.focus();
+}
+
+function openThemes() {
+  choosingTheme = true;
+  fill("themes", "Themes", THEMES.map(themeButton));
+  $("back").hidden = false;
+  $("back").textContent = "Back to quizzes";
+  firstQuiz().focus();
+}
+
+function fill(kind, title, buttons) {
+  $("shelf").dataset.kind = kind;
+  $("shelf").replaceChildren(...buttons);
+  $("shelf-title").textContent = title;
+  $("mode").hidden = kind !== "themes";
+  $("more").hidden = hasAdditions || kind === "themes";
+  markChosen();
+}
+
+/** Out of the themes, or back to every category with the remote on the one just left. */
+function stepBack() {
+  if (choosingTheme) {
+    open(openCategory);
+    $("themes").focus();
+    return;
+  }
+  const left = openCategory;
+  open(null);
+  buttonFor(left)?.focus();
+}
+
+function tile(key, title, detail) {
+  const button = el("button", { className: "quiz" }, el("strong", { textContent: title }), el("span", { textContent: detail }));
+  button.dataset.key = key;
+  return button;
+}
+
+/** Drawn in its own theme, as a sample. */
+function themeButton({ id, name }) {
+  const button = el("button", { className: "quiz theme" }, el("strong", { textContent: name }),
+    el("span", { className: "swatches" }, ...[0, 1, 2, 3].map((colour) => {
+      const swatch = el("i");
+      swatch.style.setProperty("--colour", colourOf({ colour }));
+      return swatch;
+    })));
+  button.dataset.key = button.dataset.theme = id;
+  button.onclick = () => connection.send("theme", { id });
+  return button;
+}
+
+function categoryButton([category, quizzes]) {
+  const button = tile(category, category, `${quizzes.length} quiz${quizzes.length === 1 ? "" : "zes"}`);
+  button.dataset.tint = tintOf(categories, category);
+  button.onclick = () => open(category);
+  return button;
 }
 
 function quizButton(summary) {
-  const button = el("button", { className: "quiz" },
-    el("strong", { textContent: summary.title }),
-    el("span", { textContent: `${summary.total} answers, ${clockText(summary.seconds * 1000)}${summary.isMap ? ", map" : ""}` }));
-  button.dataset.id = summary.id;
+  const button = tile(summary.id, summary.title, `${summary.total} answers, ${clockText(summary.seconds * 1000)}${summary.isMap ? ", map" : ""}`);
   button.onclick = () => {
     justPicked = state?.players.length > 0;
     connection.send("select", { id: summary.id });
@@ -66,7 +139,9 @@ function offerStart() {
 }
 
 function markChosen() {
-  document.querySelectorAll(".quiz").forEach((button) => button.classList.toggle("chosen", button.dataset.id === state?.selected));
+  const chosen = choosingTheme ? document.documentElement.dataset.theme
+    : state?.selected && (openCategory === null ? categoryOf(categories, state.selected) : state.selected);
+  document.querySelectorAll(".quiz").forEach((button) => button.classList.toggle("chosen", button.dataset.key === chosen));
 }
 
 /** The TV's address can change between games, so it's looked up on every connection. */
@@ -100,28 +175,45 @@ function renderLobby() {
   $("start").disabled = !state.players.length || !state.selected;
   $("lobby-note").textContent = !state.players.length ? "Waiting for someone to join"
     : !state.selected ? "Pick a quiz"
-    : recordText(state.record, quiz.slots.length);
+    : `${quiz.title}. ${recordText(state.record, quiz.slots.length)}`;
   markChosen();
   offerStart();
+  fitNames();
 }
+
+/** Shrinks the players' names until everyone's fits, as the Update button can leave little room. */
+function fitNames() {
+  const names = $("lobby-players");
+  for (let size = 1; size >= SMALLEST_NAME; size -= 0.05) {
+    names.style.fontSize = `${size}em`;
+    if ([names, ...names.children].every((node) => node.scrollHeight <= node.clientHeight && node.scrollWidth <= node.clientWidth)) return;
+  }
+}
+
+document.fonts.addEventListener("loadingdone", fitNames);
 
 function renderRound(finished) {
   const { players } = state;
   const total = quiz.slots.length;
   const solo = players.length === 1;
+  $("round").dataset.shape = quiz.map && quiz.map.width / quiz.map.height < TALL_MAP ? "tall" : "wide";
+  $("round").dataset.stage = finished ? "finished" : "playing";
+  $("round").style.setProperty("--winner", colourOf(players[0]));
   $("round-title").textContent = quiz.title;
   $("round-clock").hidden = finished;
   clock.set(state.remaining);
   $("round-count").textContent = solo ? `${players[0].score} / ${total}` : finished ? "" : `out of ${total}`;
   $("side").hidden = !finished;
   $("strip").hidden = solo || finished;
-  $("strip").style.setProperty("--players", players.length);
-  $("strip").replaceChildren(...scoreStrip(players));
+  $("round").style.setProperty("--players", players.length);
+  $("side").classList.toggle("crowded", players.length > 4);
+  $("strip").replaceChildren(...scoreStrip(players, total));
   $("racers").replaceChildren(...leaderboard(players, { total, finished }));
   $("racers").hidden = solo;
   for (const id of ["verdict", "after", "record", "source"]) $(id).hidden = !finished;
   if (finished) {
     $("verdict").textContent = verdict(players, total);
+    $("verdict").style.setProperty("--longest", Math.max(...$("verdict").textContent.split(" ").map((word) => word.length)));
     $("record").textContent = state.newRecord ? "New best score on this TV!" : recordText(state.record, total);
     $("source").textContent = quiz.source ?? "";
   }
@@ -137,6 +229,8 @@ function verdict(players, total) {
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");
+$("back").onclick = stepBack;
+$("themes").onclick = openThemes;
 
 /** Called by the TV app with its version, and the newer one if there is one. */
 window.showVersion = (installed, newer) => {
@@ -144,12 +238,14 @@ window.showVersion = (installed, newer) => {
   $("update").hidden = !newer;
   $("update").disabled = false;
   $("update").textContent = `Update to ${newer}`;
+  fitNames();
 };
 
 $("update").onclick = () => {
   $("update").disabled = true;
   $("update").textContent = "Downloading…";
   $("version").textContent = "Rattle Off closes to update. Open it again afterwards.";
+  fitNames();
   window.tvApp.update();
 };
 
@@ -157,8 +253,10 @@ $("update").onclick = () => {
 
 function focusFirst(phase) {
   if (phase === "finished") $("again").focus();
-  if (phase === "lobby") (document.querySelector(".quiz.chosen") ?? document.querySelector(".quiz"))?.focus();
+  if (phase === "lobby") firstQuiz()?.focus();
 }
+
+const firstQuiz = () => document.querySelector(".quiz.chosen") ?? document.querySelector(".quiz");
 
 const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
@@ -183,7 +281,12 @@ let confirming = null;
 
 /** Called by the TV app's Back button. Returns false when there's nowhere left to go but out. */
 window.goBack = () => {
-  if (!state || state.phase === "lobby") return false;
+  if (!state) return false;
+  if (state.phase === "lobby") {
+    if ($("back").hidden) return false;
+    stepBack();
+    return true;
+  }
   if (state.phase === "finished") {
     connection.send("lobby");
   } else if (confirming) {

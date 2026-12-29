@@ -30,6 +30,9 @@ sealed interface Request {
 
     @Serializable @SerialName("lobby")
     data object Lobby : Control
+
+    @Serializable @SerialName("theme")
+    data class PickTheme(val id: String) : Control
 }
 
 /** What the screens are told. Answers are only ever sent to those allowed to see them. */
@@ -40,6 +43,10 @@ sealed interface Update {
 
     @Serializable @SerialName("library")
     data class Library(val quizzes: List<QuizSummary>, val additions: List<AdditionSummary>) : Update
+
+    /** How every screen should look. */
+    @Serializable @SerialName("theme")
+    data class Theme(val id: String) : Update
 
     @Serializable @SerialName("quiz")
     data class QuizBoard(

@@ -12,6 +12,16 @@ export function showOnly(name) {
   document.querySelectorAll("[data-view]").forEach((view) => (view.hidden = view.dataset.view !== name));
 }
 
+/** Quizzes by category, in the order they came. */
+export function byCategory(quizzes) {
+  const categories = new Map();
+  for (const quiz of quizzes) categories.set(quiz.category, [...(categories.get(quiz.category) ?? []), quiz]);
+  return categories;
+}
+
+/** The category a quiz is in, or null. */
+export const categoryOf = (categories, id) => [...categories].find(([, quizzes]) => quizzes.some((quiz) => quiz.id === id))?.[0] ?? null;
+
 export function clockText(millis) {
   const seconds = Math.ceil(millis / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -40,8 +50,9 @@ export class Countdown {
   }
 }
 
-const COLOURS = ["#ffb52e", "#6fd8b0", "#ff8a73", "#8fb8ff", "#e79bf0", "#d3e05c", "#59d3e8", "#ffc6a0"];
-export const colourOf = (player) => COLOURS[player.colour % COLOURS.length];
+const COLOURS = 8;
+/** The theme decides what each one looks like. */
+export const colourOf = (player) => `var(--player-${(player.colour % COLOURS) + 1})`;
 
 /** Leave out `total` before a round, when there are no scores to show. */
 export function leaderboard(players, { total, finished = false } = {}) {
@@ -58,11 +69,12 @@ export function leaderboard(players, { total, finished = false } = {}) {
 }
 
 /** Everyone's colour and score in one line, for above a race. */
-export function scoreStrip(players) {
+export function scoreStrip(players, total) {
   return players.map((player) => {
     const chip = el("li", { className: player.connected ? "" : "away" },
       el("span", { textContent: player.name }), el("strong", { textContent: player.score }), player.done ? "✓" : null);
     chip.style.setProperty("--colour", colourOf(player));
+    chip.style.setProperty("--progress", player.score / total);
     return chip;
   });
 }
