@@ -49,7 +49,7 @@ Whoever is in charge of the game can remove people from the leaderboard on their
 
 Once you've picked a quiz, you can turn its timer on or off on the TV or the host's phone. Rounds without a timer end when everyone has finished or given up, and their scores aren't kept.
 
-In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores.
+In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers.
 
 ## Themes
 
@@ -82,7 +82,7 @@ It checks every quiz first and says what to fix. Each quiz file looks like this:
 }
 ```
 
-Only `title` and `slots` are required. Once a category has a `subcategory`, its quizzes without one are listed under "General". Moving a quiz to another category keeps its best scores. For a quiz like the "Name 5" ones, add `"targets": [5, 10, 20]`. It can then have up to 2,000 answers, and `seconds` is the time for the smallest target. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside. A map line's colour can be `text` or `water` to suit both light and dark mode. `tools/make-country-maps.mjs` draws the country maps.
+Only `title` and `slots` are required. Once a category has a `subcategory`, its quizzes without one are listed under "General". Moving a quiz to another category keeps its best scores. For a quiz like the "Name 5" ones, add `"targets": [5, 10, 20]`. It can then have up to 2,000 answers, and `seconds` is the time for the smallest target. To offer obscure mode as well, add `"known": true` to the answers that are too well known for it. Which ones is up to you. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside. A map line's colour can be `text` or `water` to suit both light and dark mode. `tools/make-country-maps.mjs` draws the country maps.
 
 ## How it fits together
 

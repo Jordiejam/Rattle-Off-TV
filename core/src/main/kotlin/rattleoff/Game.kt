@@ -17,13 +17,16 @@ enum class Outcome {
     @SerialName("found") FOUND,
     @SerialName("already") ALREADY,
     @SerialName("miss") MISS,
+
+    /** On the list, but too well known for obscure mode. */
+    @SerialName("known") KNOWN,
 }
 
 class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
 
 /** How a quiz is to be played. [target] is how many to name, or null for all of them. */
 @Serializable
-data class Options(val target: Int?, val timed: Boolean)
+data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false)
 
 /** Naming a few from a long list isn't timed unless someone asks for it. */
 fun Quiz.usualOptions() = Options(targets.firstOrNull(), timed = targets.isEmpty())
@@ -31,7 +34,8 @@ fun Quiz.usualOptions() = Options(targets.firstOrNull(), timed = targets.isEmpty
 /** Every answer gets the same time, however many are wanted. */
 fun Quiz.secondsFor(target: Int?) = if (target == null) seconds else seconds * target / targets.first()
 
-fun Quiz.allows(options: Options) = if (targets.isEmpty()) options.target == null else options.target in targets
+fun Quiz.allows(options: Options) =
+    (if (targets.isEmpty()) options.target == null else options.target in targets) && (hasObscure || !options.obscure)
 
 /** Someone on a phone, and their progress in the current round. */
 class Player(val id: Int, val name: String, val colour: Int) {
@@ -100,7 +104,7 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
     val host: Player? get() = everyone.firstOrNull { it.connected }
 
     /** Each person's best at the selected quiz. */
-    val bests: List<Record> get() = selected?.let { scores.bests(it.id, options.target) }.orEmpty()
+    val bests: List<Record> get() = selected?.let { scores.bests(it.id, options.target, options.obscure) }.orEmpty()
 
     val remaining: Long? get() = deadline?.let { (it - clock()).coerceAtLeast(0) }
 
@@ -172,6 +176,7 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
         return when {
             slots.isEmpty() -> GuessResult(Outcome.MISS)
             fresh.isEmpty() -> GuessResult(Outcome.ALREADY, slots)
+            options.obscure && fresh.any { quiz.quiz.slots[it].known } -> GuessResult(Outcome.KNOWN, slots)
             else -> {
                 player.fill(fresh, clock() - startedAt, options.target ?: quiz.quiz.slots.size)
                 finishIfEveryoneIsDone()
@@ -211,7 +216,7 @@ class Game(private val scores: Scores, private val clock: () -> Long) {
         deadline = null
         // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
         if (!options.timed) return
-        isNewRecord = scores.add(selected!!.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.target)
+        isNewRecord = scores.add(selected!!.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.target, options.obscure)
     }
 
     companion object {

@@ -38,7 +38,7 @@ summary { font-weight: 700; padding: 0.5rem 0; cursor: pointer; }
 #feedback { flex: 1; text-align: center; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #feedback.found { color: var(--found); }
 #feedback.already { color: var(--strong); }
-#feedback.miss { color: var(--missed); }
+#feedback:is(.miss, .known) { color: var(--missed); }
 
 #results { display: grid; gap: 0.8rem; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }

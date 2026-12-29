@@ -28,6 +28,8 @@ data class Quiz(
     /** Whether scores at this and [other] compare: the same quiz, even if it has moved to another category. */
     fun playsLike(other: Quiz?) = other != null && copy(category = other.category, subcategory = other.subcategory) == other
 
+    val hasObscure get() = targets.isNotEmpty() && slots.any { it.known }
+
     /** Whether [other] is another version of this quiz, such as one with its map redrawn. */
     fun isVersionOf(other: Quiz) = title == other.title && slots.map { it.answer } == other.slots.map { it.answer }
 
@@ -42,6 +44,7 @@ data class Quiz(
             if (targets.any { it !in 1..minOf(slots.size, SLOTS.last) }) add("Each target must be at least 1, and no more than there are answers.")
             if (targets != targets.distinct().sorted()) add("The targets must go up in order.")
             if (map != null) add("A map quiz can't have targets.")
+            if (hasObscure && slots.count { !it.known } < targets.last()) add("There are too few answers that aren't marked as known.")
             slots.groupBy { AnswerMatcher.keyOf(it.answer) }.values.filter { it.size > 1 }
                 .forEach { add("\"${it.first().answer}\" is in the list twice.") }
         }
@@ -60,6 +63,8 @@ data class Slot(
     val answer: String,
     val accept: List<String> = emptyList(),
     val hint: String? = null,
+    /** Too well known to count in obscure mode. A quiz with none of these doesn't offer it. */
+    val known: Boolean = false,
     val x: Double? = null,
     val y: Double? = null,
     /** An area of the map to colour in, as an SVG path. Without one, a map slot is a dot. */

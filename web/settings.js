@@ -18,10 +18,12 @@ export class SettingsPicker {
       this.summary = summary;
       this.targets = summary.targets.map((target) => this.button(`Name ${target}`, () => ({ target })));
       this.timer = this.button("", () => ({ timed: !this.options.timed }));
-      this.holder.replaceChildren(...this.targets, this.timer);
+      this.obscure = summary.hasObscure ? this.button("Obscure", () => ({ obscure: !this.options.obscure })) : null;
+      this.holder.replaceChildren(...this.targets, ...(this.obscure ? [this.obscure] : []), this.timer);
     }
     this.targets.forEach((button, index) => mark(button, summary.targets[index] === options.target));
     mark(this.timer, options.timed);
+    if (this.obscure) mark(this.obscure, options.obscure);
     this.timer.textContent = options.timed ? `Timer: ${clockText(secondsFor(summary, options.target) * 1000)}` : "Timer: off";
   }
 

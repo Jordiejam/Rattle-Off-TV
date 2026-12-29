@@ -233,7 +233,7 @@ function showFeedback(update) {
   $("feedback").className = outcome;
   if (outcome === "miss") {
     input.select();
-  } else if ((outcome === "found" || entered) && input.value.startsWith(text)) {
+  } else if ((outcome === "found" || outcome === "known" || entered) && input.value.startsWith(text)) {
     // Keep anything typed since the guess was sent.
     input.value = input.value.slice(text.length).trimStart();
     clearTimeout(pause);

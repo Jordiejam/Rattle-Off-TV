@@ -94,7 +94,7 @@ function placeRow({ place, name, note, score, colour, progress }) {
 }
 
 /** What to say about a guess, on the phone it came from and on the TV. */
-export const guessReply = ({ outcome, answer }) => ({ found: `✓ ${answer}`, already: `Already got ${answer}`, miss: "Not on the list" })[outcome];
+export const guessReply = ({ outcome, answer }) => ({ found: `✓ ${answer}`, already: `Already got ${answer}`, miss: "Not on the list", known: `${answer} is too well known` })[outcome];
 
 /** Everyone's wins on this TV. */
 export function winsTable(standings) {

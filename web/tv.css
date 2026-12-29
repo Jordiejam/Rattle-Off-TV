@@ -38,7 +38,7 @@ button { font-size: 1.9rem; }
 .table h3 { font-size: 1.8rem; }
 .table .racer { font-size: 1.55rem; }
 .settings { padding: 0 0.4rem; }
-.settings button { font-size: 1.6rem; padding-block: 0.3em; }
+.settings button { font-size: 1.6rem; padding: 0.3em 0.8em; }
 .actions { display: flex; gap: 1rem; align-items: center; }
 .actions p { flex: 1; }
 

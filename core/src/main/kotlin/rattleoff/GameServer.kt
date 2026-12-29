@@ -169,7 +169,7 @@ class GameServer(
         private val outbox = Channel<Update>(Channel.UNLIMITED)
         private var player: Player? = null
         private var shownQuiz: LibraryQuiz? = null
-        private var shownTarget: Int? = null
+        private var shownOptions: Options? = null
         private var shownStandings: List<Standing>? = null
 
         fun send(update: Update) {
@@ -178,10 +178,11 @@ class GameServer(
 
         fun showState() {
             val quiz = game.selected
-            val target = game.options.target
-            if (quiz != null && (quiz !== shownQuiz || target != shownTarget)) send(quiz.board(game.options))
+            // The timer only changes the state, not the board.
+            val options = game.options.copy(timed = true)
+            if (quiz != null && (quiz !== shownQuiz || options != shownOptions)) send(quiz.board(game.options))
             shownQuiz = quiz
-            shownTarget = target
+            shownOptions = options
             if (scores.standings !== shownStandings) send(Update.People(scores.names, scores.standings))
             shownStandings = scores.standings
             send(game.stateFor(player))

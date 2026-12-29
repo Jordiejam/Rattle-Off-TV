@@ -179,6 +179,26 @@ class GameTest {
     }
 
     @Test
+    fun `obscure mode turns down well-known answers, and has its own best scores`() {
+        val quiz = LibraryQuiz("o", Quiz("O", targets = listOf(1), slots = listOf(Slot("Famous", known = true), Slot("Unheard of"))))
+        val ann = join("Ann")
+        game.select(quiz)
+        game.choose(Options(1, timed = true, obscure = true))
+        game.start()
+        now += Game.COUNTDOWN_MILLIS
+        assertEquals(Outcome.KNOWN, ann.say("famous"))
+        assertEquals(0, ann.score)
+        assertEquals(Outcome.FOUND, ann.say("unheard of"))
+        assertEquals(1, game.bests.size)
+        game.backToLobby()
+        game.choose(Options(1, timed = true))
+        assertEquals(emptyList(), game.bests)
+        game.select(long)
+        game.choose(Options(2, timed = true, obscure = true))
+        assertFalse(game.options.obscure)
+    }
+
+    @Test
     fun `racing to a target shows how far along everyone is, and times each target in proportion`() {
         val (ann, bob) = naming(Options(4, timed = true), "Ann", "Bob")
         assertEquals(120_000, game.remaining)
