@@ -1,0 +1,14 @@
+{"title": "The Twelve Days of Christmas", "category": "Words", "difficulty": "easy", "seconds": 90, "answerLabel": "Gift", "hintLabel": "Day", "source": "From Wikipedia’s “The Twelve Days of Christmas (song)”, December 2026. Older versions order some gifts differently.", "slots": [
+{"answer": "A partridge in a pear tree", "accept": ["Partridge", "Partridge in a pear tree"], "hint": "1"},
+{"answer": "Turtle doves", "accept": ["Doves", "Two turtle doves"], "hint": "2"},
+{"answer": "French hens", "accept": ["Hens", "Three French hens"], "hint": "3"},
+{"answer": "Calling birds", "accept": ["Colly birds", "Collie birds", "Four calling birds"], "hint": "4"},
+{"answer": "Gold rings", "accept": ["Golden rings", "Rings", "Five gold rings", "Five golden rings"], "hint": "5"},
+{"answer": "Geese a-laying", "accept": ["Geese", "Six geese a-laying"], "hint": "6"},
+{"answer": "Swans a-swimming", "accept": ["Swans", "Seven swans a-swimming"], "hint": "7"},
+{"answer": "Maids a-milking", "accept": ["Maids", "Eight maids a-milking", "Milkmaids"], "hint": "8"},
+{"answer": "Ladies dancing", "accept": ["Ladies", "Nine ladies dancing"], "hint": "9"},
+{"answer": "Lords a-leaping", "accept": ["Lords", "Ten lords a-leaping"], "hint": "10"},
+{"answer": "Pipers piping", "accept": ["Pipers", "Eleven pipers piping"], "hint": "11"},
+{"answer": "Drummers drumming", "accept": ["Drummers", "Twelve drummers drumming"], "hint": "12"}
+]}
