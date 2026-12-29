@@ -81,13 +81,13 @@ class QuizLibraryTest {
     @Test
     fun `lists quizzes by category, then subcategory, with those without one last`() {
         library.add("""{"name": "Sport", "quizzes": [
-            {"title": "A", "category": "Sport", "slots": [{"answer": "Ann"}]},
-            {"title": "B", "category": "Sport", "subcategory": " ", "slots": [{"answer": "Ann"}]},
-            {"title": "C", "category": "Sport", "subcategory": "NBA", "slots": [{"answer": "Ann"}]},
-            {"title": "D", "category": "Sport", "subcategory": "Football", "slots": [{"answer": "Ann"}]}
+            {"title": "A", "category": "Made up", "slots": [{"answer": "Ann"}]},
+            {"title": "B", "category": "Made up", "subcategory": " ", "slots": [{"answer": "Ann"}]},
+            {"title": "C", "category": "Made up", "subcategory": "NBA", "slots": [{"answer": "Ann"}]},
+            {"title": "D", "category": "Made up", "subcategory": "Football", "slots": [{"answer": "Ann"}]}
         ]}""")
-        val sport = QuizLibrary(folder).all().map { it.summary() }.filter { it.category == "Sport" }
-        assertEquals(listOf("D" to "Football", "C" to "NBA", "A" to null, "B" to null), sport.map { it.title to it.subcategory })
+        val listed = QuizLibrary(folder).all().map { it.summary() }.filter { it.category == "Made up" }
+        assertEquals(listOf("D" to "Football", "C" to "NBA", "A" to null, "B" to null), listed.map { it.title to it.subcategory })
     }
 
     @Test

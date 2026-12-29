@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Draws the map in each quizzes/countries-*.json, keeping the names and spellings already there.
+ * Draws the map in each quizzes/Countries/countries-*.json, keeping the names and spellings already there.
  * Borders come from Natural Earth, which is public domain. Run `npm install` in this folder first.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -104,7 +104,7 @@ const inside = ([x, y], box) => x >= box.x && y >= box.y && x <= box.x + box.wid
 const largestOf = (shape) => ringsOf(shape).reduce((best, ring) => (areaOf(ring) > areaOf(best) ? ring : best));
 
 function drawMap(name, frame) {
-  const file = new URL(`../quizzes/countries-${name}.json`, import.meta.url);
+  const file = new URL(`../quizzes/Countries/countries-${name}.json`, import.meta.url);
   const quiz = JSON.parse(readFileSync(file, "utf8"));
   const { projection, width } = projectionFor(frame);
   const path = geoPath(projection).digits(1);

@@ -1,0 +1,16 @@
+{"title": "Mountains over 8,000 m", "category": "Geography", "difficulty": "hard", "seconds": 300, "answerLabel": "Mountain", "hintLabel": "Metres", "source": "From Wikipedia’s “List of highest mountains on Earth”, December 2026 (CC BY-SA).", "slots": [
+{"answer": "Mount Everest", "accept": ["Everest"], "hint": "8,849"},
+{"answer": "K2", "hint": "8,611"},
+{"answer": "Kangchenjunga", "hint": "8,586"},
+{"answer": "Lhotse", "hint": "8,516"},
+{"answer": "Makalu", "hint": "8,485"},
+{"answer": "Cho Oyu", "hint": "8,188"},
+{"answer": "Dhaulagiri I", "accept": ["Dhaulagiri"], "hint": "8,167"},
+{"answer": "Manaslu", "hint": "8,163"},
+{"answer": "Nanga Parbat", "hint": "8,126"},
+{"answer": "Annapurna I", "accept": ["Annapurna"], "hint": "8,091"},
+{"answer": "Gasherbrum I", "hint": "8,080"},
+{"answer": "Broad Peak", "hint": "8,051"},
+{"answer": "Gasherbrum II", "hint": "8,035"},
+{"answer": "Shishapangma", "hint": "8,027"}
+]}

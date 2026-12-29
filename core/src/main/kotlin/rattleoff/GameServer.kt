@@ -64,6 +64,11 @@ class GameServer(
     private val screens = mutableSetOf<Screen>()
     private var timer: Job? = null
 
+    init {
+        // An update may have built in some of the packs on this TV.
+        changingLibrary { library.removeBuiltIn() }
+    }
+
     private val engine by lazy { embeddedServer(CIO, port = port, host = "0.0.0.0") { configure() } }
 
     fun start(wait: Boolean = false) {

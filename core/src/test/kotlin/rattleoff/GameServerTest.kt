@@ -319,4 +319,30 @@ class GameServerTest {
             }
         }
     }
+
+    @Test
+    fun `quizzes that are now built in leave the packs people added, and keep their best scores`() = serverTest {
+        val builtIn = QuizLibrary(dataDir.resolve("none"))["us-states"]!!.quiz
+        val pack = QuizFormat.write(Pack("Old", listOf(builtIn, Quiz("Mine", slots = listOf(Slot("Ann"))))))
+        dataDir.resolve("quizzes").apply { mkdirs() }.resolve("pack-old.json").writeText(pack)
+        Scores(dataDir.resolve("rounds.json")).run {
+            add("pack-old-us-states", listOf(Record("Ann", 5, 1000)))
+            add("pack-old-mine", listOf(Record("Ann", 1, 1000)))
+        }
+        UsedAnswers(dataDir.resolve("used.json")).add("Ann", "pack-old-us-states", listOf("Ohio"))
+        suspend fun check() {
+            // Starts the server, if it hasn't yet.
+            client.get("/")
+            assertEquals(listOf("Mine"), QuizLibrary(dataDir.resolve("quizzes")).additions.single().quizzes.map { it.quiz.title })
+            val scores = Scores(dataDir.resolve("rounds.json"))
+            assertEquals(listOf(5, 1), listOf("us-states", "pack-old-mine").map { scores.bests(it).single().score })
+            assertEquals(setOf("Ohio"), UsedAnswers(dataDir.resolve("used.json")).used("Ann", "us-states"))
+        }
+        check()
+        client.post("/quizzes") {
+            contentType(ContentType.Application.Json)
+            setBody(pack)
+        }
+        check()
+    }
 }

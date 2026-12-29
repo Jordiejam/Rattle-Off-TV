@@ -25,7 +25,7 @@ class QuizLibrary(private val addedDir: File) {
 
     /**
      * Saves a pack, or a pasted quiz. The same name replaces the earlier version, and a pack takes over any
-     * quizzes it shares with other packs, so that packs can be split up or rearranged. Throws [InvalidQuiz] if it can't be played.
+     * quizzes it shares with other packs, so that packs can be split up or rearranged. Any that are built in are left out. Throws [InvalidQuiz] if it can't be played.
      */
     fun add(text: String): Addition {
         val file = QuizFormat.withoutChatter(text)
@@ -43,13 +43,19 @@ class QuizLibrary(private val addedDir: File) {
         addedDir.mkdirs()
         fileFor(addition.id).writeText(saved)
         added[addition.id] = addition
-        if (addition.isPack) takeOver(addition)
+        if (addition.isPack) {
+            takeOver(addition.quizzes, added.values.filter { it.id != addition.id })
+            removeBuiltIn()
+        }
         return addition
     }
 
-    private fun takeOver(pack: Addition) {
-        for (other in added.values.filter { it.isPack && it.id != pack.id }) {
-            val left = other.quizzes.filter { old -> pack.quizzes.none { it.quiz.isVersionOf(old.quiz) } }
+    /** Takes quizzes that are now built in out of the packs people added, so they don't show twice. */
+    fun removeBuiltIn() = takeOver(builtIn, added.values.toList())
+
+    private fun takeOver(quizzes: List<LibraryQuiz>, others: List<Addition>) {
+        for (other in others.filter { it.isPack }) {
+            val left = other.quizzes.filter { old -> quizzes.none { it.quiz.isVersionOf(old.quiz) } }
             if (left.size == other.quizzes.size) continue
             if (left.isEmpty()) {
                 remove(other.id)

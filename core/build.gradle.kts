@@ -25,13 +25,17 @@ dependencies {
     testImplementation(libs.ktor.client.websockets)
 }
 
-val quizFiles = rootProject.fileTree("quizzes") { include("*.json") }
+// Each folder is a pack. Quizzes are known by file name alone, so that moving one to another pack keeps its scores.
+val quizFiles = rootProject.fileTree("quizzes") { include("*/*.json") }
 
 // The web pages and quizzes are packed into the jar, so the APK carries them too.
 // Folders inside a jar can't be listed, hence the index.
 tasks.processResources {
     from(rootProject.file("web")) { into("web") }
-    from(quizFiles) { into("quizzes") }
+    from(quizFiles.files) {
+        into("quizzes")
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+    }
     val names = quizFiles.files.map { it.name }.sorted()
     inputs.property("quizNames", names)
     val index = destinationDir.resolve("quizzes/index.txt")
