@@ -173,10 +173,12 @@ class MapBoard extends Board {
   constructor(quiz) {
     super(quiz);
     this.outlines = [];
-    const { width, height, paths, land, art = [], insets = [] } = quiz.map;
+    const { width, height, paths, land, art = [], ink, insets = [] } = quiz.map;
     this.svg = shape("svg", { viewBox: `0 0 ${width} ${height}`, class: "map" });
     this.svg.style.setProperty("--map-width", width);
     this.svg.classList.toggle("printed", art.length > 0);
+    this.svg.classList.toggle("inked", Boolean(ink));
+    if (ink) this.svg.style.setProperty("--ink", ink);
     if (land) this.svg.append(shape("path", { d: land, class: "land" }));
     this.svg.append(...art.map(({ color, path }) => shape("path", { d: path, fill: color })));
     this.insets = insets.map((inset) => inset.box);

@@ -135,6 +135,14 @@ ol, ul { list-style: none; padding: 0; }
 .map .space:not(.claimed) { fill: var(--accent); fill-opacity: 0; }
 .map.printed text, .map.printed text.found { fill: #111; stroke: none; }
 .map.printed text.missed { fill: #c4161c; }
+/* Dark art, with light names and dots that look the same in every theme. */
+.map.inked text, .map.inked text.found { fill: var(--ink); stroke: #05070f; stroke-width: 0.23em; }
+.map.inked text.missed { fill: #ff8f85; }
+.map.inked circle { fill: #080a16; stroke: #ffe882; }
+.map.inked circle.found { fill: var(--found); }
+.map.inked circle.missed { fill: var(--missed); }
+.map.inked circle.claimed { fill: var(--claim); }
+.map.inked.race circle.missed { fill: #080a16; }
 
 .table { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .table h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 0.4em; }

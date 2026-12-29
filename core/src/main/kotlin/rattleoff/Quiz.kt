@@ -80,6 +80,8 @@ data class QuizMap(
     val land: String? = null,
     /** A backdrop in its own colours, whatever the theme, such as a game's board. Its areas stay clear until they're found. */
     val art: List<Art> = emptyList(),
+    /** A light colour to write names in, for art that's dark. Without one they're black. */
+    val ink: String? = null,
     val paths: List<MapPath> = emptyList(),
     val insets: List<Inset> = emptyList(),
 )
