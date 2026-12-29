@@ -18,6 +18,9 @@ enum class Outcome {
     @SerialName("already") ALREADY,
     @SerialName("miss") MISS,
 
+    /** On the list, but not the answer to the clue they picked. */
+    @SerialName("wrong") WRONG,
+
     /** On the list, but too well known for obscure mode. */
     @SerialName("known") KNOWN,
 
@@ -228,11 +231,13 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         }
     }
 
-    fun guess(player: Player, text: String, entry: Entry): GuessResult {
+    /** [clue] is the blank they're answering, in a quiz where they pick one. */
+    fun guess(player: Player, text: String, entry: Entry, clue: Int? = null): GuessResult {
         tick()
         val quiz = selected
         if (phase != Phase.PLAYING || quiz == null || isDone(player)) return GuessResult(Outcome.MISS)
         potato?.let { return guessInTurn(it, player, quiz, text, entry) }
+        if (quiz.quiz.pickClue) return guessForClue(player, quiz, text, entry, clue)
         val slots = quiz.matcher.match(text, entry, player.found)
         val fresh = slots - player.found
         return when {
@@ -245,6 +250,22 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
                 finishIfEveryoneIsDone()
                 GuessResult(Outcome.FOUND, fresh)
             }
+        }
+    }
+
+    /** Only takes answers sent with enter, or one would go in while they were still making up their mind. */
+    private fun guessForClue(player: Player, quiz: LibraryQuiz, text: String, entry: Entry, clue: Int?): GuessResult {
+        if (entry != Entry.ENTER || clue == null) return GuessResult(Outcome.MISS)
+        val slots = quiz.matcher.match(text, entry, player.found)
+        return when (clue) {
+            in player.found -> GuessResult(Outcome.ALREADY, setOf(clue))
+            in slots -> {
+                player.fill(setOf(clue), clock() - startedAt, quiz.quiz.slots.size)
+                finishIfEveryoneIsDone()
+                GuessResult(Outcome.FOUND, setOf(clue))
+            }
+            // Without the slots, which would give away the clues it does answer.
+            else -> GuessResult(if (slots.isEmpty()) Outcome.MISS else Outcome.WRONG)
         }
     }
 

@@ -15,6 +15,7 @@ const LEVELS = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const TALL_MAP = 1.35; // Width over height. Below this, scores fit beside the map without shrinking it
 
 followButton("mode");
+$("mode").addEventListener("click", tellApp);
 
 const player = new SoundPlayer();
 const sounds = new GameSounds(player);
@@ -57,6 +58,7 @@ const updates = {
     syncLauncher();
     markChosen();
     fitNames();
+    if (state) tellApp();
   },
   library({ quizzes, additions }) {
     library = quizzes;
@@ -84,6 +86,8 @@ const updates = {
     if (state.potato && state.phase === "playing") potato.show(previous, state);
     // Its settings and the note take room from the shelf, which mustn't hide the quiz they're for.
     if (state.selected !== previous?.selected) buttonFor(state.selected)?.scrollIntoView({ block: "nearest" });
+    // Two frames on, all this has been drawn.
+    if (!previous) requestAnimationFrame(() => requestAnimationFrame(tellApp));
   },
   guess: showGuess,
 };
@@ -129,6 +133,13 @@ let launcher = launcherChoices.find(choice => choice.id === localStorage.getItem
 
 function syncLauncher() {
   window.tvApp?.setLauncher?.(launcher.id === "auto" ? document.documentElement.dataset.theme : launcher.id);
+}
+
+/** Lets the TV app take its loading screen away, and match it to this look next time. */
+function tellApp() {
+  const look = getComputedStyle(document.documentElement);
+  const colour = (name) => look.getPropertyValue(name).trim();
+  window.tvApp?.showing?.(document.documentElement.dataset.theme, colour("--ground"), colour("--strong"));
 }
 
 function launcherButton() {
@@ -354,11 +365,13 @@ function renderRound(finished) {
     $("source").textContent = quiz.source ?? "";
   }
   if (!passing) board.show(state, solo ? players[0].id : null);
+  if (quiz.pickClue && (finished || !solo)) board.pick(null);
 }
 
 /** Playing alone or in hot potato, so that a team sharing one phone can all see what's being typed and how it went. */
 function showGuess(update) {
   if (quiz.potato) return potato.showGuess(update);
+  if (quiz.pickClue) board.pick(update.clue);
   const replying = update.outcome !== "miss" || update.entry === "enter";
   if (!update.text.trim()) {
     // The phone empties its box after an answer, which shouldn't take the reply away.

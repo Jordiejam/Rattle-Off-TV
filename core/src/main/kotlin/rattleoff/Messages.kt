@@ -10,7 +10,7 @@ sealed interface Request {
     data class Join(val name: String, val token: String? = null) : Request
 
     @Serializable @SerialName("guess")
-    data class Guess(val text: String, val entry: Entry) : Request
+    data class Guess(val text: String, val entry: Entry, val clue: Int? = null) : Request
 
     @Serializable @SerialName("giveUp")
     data object GiveUp : Request
@@ -90,11 +90,12 @@ sealed interface Update {
         val target: Int?,
         /** In hot potato there are no blanks, as nobody knows how many will be named. */
         val potato: Boolean,
+        val pickClue: Boolean,
         val slots: List<Blank>,
     ) : Update
 
     @Serializable @SerialName("guess")
-    data class Guessed(val text: String, val entry: Entry, val outcome: Outcome, val answer: String?, val slots: Set<Int>) : Update
+    data class Guessed(val text: String, val entry: Entry, val outcome: Outcome, val answer: String?, val slots: Set<Int>, val clue: Int?) : Update
 
     @Serializable @SerialName("state")
     data class State(
@@ -187,6 +188,7 @@ fun LibraryQuiz.board(options: Options) = with(quiz) {
         map = map,
         target = target,
         potato = options.potato,
+        pickClue = pickClue,
         slots = blanks,
     )
 }

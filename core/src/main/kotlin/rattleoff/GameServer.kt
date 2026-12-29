@@ -31,6 +31,7 @@ import java.io.File
 import java.util.zip.ZipException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -271,7 +272,7 @@ class GameServer(
                 Request.GiveUp -> player?.let(game::giveUp)
                 is Request.NoRepeats -> player?.let { game.setNoRepeats(it, request.on) }
                 Request.ResetUsed -> player?.let(game::resetUsed)
-                is Request.Control -> if (isTv || (player != null && player == game.host)) control(request)
+                is Request.Control -> if (isTv || (player != null && player == game.host)) control(request, scope)
             }
             if (game.deadline != due) runTimer(scope)
             // A miss changes nothing for anyone else, and most keystrokes are misses.
@@ -289,18 +290,22 @@ class GameServer(
             val due = game.deadline
             val turn = game.potato
             if (turn != null && turn.holder !== guesser) return
-            val result = game.guess(guesser, request.text.take(MAX_GUESS), request.entry)
+            val result = game.guess(guesser, request.text.take(MAX_GUESS), request.entry, request.clue)
             val answer = result.slots.firstOrNull()?.let { game.selected?.quiz?.slots?.get(it)?.answer }
-            val reply = Update.Guessed(request.text, request.entry, result.outcome, answer, result.slots)
+            val reply = Update.Guessed(request.text, request.entry, result.outcome, answer, result.slots, request.clue)
             send(reply)
             // A team sharing one phone can follow along on the TV, and so can everyone in hot potato. In a race it would give answers away.
             if (game.phase == Phase.PLAYING && (game.players.size == 1 || turn != null)) screens.filter { it.isTv }.forEach { it.send(reply) }
             if (result.outcome == Outcome.FOUND || game.phase != Phase.PLAYING || game.deadline != due) this@GameServer.showState()
         }
 
-        private fun control(request: Request.Control) {
+        private fun control(request: Request.Control, scope: CoroutineScope) {
             when (request) {
-                is Request.Select -> library[request.id]?.let(game::select)
+                is Request.Select -> library[request.id]?.let { quiz ->
+                    game.select(quiz)
+                    // Ready before the first guess, without holding anyone up.
+                    scope.launch(Dispatchers.Default) { quiz.matcher }
+                }
                 is Request.Choose -> game.choose(request.options)
                 Request.Start -> game.start()
                 Request.End -> game.end()

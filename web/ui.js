@@ -96,7 +96,7 @@ function placeRow({ place, name, note, score, colour, progress }) {
 }
 
 /** What to say about a guess, on the phone it came from and on the TV. */
-export const guessReply = ({ outcome, answer }, potato = false) => ({ found: `✓ ${answer}`, already: potato ? "Already said" : `Already got ${answer}`, miss: "Not on the list", known: `${answer} is too well known`, used: `You’ve used ${answer} before` })[outcome];
+export const guessReply = ({ outcome, answer, text }, potato = false) => ({ found: `✓ ${answer}`, already: potato ? "Already said" : `Already got ${answer}`, miss: "Not on the list", wrong: `Not ${text.trim()}`, known: `${answer} is too well known`, used: `You’ve used ${answer} before` })[outcome];
 
 /** Everyone's wins on this TV. */
 export function winsTable(standings) {

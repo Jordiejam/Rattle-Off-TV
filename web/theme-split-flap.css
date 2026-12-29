@@ -104,7 +104,7 @@
 
 /* Answers are too long and too many for a tile per letter, so each gets one wide flap. */
 :root[data-theme="split-flap"] .slot { border-radius: 0; }
-:root[data-theme="split-flap"] .slot:not(.claimed) { background: linear-gradient(transparent 50%, rgb(0 0 0 / 0.07) 0), var(--raised); }
+:root[data-theme="split-flap"] .slot:not(.claimed, .picked) { background: linear-gradient(transparent 50%, rgb(0 0 0 / 0.07) 0), var(--raised); }
 :root[data-theme="split-flap"] .slot.found .answer { animation: flap 0.35s ease-out; }
 @keyframes flap { from { transform: perspective(20em) rotateX(-90deg); } }
 @media (prefers-reduced-motion: reduce) { :root[data-theme="split-flap"] .slot.found .answer { animation: none; } }

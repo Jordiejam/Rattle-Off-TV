@@ -35,6 +35,8 @@ data class Quiz(
     val map: QuizMap? = null,
     /** For naming any few of a long list instead of all of it: how many, as choices such as 5, 10 and 20. */
     val targets: List<Int> = emptyList(),
+    /** For answers that are too easy to guess at: players pick a blank by its hint, and an answer only counts for that one. */
+    val pickClue: Boolean = false,
     val slots: List<Slot>,
 ) {
     /** Whether scores at this and [other] compare: the same quiz, even if it has moved to another category or been rated again. */
@@ -43,8 +45,8 @@ data class Quiz(
 
     val hasObscure get() = targets.isNotEmpty() && slots.any { it.known }
 
-    /** Whether it has hints that it can be played without. In a fill-in-the-blanks quiz, they're the question. */
-    val hasClues get() = targets.isEmpty() && map == null && slots.any { it.hint != null } && slots.none { it.hint.orEmpty().contains(GAP) }
+    /** Whether it has hints that it can be played without. In a fill-in-the-blanks quiz or one to pick from, they're the question. */
+    val hasClues get() = !pickClue && targets.isEmpty() && map == null && slots.any { it.hint != null } && slots.none { it.hint.orEmpty().contains(GAP) }
 
     /** Whether [other] is another version of this quiz, such as one with its map redrawn. */
     fun isVersionOf(other: Quiz) = title == other.title && slots.map { it.answer } == other.slots.map { it.answer }
@@ -64,6 +66,11 @@ data class Quiz(
             slots.groupBy { AnswerMatcher.keyOf(it.answer) }.values.filter { it.size > 1 }
                 .forEach { add("\"${it.first().answer}\" is in the list twice.") }
         }
+        if (pickClue) {
+            if (targets.isNotEmpty()) add("A quiz where you pick a clue can't have targets.")
+            if (map != null) add("A quiz where you pick a clue can't have a map.")
+            if (slots.any { it.hint.isNullOrBlank() }) add("Every answer needs a hint if players are to pick a clue.")
+        }
         slots.forEachIndexed { index, slot ->
             val label = "Answer ${index + 1}"
             if (AnswerMatcher.keyOf(slot.answer).isEmpty()) add("$label (\"${slot.answer}\") has no letters or numbers to type.")
@@ -73,7 +80,7 @@ data class Quiz(
     }
 }
 
-/** One blank to fill in. Slots sharing the same [answer] are all filled by a single guess. */
+/** One blank to fill in. Slots sharing the same [answer] are all filled by a single guess, unless players pick a clue. */
 @Serializable
 data class Slot(
     val answer: String,

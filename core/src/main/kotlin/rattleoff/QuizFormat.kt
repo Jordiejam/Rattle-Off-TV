@@ -17,6 +17,9 @@ object QuizFormat {
 
     fun quiz(text: String): Quiz = parse(Quiz.serializer(), text).also { check(it.problems()) }
 
+    /** Skips the checks, which take a TV a while, as every build has already made them. */
+    fun builtIn(text: String): Quiz = parse(Quiz.serializer(), text)
+
     fun pack(text: String): Pack = parse(Pack.serializer(), text).also { check(it.problems()) }
 
     fun isPack(text: String): Boolean = "quizzes" in parse(JsonObject.serializer(), text)

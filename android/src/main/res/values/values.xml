@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Rattle Off</string>
     <color name="ground">#11241F</color>
+    <color name="loading">#FFB52E</color>
     <style name="Theme.RattleOff" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/ground</item>
     </style>

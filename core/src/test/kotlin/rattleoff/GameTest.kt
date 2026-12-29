@@ -253,6 +253,35 @@ class GameTest {
         assertEquals(emptyList(), game.bests)
     }
 
+    @Test
+    fun `with a clue picked, an answer only counts for that clue, and only on enter`() {
+        val quiz = LibraryQuiz("w", Quiz("W", pickClue = true, slots = listOf(Slot("Otters", hint = "2001"), Slot("Badgers", hint = "2002"), Slot("Otters", hint = "2003"))))
+        assertFalse(quiz.quiz.hasClues)
+        val ann = join("Ann")
+        game.select(quiz)
+        game.start()
+        now += Game.COUNTDOWN_MILLIS
+        game.tick()
+
+        assertEquals(Outcome.MISS, game.guess(ann, "otters", Entry.PAUSED, clue = 0).outcome)
+        assertEquals(Outcome.MISS, ann.say("otters"))
+        val wrong = game.guess(ann, "otters", Entry.ENTER, clue = 1)
+        assertEquals(Outcome.WRONG, wrong.outcome)
+        assertEquals(emptySet(), wrong.slots)
+        assertEquals(Outcome.MISS, game.guess(ann, "weasels", Entry.ENTER, clue = 1).outcome)
+        assertEquals(setOf(2), game.guess(ann, "otters", Entry.ENTER, clue = 2).slots)
+        assertEquals(Outcome.ALREADY, game.guess(ann, "badgers", Entry.ENTER, clue = 2).outcome)
+        assertEquals(1, ann.score)
+        game.guess(ann, "otters", Entry.ENTER, clue = 0)
+        game.guess(ann, "badgers", Entry.ENTER, clue = 1)
+        assertEquals(Phase.FINISHED, game.phase)
+    }
+
+    @Test
+    fun `picking a clue needs a hint for every answer`() {
+        assertEquals(1, Quiz("W", pickClue = true, slots = listOf(Slot("Otters", hint = "2001"), Slot("Badgers"))).problems().size)
+    }
+
     private fun Game.playAgain() {
         start()
         now += Game.COUNTDOWN_MILLIS

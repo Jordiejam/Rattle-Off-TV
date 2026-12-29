@@ -17,6 +17,7 @@ const clock = new Countdown($("clock"));
 const potato = new PotatoTurn($("potato"));
 const countdown = new Countdown($("countdown-number"));
 let quiz = null;
+let picked = null; // The clue being answered, in a quiz where players pick one
 let library = [];
 let categories = new Map();
 let state = null;
@@ -134,6 +135,7 @@ function render(previous) {
   if (phase === "playing" || phase === "finished") renderRound(phase === "finished");
   if (moved && phase === "playing") {
     $("guess").value = "";
+    if (quiz.pickClue) pick(nextClue(null));
     $("feedback").textContent = "";
     $("guess").focus();
     board.settle();
@@ -223,6 +225,11 @@ function renderRound(finished) {
     $("host-after").hidden = !isHost;
   }
   if (!passing) board.show(state, me);
+  const picking = quiz.pickClue && !finished && !mine.done;
+  $("board").classList.toggle("picking", picking);
+  $("picked").hidden = !picking;
+  if (!picking && quiz.pickClue) board.pick(null);
+  else if (picking && (picked === null || picked in state.found)) pick(nextClue(picked));
 }
 
 function ordinal(n) {
@@ -246,7 +253,36 @@ function leave() {
 
 document.querySelectorAll(".leave").forEach((button) => (button.onclick = leave));
 
-/* Guessing: checked on every keystroke, again after a pause, and most forgivingly on enter. */
+/** The first clue still to answer after this one, going back to the top if need be. */
+function nextClue(from) {
+  const after = (from ?? -1) + 1;
+  const order = quiz.slots.map((_, index) => (after + index) % quiz.slots.length);
+  return order.find((slot) => !(slot in state.found)) ?? null;
+}
+
+function pick(slot) {
+  picked = slot;
+  board.pick(slot);
+  $("picked-clue").textContent = quiz.slots[slot]?.hint ?? "";
+  // Lets the TV follow along.
+  guess("typing");
+}
+
+$("board").onclick = ({ target }) => {
+  if (!$("board").classList.contains("picking")) return;
+  const slot = board.slotOf(target);
+  if (slot < 0 || slot in state.found) return;
+  pick(slot);
+  $("guess").focus({ preventScroll: true });
+};
+$("skip").onclick = () => {
+  pick(nextClue(picked));
+  $("guess").focus({ preventScroll: true });
+};
+// Tapping a clue shouldn't take the typing box's focus, which would hide the keyboard.
+for (const id of ["board", "skip"]) $(id).onmousedown = (event) => quiz?.pickClue && event.preventDefault();
+
+/* Guessing: checked on every keystroke, again after a pause, and most forgivingly on enter. With a clue picked, only enter counts. */
 
 let pause = null;
 
@@ -258,9 +294,9 @@ function guess(entry) {
   const text = $("guess").value;
   // An emptied box is only worth sending so that the TV can empty its copy.
   if (!text.trim() && entry !== "typing") return;
-  connection.send("guess", { text, entry });
+  connection.send("guess", { text, entry, clue: quiz.pickClue ? picked : null });
   $("guess").dataset.entry = entry;
-  if (entry === "typing" && text.trim()) pause = setTimeout(() => guess("paused"), PAUSE_MILLIS);
+  if (entry === "typing" && text.trim() && !quiz.pickClue) pause = setTimeout(() => guess("paused"), PAUSE_MILLIS);
 }
 
 $("guess").oninput = () => guess("typing");
@@ -276,7 +312,7 @@ function showFeedback(update) {
   if (outcome === "miss" && !entered) return;
   $("feedback").textContent = guessReply(update, quiz.potato);
   $("feedback").className = outcome;
-  if (outcome === "miss") {
+  if (outcome === "miss" || outcome === "wrong") {
     input.select();
   } else if ((["found", "known", "used"].includes(outcome) || entered) && input.value.startsWith(text)) {
     // Keep anything typed since the guess was sent.

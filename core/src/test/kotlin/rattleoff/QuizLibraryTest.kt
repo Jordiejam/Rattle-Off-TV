@@ -19,6 +19,7 @@ class QuizLibraryTest {
         val quizzes = library.all()
         assertTrue(quizzes.size >= 6)
         for (entry in quizzes) {
+            assertEquals(emptyList(), entry.quiz.problems(), entry.id)
             assertEquals(emptySet(), entry.matcher.ambiguous, entry.id)
             entry.quiz.slots.forEachIndexed { index, slot ->
                 for (text in slot.accept + slot.answer) {

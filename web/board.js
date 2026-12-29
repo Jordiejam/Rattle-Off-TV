@@ -71,6 +71,11 @@ class ListBoard extends Board {
     item.querySelector(".answer").replaceChildren(answer);
   }
 
+  /** Marks the clue being answered. */
+  pick(slot) {
+    this.items.forEach((item, index) => item.classList.toggle("picked", index === slot));
+  }
+
   /** Splits the row evenly between everyone's colours. */
   paint(slot, colours) {
     const share = 100 / colours.length;
@@ -127,6 +132,11 @@ class PagedListBoard extends ListBoard {
   flash(slot) {
     this.turnTo(Math.floor(slot / this.pageSize));
     super.flash(slot);
+  }
+
+  pick(slot) {
+    super.pick(slot);
+    if (slot !== null) this.turnTo(Math.floor(slot / this.pageSize));
   }
 
   /** Long names shrink onto two lines rather than being cut short. */
@@ -404,6 +414,16 @@ export class BoardHolder {
   /** Call once the board is on screen, so a map can open on its centre. */
   settle() {
     this.board.settle?.();
+  }
+
+  /** Which clue is being answered, or null, in a quiz where players pick one. */
+  pick(slot) {
+    this.board.pick(slot);
+  }
+
+  /** The blank that `node` is part of, or -1. */
+  slotOf(node) {
+    return this.board.items.indexOf(node.closest(".slot"));
   }
 
   show(state, viewerId) {

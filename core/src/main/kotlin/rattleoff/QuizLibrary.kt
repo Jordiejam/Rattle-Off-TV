@@ -4,7 +4,8 @@ import java.io.File
 
 /** A quiz plus how the library knows it. */
 class LibraryQuiz(val id: String, val quiz: Quiz) {
-    val matcher = AnswerMatcher(quiz)
+    /** Slow to make on a TV, and only needed for the quiz being played. */
+    val matcher by lazy { AnswerMatcher(quiz) }
     val subcategory = quiz.subcategory?.trim()?.ifEmpty { null }
 }
 
@@ -86,7 +87,7 @@ class QuizLibrary(private val addedDir: File) {
 
     private fun loadBuiltIn(): List<LibraryQuiz> =
         resource("quizzes/index.txt").lines().filter { it.isNotBlank() }
-            .map { name -> LibraryQuiz(name.removeSuffix(".json"), QuizFormat.quiz(resource("quizzes/$name"))) }
+            .map { name -> LibraryQuiz(name.removeSuffix(".json"), QuizFormat.builtIn(resource("quizzes/$name"))) }
 
     private fun loadAdded(): MutableMap<String, Addition> =
         addedDir.listFiles { file -> file.extension == "json" }.orEmpty().mapNotNull { file ->

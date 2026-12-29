@@ -4,10 +4,12 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 import kotlin.concurrent.thread
 import org.json.JSONObject
@@ -15,43 +17,74 @@ import rattleoff.GameServer
 
 /** Runs the game server on the TV and shows its TV page full-screen. */
 class MainActivity : Activity() {
-    private lateinit var server: GameServer
-    private lateinit var page: WebView
+    private lateinit var screen: FrameLayout
+    private lateinit var loading: LoadingScreen
     private lateinit var updater: Updater
+    private lateinit var starting: Thread
+    private var server: GameServer? = null
+    private var page: WebView? = null
     private var newer: Updater.Release? = null
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         updater = Updater(this)
-        page = WebView(this).apply {
-            setBackgroundColor(getColor(R.color.ground))
-            // Players can start the round from a phone before touching the TV remote.
-            settings.mediaPlaybackRequiresUserGesture = false
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView, url: String) = showVersion()
+        loading = LoadingScreen(this)
+        screen = FrameLayout(this).apply { addView(loading) }
+        setContentView(screen)
+        starting = thread {
+            val failure = runCatching { startGame() }.exceptionOrNull()
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (failure == null) showGame() else showFailure(failure)
             }
-            addJavascriptInterface(PageRequests(), "tvApp")
         }
-        setContentView(page)
-        server = GameServer(dataDir = filesDir)
-        thread {
-            val failure = runCatching { server.start() }.exceptionOrNull()
-            runOnUiThread { if (failure == null) showGame() else showFailure(failure) }
+        // The page is slow to make and freezes the screen meanwhile, so the loading screen is drawn first.
+        screen.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                screen.viewTreeObserver.removeOnPreDrawListener(this)
+                screen.post { if (!isDestroyed) openPage() }
+                return true
+            }
+        })
+    }
+
+    private fun startGame() {
+        val game = GameServer(dataDir = filesDir)
+        // Whoever opened it may have left while the quizzes loaded.
+        if (isDestroyed) return
+        server = game
+        game.start()
+    }
+
+    private fun openPage(): WebView = page ?: makePage().also {
+        page = it
+        screen.addView(it, 0)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun makePage() = WebView(this).apply {
+        setBackgroundColor(loading.ground)
+        // Players can start the round from a phone before touching the TV remote.
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) = showVersion()
         }
+        addJavascriptInterface(PageRequests(), "tvApp")
     }
 
     private fun showGame() {
+        val page = openPage()
         page.loadUrl("http://127.0.0.1:${GameServer.DEFAULT_PORT}/tv")
         page.requestFocus()
     }
 
     private fun showFailure(failure: Throwable) {
         val message = "Rattle Off couldn't start. Close any other app using port ${GameServer.DEFAULT_PORT}, or restart the TV. (${failure.message})"
-        page.loadData("<body style='background:#11241f;color:#f7f0df;font:24px sans-serif;padding:3em'>$message", "text/html", "utf-8")
+        openPage().loadData("<body style='background:#11241f;color:#f7f0df;font:24px sans-serif;padding:3em'>$message", "text/html", "utf-8")
+        screen.removeView(loading)
     }
 
     /** Also runs after Android's own update screen closes, which makes the button ready to press again. */
@@ -71,7 +104,7 @@ class MainActivity : Activity() {
     private fun showVersion() {
         if (isDestroyed) return
         val versions = listOf(updater.installed, newer?.version).joinToString { it?.let(JSONObject::quote) ?: "null" }
-        page.evaluateJavascript("window.showVersion?.($versions)", null)
+        page?.evaluateJavascript("window.showVersion?.($versions)", null)
     }
 
     /** What the TV page can ask of the app. */
@@ -79,6 +112,13 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun setLauncher(theme: String) = runOnUiThread {
             Launcher.select(this@MainActivity, theme)
+        }
+
+        /** The game is on screen. Its look is kept for the loading screen next time. */
+        @JavascriptInterface
+        fun showing(theme: String, ground: String, colour: String) = runOnUiThread {
+            loading.remember(theme, ground, colour)
+            screen.removeView(loading)
         }
 
         @JavascriptInterface
@@ -97,7 +137,8 @@ class MainActivity : Activity() {
 
     /** Back is for the game first, and only leaves the app from the lobby. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
+        val page = page
+        if (event.keyCode != KeyEvent.KEYCODE_BACK || page == null) return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_UP) {
             page.evaluateJavascript("window.goBack ? window.goBack() : false") { handled -> if (handled != "true") finish() }
         }
@@ -105,8 +146,11 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        page.destroy()
-        thread { server.stop() }
+        page?.destroy()
+        thread {
+            starting.join()
+            server?.stop()
+        }
         super.onDestroy()
     }
 }
