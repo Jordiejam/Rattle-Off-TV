@@ -156,6 +156,11 @@ class GameServerTest {
         phone.await<Update.Library> { library -> library.quizzes.any { it.subcategory == "Moved" } }
         assertEquals(1, bestFor("pack-p-same")?.score)
         assertEquals(null, bestFor("pack-p-new"))
+        client.post("/quizzes") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name": "Split", "quizzes": [{"title": "Same", "slots": [{"answer": "Ann"}]}]}""")
+        }
+        assertEquals(1, bestFor("pack-split-same")?.score)
     }
 
     @Test

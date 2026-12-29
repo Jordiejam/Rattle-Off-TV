@@ -28,7 +28,7 @@ class ScoresTest {
         assertTrue(scores.add("abc", listOf(Record("Bob", 4, 900)), target = 10))
         assertEquals(listOf("Ann"), reopened().bests("abc", 5).map { it.name })
         assertEquals(emptyList(), reopened().bests("abc"))
-        scores.forgetQuiz("abc")
+        scores.moveQuiz("abc", to = null)
         assertEquals(emptyList(), scores.bests("abc", 5) + scores.bests("abc", 10))
     }
 
@@ -49,7 +49,7 @@ class ScoresTest {
     @Test
     fun `forgetting a quiz keeps the wins`() {
         scores.add("abc", listOf(Record("Ann", 2, 900), Record("Bob", 1, 100)))
-        scores.forgetQuiz("abc")
+        scores.moveQuiz("abc", to = null)
         assertEquals(emptyList(), scores.bests("abc"))
         assertEquals(Standing("Ann", 1, 1), reopened().standings.first())
     }

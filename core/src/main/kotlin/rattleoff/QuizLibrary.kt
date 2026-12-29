@@ -23,7 +23,10 @@ class QuizLibrary(private val addedDir: File) {
 
     operator fun get(id: String): LibraryQuiz? = all().find { it.id == id }
 
-    /** Saves a pack, or a pasted quiz. The same name replaces the earlier version. Throws [InvalidQuiz] if it can't be played. */
+    /**
+     * Saves a pack, or a pasted quiz. The same name replaces the earlier version, and a pack takes over any
+     * quizzes it shares with other packs, so that packs can be split up or rearranged. Throws [InvalidQuiz] if it can't be played.
+     */
     fun add(text: String): Addition {
         val file = QuizFormat.withoutChatter(text)
         val addition: Addition
@@ -40,7 +43,21 @@ class QuizLibrary(private val addedDir: File) {
         addedDir.mkdirs()
         fileFor(addition.id).writeText(saved)
         added[addition.id] = addition
+        if (addition.isPack) takeOver(addition)
         return addition
+    }
+
+    private fun takeOver(pack: Addition) {
+        for (other in added.values.filter { it.isPack && it.id != pack.id }) {
+            val left = other.quizzes.filter { old -> pack.quizzes.none { it.quiz.isVersionOf(old.quiz) } }
+            if (left.size == other.quizzes.size) continue
+            if (left.isEmpty()) {
+                remove(other.id)
+            } else {
+                fileFor(other.id).writeText(QuizFormat.write(Pack(other.title, left.map { it.quiz })))
+                added[other.id] = Addition(other.id, other.title, isPack = true, left)
+            }
+        }
     }
 
     fun remove(id: String): Boolean {

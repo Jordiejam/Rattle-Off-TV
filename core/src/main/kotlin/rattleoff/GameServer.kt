@@ -125,13 +125,13 @@ class GameServer(
         respondText("", status = if (removed) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
     }
 
-    /** Forgets the scores for quizzes that [change] removes or alters, but keeps them when a pack is added again unchanged. */
+    /** Forgets the scores for quizzes that [change] removes or alters, unless the same quiz is still here, perhaps in another pack. */
     private fun <T> changingLibrary(change: () -> T): T {
         val before = library.all()
         val result = change()
         for (old in before) {
             if (old.quiz.playsLike(library[old.id]?.quiz)) continue
-            scores.forgetQuiz(old.id)
+            scores.moveQuiz(old.id, to = library.all().find { old.quiz.playsLike(it.quiz) }?.id)
             game.deselect(old.id)
         }
         val update = libraryUpdate()

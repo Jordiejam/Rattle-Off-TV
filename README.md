@@ -32,7 +32,7 @@ Pages in `web/` are served straight from disk, so edit one and refresh to see th
 
 The app comes with the countries of each continent, and the "Name 5" quizzes. To add more, tap "Add quizzes" on your phone.
 
-- **Quiz packs:** one file holding any number of quizzes. Save it on your phone, then choose it. Adding a newer version replaces the old one, and keeps best scores for quizzes that haven't changed.
+- **Quiz packs:** one file holding any number of quizzes. Save it on your phone, then choose it. Adding a newer version replaces the old one, and keeps best scores for quizzes that haven't changed. If a pack has quizzes that are already in another, they move to the new one along with their best scores.
 - **Make your own:** it writes instructions for any AI chat, then checks what you paste back.
 
 Both stay on that TV, including when the app updates.

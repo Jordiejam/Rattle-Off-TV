@@ -65,10 +65,10 @@ class Scores(private val file: File, oldBests: File? = null) {
         return isBest
     }
 
-    /** For a quiz that has gone or changed. Its races were still won, but its scores no longer compare. */
-    fun forgetQuiz(quizId: String) {
+    /** For a quiz that is now in another pack, or with no [to], has gone or changed. Its races were still won, but its scores no longer compare. */
+    fun moveQuiz(quizId: String, to: String?) {
         if (rounds.none { it.quizId == quizId }) return
-        rounds.replaceAll { if (it.quizId == quizId) it.copy(quizId = null) else it }
+        rounds.replaceAll { if (it.quizId == quizId) it.copy(quizId = to) else it }
         save()
     }
 

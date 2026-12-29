@@ -91,6 +91,18 @@ class QuizLibraryTest {
     }
 
     @Test
+    fun `a new pack takes over the quizzes it shares with others, which go once they're empty`() {
+        library.add(pack)
+        library.add("""{"title": "One", "slots": [{"answer": "Ann"}]}""")
+        library.add("""{"name": "Pop", "quizzes": [{"title": "One", "source": "Newer", "slots": [{"answer": "Ann"}]}, {"title": "Two", "slots": [{"answer": "Cat"}]}]}""")
+        val packs = { QuizLibrary(folder).additions.filter { it.isPack }.associate { it.title to it.quizzes.map { quiz -> quiz.quiz.title } } }
+        assertEquals(mapOf("Pop" to listOf("One", "Two"), "Pop & Rock" to listOf("Two")), packs())
+        assertNotNull(library["my-one"])
+        library.add("""{"name": "Rock", "quizzes": [{"title": "Two", "slots": [{"answer": "Bob"}]}]}""")
+        assertEquals(setOf("Pop", "Rock"), packs().keys)
+    }
+
+    @Test
     fun `nothing from a pack is added if any of it is broken`() {
         val error = assertFailsWith<InvalidQuiz> { library.add(pack.replace("\"Two\"", "\"one!\"").replace("Bob", "?")) }
         assertEquals(2, error.problems.size)

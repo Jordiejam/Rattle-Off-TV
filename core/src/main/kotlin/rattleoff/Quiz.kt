@@ -28,6 +28,9 @@ data class Quiz(
     /** Whether scores at this and [other] compare: the same quiz, even if it has moved to another category. */
     fun playsLike(other: Quiz?) = other != null && copy(category = other.category, subcategory = other.subcategory) == other
 
+    /** Whether [other] is another version of this quiz, such as one with its map redrawn. */
+    fun isVersionOf(other: Quiz) = title == other.title && slots.map { it.answer } == other.slots.map { it.answer }
+
     /** Everything that stops this quiz being playable, in words its author can act on. */
     fun problems(): List<String> = buildList {
         if (title.isBlank()) add("The quiz needs a title.")
