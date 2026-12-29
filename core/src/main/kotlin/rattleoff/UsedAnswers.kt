@@ -7,13 +7,13 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 /**
- * What each person has named before in quizzes with targets, and whether they've chosen not to repeat it.
- * It's remembered either way, so that turning the setting on covers what they've already used.
+ * What each person has named before when playing alone, in quizzes with targets, and whether they may repeat it.
+ * It's remembered either way, so that turning the setting back on covers what they've already used.
  */
 class UsedAnswers(private val file: File) {
     /** [used] is by quiz. */
     @Serializable
-    private data class Person(val noRepeats: Boolean = false, val used: Map<String, Set<String>> = emptyMap())
+    private data class Person(val noRepeats: Boolean = true, val used: Map<String, Set<String>> = emptyMap())
 
     /** By name in lower case, as a name is the same person whatever its capitals. */
     private val people = runCatching { Json.decodeFromString(PEOPLE, file.readText()) }.getOrDefault(emptyMap()).toMutableMap()

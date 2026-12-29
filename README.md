@@ -49,7 +49,7 @@ Whoever is in charge of the game can remove people from the leaderboard on their
 
 Once you've picked a quiz, you can turn its timer on or off on the TV or the host's phone. Rounds without a timer end when everyone has finished or given up, and their scores aren't kept.
 
-In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. Each player can also turn on "No repeats for me" on their own phone, so that answers they've used in earlier rounds don't count. Resetting it there makes the quiz's whole list available to them again.
+In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. When you play alone, answers you've used in earlier rounds alone don't count. On your phone, you can turn that off with "No repeats", or reset it to make the quiz's whole list available again.
 
 ## Themes
 

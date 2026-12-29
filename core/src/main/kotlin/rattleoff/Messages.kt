@@ -102,7 +102,7 @@ sealed interface Update {
         val firsts: List<Record>,
         /** How many times each person in [bests] has played it. */
         val tries: Map<String, Int>,
-        /** This player's own setting. Null on the TV, and for quizzes without targets. */
+        /** This player's own setting. Null on the TV, when there are others playing, and for quizzes without targets. */
         val repeats: Repeats?,
         val newRecord: Boolean,
         /** The answers this screen may show so far, by blank. With a target, blanks fill up in the order things are named. */

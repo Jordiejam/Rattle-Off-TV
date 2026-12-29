@@ -21,7 +21,7 @@ enum class Outcome {
     /** On the list, but too well known for obscure mode. */
     @SerialName("known") KNOWN,
 
-    /** They've named it in an earlier round, and have chosen not to repeat themselves. */
+    /** They've named it in an earlier round, and are playing alone with no repeats on. */
     @SerialName("used") USED,
 }
 
@@ -129,10 +129,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         val cleanName = name.trim().take(MAX_NAME).trim().ifEmpty { "Player" }
         val player = everyone.find { it.token == token }
             ?: everyone.find { samePerson(it.name, cleanName) }?.also { if (it.connected) return null }
-            ?: Player(nextId++, usualSpelling(cleanName), rarestColour()).also {
-                it.startRound(barredFor(it))
-                everyone += it
-            }
+            ?: Player(nextId++, usualSpelling(cleanName), rarestColour()).also { everyone += it }
         player.connections++
         return player
     }
@@ -142,7 +139,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     /** Two people only share a colour once they've all been taken. */
     private fun rarestColour() = (0 until COLOURS).minBy { colour -> everyone.count { it.colour == colour } }
 
-    /** The selected quiz's answers that [player] has used before, if they've chosen not to repeat them. */
+    /** The selected quiz's answers that [player] has used before, if they can't repeat them. */
     private fun barredFor(player: Player): Set<Int> {
         val quiz = selected?.takeIf { it.quiz.targets.isNotEmpty() && usedAnswers.noRepeats(player.name) } ?: return emptySet()
         val used = usedAnswers.used(player.name, quiz.id)
@@ -156,8 +153,8 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         selected?.let { usedAnswers.reset(player.name, it.id) }
     }
 
-    /** Null when the selected quiz wants every answer, as there's no avoiding repeats. */
-    fun repeatsFor(player: Player): Repeats? = selected?.takeIf { it.quiz.targets.isNotEmpty() }?.let {
+    /** Null when it makes no difference: in company, or when the selected quiz wants every answer. */
+    fun repeatsFor(player: Player): Repeats? = selected?.takeIf { it.quiz.targets.isNotEmpty() && players.size == 1 }?.let {
         Repeats(barred = usedAnswers.noRepeats(player.name), used = usedAnswers.used(player.name, it.id).size)
     }
 
@@ -212,7 +209,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
             slots.isEmpty() -> GuessResult(Outcome.MISS)
             fresh.isEmpty() -> GuessResult(Outcome.ALREADY, slots)
             options.obscure && fresh.any { quiz.quiz.slots[it].known } -> GuessResult(Outcome.KNOWN, slots)
-            fresh.any { it in player.barred } -> GuessResult(Outcome.USED, slots)
+            everyone.size == 1 && fresh.any { it in player.barred } -> GuessResult(Outcome.USED, slots)
             else -> {
                 player.fill(fresh, clock() - startedAt, options.target ?: quiz.quiz.slots.size)
                 finishIfEveryoneIsDone()
@@ -252,7 +249,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         deadline = null
         val quiz = selected!!
         if (quiz.quiz.targets.isNotEmpty()) {
-            everyone.forEach { player -> usedAnswers.add(player.name, quiz.id, player.found.map { quiz.quiz.slots[it].answer }) }
+            everyone.singleOrNull()?.let { player -> usedAnswers.add(player.name, quiz.id, player.found.map { quiz.quiz.slots[it].answer }) }
         }
         // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
         if (!options.timed) return

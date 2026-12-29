@@ -145,7 +145,7 @@ function renderLobby() {
   renderRepeats(state.repeats);
 }
 
-/** Everyone sets this for themselves, not just the host. */
+/** Only there when playing alone. */
 function renderRepeats(repeats) {
   $("repeats").hidden = !repeats;
   if (!repeats) return;

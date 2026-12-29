@@ -216,27 +216,48 @@ class GameTest {
         assertEquals(emptyList(), game.bests)
     }
 
+    private fun Game.playAgain() {
+        start()
+        now += Game.COUNTDOWN_MILLIS
+        tick()
+    }
+
     @Test
-    fun `no repeats turns down only that player's earlier answers, until they reset them`() {
-        val (ann, bob) = naming(Options(2, timed = false), "Ann", "Bob")
-        listOf(ann, bob).forEach { it.say("letter a") }
+    fun `playing alone, earlier answers are turned down until they're reset or repeats are allowed`() {
+        val (ann) = naming(Options(2, timed = false), "Ann")
+        assertEquals(Outcome.FOUND, ann.say("letter a"))
         game.end()
-        game.setNoRepeats(ann, true)
         assertEquals(Repeats(barred = true, used = 1), game.repeatsFor(ann))
 
-        fun again() {
-            game.start()
-            now += Game.COUNTDOWN_MILLIS
-        }
-        again()
+        game.playAgain()
         assertEquals(Outcome.USED, ann.say("letter a"))
-        assertEquals(Outcome.FOUND, bob.say("letter a"))
         assertEquals(Outcome.FOUND, ann.say("letter b"))
         assertEquals(Outcome.ALREADY, ann.say("letter b"))
         game.end()
-        game.resetUsed(ann)
-        again()
+        game.setNoRepeats(ann, false)
+        game.playAgain()
         assertEquals(Outcome.FOUND, ann.say("letter a"))
+        game.end()
+        game.setNoRepeats(ann, true)
+        game.resetUsed(ann)
+        game.playAgain()
+        assertEquals(Outcome.FOUND, ann.say("letter a"))
+    }
+
+    @Test
+    fun `in company, repeats are fine and aren't remembered`() {
+        val (ann) = naming(Options(2, timed = false), "Ann")
+        ann.say("letter a")
+        game.end()
+        val bob = join("Bob")
+        assertNull(game.repeatsFor(ann))
+        game.playAgain()
+        assertEquals(Outcome.FOUND, ann.say("letter a"))
+        assertEquals(Outcome.FOUND, bob.say("letter b"))
+        game.end()
+        game.leave(ann)
+        game.playAgain()
+        assertEquals(Outcome.FOUND, bob.say("letter b"))
     }
 
     @Test

@@ -14,11 +14,11 @@ class UsedAnswersTest {
     fun `remembers each person's answers and setting, whatever the capitals`() {
         answers.add("Ann", "abc", listOf("Alpha"))
         answers.add("ann", "abc", listOf("Bravo"))
-        answers.setNoRepeats("ANN", true)
+        answers.setNoRepeats("ANN", false)
         val reopened = UsedAnswers(file)
         assertEquals(setOf("Alpha", "Bravo"), reopened.used("Ann", "abc"))
-        assertTrue(reopened.noRepeats("Ann"))
-        assertFalse(reopened.noRepeats("Bob"))
+        assertFalse(reopened.noRepeats("Ann"))
+        assertTrue(reopened.noRepeats("Bob"))
     }
 
     @Test
