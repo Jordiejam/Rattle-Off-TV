@@ -5,6 +5,7 @@ import java.io.File
 /** A quiz plus how the library knows it. */
 class LibraryQuiz(val id: String, val quiz: Quiz) {
     val matcher = AnswerMatcher(quiz)
+    val subcategory = quiz.subcategory?.trim()?.ifEmpty { null }
 }
 
 /** Something people added: a pack, or a single quiz they made. */
@@ -18,7 +19,7 @@ class QuizLibrary(private val addedDir: File) {
     val additions: List<Addition> get() = added.values.sortedBy { it.title }
 
     fun all(): List<LibraryQuiz> = (builtIn + added.values.flatMap { it.quizzes })
-        .sortedWith(compareBy({ it.quiz.category }, { it.quiz.title }))
+        .sortedWith(compareBy<LibraryQuiz> { it.quiz.category }.thenBy(nullsLast()) { it.subcategory }.thenBy { it.quiz.title })
 
     operator fun get(id: String): LibraryQuiz? = all().find { it.id == id }
 

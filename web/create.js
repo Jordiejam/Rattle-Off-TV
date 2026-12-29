@@ -13,7 +13,8 @@ Players see the numbered blanks, with an optional hint beside each one, and type
 Reply with only JSON in exactly this format:
 {
   "title": "Short title",
-  "category": "One or two words",
+  "category": "One or two words, such as Sport",
+  "subcategory": "A narrower group within the category, such as NBA",
   "seconds": 600,
   "answerLabel": "What each answer is, such as Player or Country",
   "hintLabel": "What the hints show, such as Points per game",
@@ -29,6 +30,7 @@ Rules:
 - "accept" is for other names people would reasonably type: surnames, nicknames, abbreviations. Capitals, accents, punctuation and small typos are already handled.
 - Never accept a name that would fit two answers on the list.
 - "hint" must not give the answer away. Leave out "hint" and "hintLabel" if there is nothing useful to show.
+- Leave out "subcategory" if the category is narrow enough already.
 - Allow about 6 seconds per answer, between 60 and 1200 seconds overall.
 - At most 300 answers.`;
 

@@ -12,15 +12,27 @@ export function showOnly(name) {
   document.querySelectorAll("[data-view]").forEach((view) => (view.hidden = view.dataset.view !== name));
 }
 
-/** Quizzes by category, in the order they came. */
+/** Quizzes by category and then subcategory, in the order they came. Those without a subcategory go under General. */
 export function byCategory(quizzes) {
   const categories = new Map();
-  for (const quiz of quizzes) categories.set(quiz.category, [...(categories.get(quiz.category) ?? []), quiz]);
+  for (const quiz of quizzes) {
+    const subcategory = quiz.subcategory ?? "General";
+    if (!categories.has(quiz.category)) categories.set(quiz.category, new Map());
+    const subcategories = categories.get(quiz.category);
+    subcategories.set(subcategory, [...(subcategories.get(subcategory) ?? []), quiz]);
+  }
   return categories;
 }
 
-/** The category a quiz is in, or null. */
-export const categoryOf = (categories, id) => [...categories].find(([, quizzes]) => quizzes.some((quiz) => quiz.id === id))?.[0] ?? null;
+/** The category and subcategory a quiz is in, or nulls. */
+export function placeOf(categories, id) {
+  for (const [category, subcategories] of categories) {
+    for (const [subcategory, quizzes] of subcategories) {
+      if (quizzes.some((quiz) => quiz.id === id)) return { category, subcategory };
+    }
+  }
+  return { category: null, subcategory: null };
+}
 
 export function clockText(millis) {
   const seconds = Math.ceil(millis / 1000);

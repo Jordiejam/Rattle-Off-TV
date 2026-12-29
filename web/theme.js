@@ -19,6 +19,8 @@ export function applyTheme(id) {
 
 /** Lets a theme colour each category differently. */
 export const tintOf = (categories, category) => Math.max(0, [...categories.keys()].indexOf(category)) % TINTS;
+/** Tells a category's subcategories apart, and from the category's own colour behind them. */
+export const subTintOf = (tint, index) => (tint + 1 + (index % (TINTS - 1))) % TINTS;
 export const applyTint = (tint) => (root.dataset.tint = tint);
 
 applyTheme(localStorage.getItem("last-theme"));

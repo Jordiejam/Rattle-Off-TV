@@ -79,6 +79,18 @@ class QuizLibraryTest {
     }
 
     @Test
+    fun `lists quizzes by category, then subcategory, with those without one last`() {
+        library.add("""{"name": "Sport", "quizzes": [
+            {"title": "A", "category": "Sport", "slots": [{"answer": "Ann"}]},
+            {"title": "B", "category": "Sport", "subcategory": " ", "slots": [{"answer": "Ann"}]},
+            {"title": "C", "category": "Sport", "subcategory": "NBA", "slots": [{"answer": "Ann"}]},
+            {"title": "D", "category": "Sport", "subcategory": "Football", "slots": [{"answer": "Ann"}]}
+        ]}""")
+        val sport = QuizLibrary(folder).all().map { it.summary() }.filter { it.category == "Sport" }
+        assertEquals(listOf("D" to "Football", "C" to "NBA", "A" to null, "B" to null), sport.map { it.title to it.subcategory })
+    }
+
+    @Test
     fun `nothing from a pack is added if any of it is broken`() {
         val error = assertFailsWith<InvalidQuiz> { library.add(pack.replace("\"Two\"", "\"one!\"").replace("Bob", "?")) }
         assertEquals(2, error.problems.size)

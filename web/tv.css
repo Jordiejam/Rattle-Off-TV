@@ -4,7 +4,7 @@ body { height: 100vh; overflow: hidden; font-size: 1.9rem; }
 main { height: 100vh; padding: 2.2rem 3.4rem; }
 button { font-size: 1.9rem; }
 
-.lobby { display: grid; grid-template-columns: 30rem 1fr; gap: 3.5rem; }
+.lobby { display: grid; grid-template-columns: 30rem minmax(0, 1fr); gap: 3.5rem; }
 .join { display: flex; flex-direction: column; gap: 1.3rem; min-height: 0; }
 .join .wordmark { font-size: 5rem; }
 #qr { width: 20rem; aspect-ratio: 1; border-radius: 1rem; background: #fff; }

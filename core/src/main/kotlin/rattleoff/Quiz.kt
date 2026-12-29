@@ -13,6 +13,8 @@ private const val MAX_TEXT = 100
 data class Quiz(
     val title: String,
     val category: String = "My quizzes",
+    /** A narrower group within the category, such as NBA within Sport. */
+    val subcategory: String? = null,
     /** With [targets], the time for the smallest of them. */
     val seconds: Int = 300,
     val answerLabel: String = "Answer",
@@ -23,6 +25,9 @@ data class Quiz(
     val targets: List<Int> = emptyList(),
     val slots: List<Slot>,
 ) {
+    /** Whether scores at this and [other] compare: the same quiz, even if it has moved to another category. */
+    fun playsLike(other: Quiz?) = other != null && copy(category = other.category, subcategory = other.subcategory) == other
+
     /** Everything that stops this quiz being playable, in words its author can act on. */
     fun problems(): List<String> = buildList {
         if (title.isBlank()) add("The quiz needs a title.")

@@ -130,7 +130,7 @@ class GameServer(
         val before = library.all()
         val result = change()
         for (old in before) {
-            if (library[old.id]?.quiz == old.quiz) continue
+            if (old.quiz.playsLike(library[old.id]?.quiz)) continue
             scores.forgetQuiz(old.id)
             game.deselect(old.id)
         }

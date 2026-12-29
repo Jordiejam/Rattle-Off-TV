@@ -71,6 +71,7 @@ It checks every quiz first and says what to fix. Each quiz file looks like this:
 {
   "title": "The Beatles",
   "category": "Music",
+  "subcategory": "Bands",
   "seconds": 60,
   "answerLabel": "Beatle",
   "hintLabel": "Instrument",
@@ -81,7 +82,7 @@ It checks every quiz first and says what to fix. Each quiz file looks like this:
 }
 ```
 
-Only `title` and `slots` are required. For a quiz like the "Name 5" ones, add `"targets": [5, 10, 20]`. It can then have up to 2,000 answers, and `seconds` is the time for the smallest target. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside. A map line's colour can be `text` or `water` to suit both light and dark mode. `tools/make-country-maps.mjs` draws the country maps.
+Only `title` and `slots` are required. Once a category has a `subcategory`, its quizzes without one are listed under "General". Moving a quiz to another category keeps its best scores. For a quiz like the "Name 5" ones, add `"targets": [5, 10, 20]`. It can then have up to 2,000 answers, and `seconds` is the time for the smallest target. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside. A map line's colour can be `text` or `water` to suit both light and dark mode. `tools/make-country-maps.mjs` draws the country maps.
 
 ## How it fits together
 

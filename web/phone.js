@@ -3,7 +3,7 @@ import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
 import { SettingsPicker } from "./settings.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, bestsSection, byCategory, categoryOf, Countdown, el, guessReply, leaderboard, recordText, showOnly, tableSection, winsTable } from "./ui.js";
+import { $, bestsSection, byCategory, Countdown, el, guessReply, leaderboard, placeOf, recordText, showOnly, tableSection, winsTable } from "./ui.js";
 
 const PAUSE_MILLIS = 900;
 
@@ -57,8 +57,9 @@ const updates = {
     categories = byCategory(quizzes);
     $("quiz").replaceChildren(
       el("option", { value: "", textContent: "Pick a quiz", disabled: true }),
-      ...[...categories].map(([category, group]) => el("optgroup", { label: category },
-        ...group.map((q) => el("option", { value: q.id, textContent: q.targets.length ? q.title : `${q.title} (${q.total})` })))));
+      ...[...categories].flatMap(([category, subcategories]) => [...subcategories].map(([subcategory, group]) =>
+        el("optgroup", { label: subcategories.size > 1 ? `${category}: ${subcategory}` : category },
+          ...group.map((q) => el("option", { value: q.id, textContent: q.targets.length ? q.title : `${q.title} (${q.total})` }))))));
     $("quiz").value = state?.selected ?? "";
   },
   quiz(update) {
@@ -109,7 +110,7 @@ function showRegulars() {
 function render(previous) {
   const { phase } = state;
   const moved = phase !== previous;
-  applyTint(tintOf(categories, categoryOf(categories, state.selected)));
+  applyTint(tintOf(categories, placeOf(categories, state.selected).category));
   showOnly(phase === "playing" || phase === "finished" ? "round" : phase);
   if (phase === "lobby") renderLobby();
   if (phase === "lobby" || phase === "finished") renderScores();

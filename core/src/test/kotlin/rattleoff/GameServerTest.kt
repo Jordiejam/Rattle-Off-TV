@@ -132,9 +132,9 @@ class GameServerTest {
 
     @Test
     fun `adding a pack again keeps best scores only where the quiz is the same`() = serverTest {
-        suspend fun add(answer: String) = client.post("/quizzes") {
+        suspend fun add(answer: String, subcategory: String = "") = client.post("/quizzes") {
             contentType(ContentType.Application.Json)
-            setBody("""{"name": "P", "quizzes": [{"title": "Same", "slots": [{"answer": "Ann"}]}, {"title": "New", "slots": [{"answer": "$answer"}]}]}""")
+            setBody("""{"name": "P", "quizzes": [{"title": "Same", "subcategory": "$subcategory", "slots": [{"answer": "Ann"}]}, {"title": "New", "slots": [{"answer": "$answer"}]}]}""")
         }
         add("Bob")
         val phone = screen()
@@ -152,8 +152,8 @@ class GameServerTest {
             phone.send("""{"type":"lobby"}""")
             phone.await<Update.State> { it.phase == Phase.LOBBY }
         }
-        add("Cat")
-        phone.await<Update.Library> { it.additions.isNotEmpty() }
+        add("Cat", subcategory = "Moved")
+        phone.await<Update.Library> { library -> library.quizzes.any { it.subcategory == "Moved" } }
         assertEquals(1, bestFor("pack-p-same")?.score)
         assertEquals(null, bestFor("pack-p-new"))
     }

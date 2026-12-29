@@ -1,8 +1,8 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { choicesText, SettingsPicker } from "./settings.js";
-import { applyTheme, applyTint, followButton, THEMES, tintOf } from "./theme.js";
-import { $, bestsSection, byCategory, categoryOf, colourOf, Countdown, clockText, el, guessReply, leaderboard, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
+import { applyTheme, applyTint, followButton, subTintOf, THEMES, tintOf } from "./theme.js";
+import { $, bestsSection, byCategory, colourOf, Countdown, clockText, el, guessReply, leaderboard, placeOf, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
 
 const CONFIRM_MILLIS = 3000;
 const SMALLEST_NAME = 0.58; // Of the usual size
@@ -20,6 +20,7 @@ let justPicked = false;
 let library = [];
 let categories = new Map();
 let openCategory = null; // While null, the lobby lists the categories instead
+let openSubcategory = null; // While null, it lists the open category's subcategories
 let instead = null; // What the lobby shows in place of the quizzes: "themes" or "leaderboard"
 let standings = [];
 let hasAdditions = false;
@@ -39,7 +40,7 @@ const updates = {
     library = quizzes;
     categories = byCategory(quizzes);
     hasAdditions = additions.length > 0;
-    open(openCategory);
+    open(openCategory, openSubcategory);
   },
   people(update) {
     standings = update.standings;
@@ -52,7 +53,10 @@ const updates = {
     const previous = state;
     state = update;
     // The host's phone can pick a quiz from any category, so the TV follows.
-    if (state.selected && state.selected !== previous?.selected) open(categoryOf(categories, state.selected));
+    if (state.selected && state.selected !== previous?.selected) {
+      const { category, subcategory } = placeOf(categories, state.selected);
+      open(category, subcategory);
+    }
     render(previous?.phase);
     // Its settings and the note take room from the shelf, which mustn't hide the quiz they're for.
     if (state.selected !== previous?.selected) buttonFor(state.selected)?.scrollIntoView({ block: "nearest" });
@@ -64,16 +68,24 @@ const settings = new SettingsPicker($("settings"), (options) => connection.send(
 
 const buttonFor = (key) => [...document.querySelectorAll(".quiz")].find((button) => button.dataset.key === key);
 
-/** Shows one category's quizzes, or every category when there's none to show. */
-function open(category) {
+/** Which of these groups to open: the only one, the one asked for, or null to list them all. */
+const pickFrom = (groups, name) => (groups.size === 1 ? [...groups.keys()][0] : groups.has(name) ? name : null);
+
+/** Whether the quizzes showing are only part of a category that has several subcategories. */
+const inSubcategory = () => openSubcategory !== null && categories.get(openCategory).size > 1;
+
+/** Shows a subcategory's quizzes, a category's subcategories if it has several, or every category. */
+function open(category = null, subcategory = null) {
   const focused = document.activeElement.dataset.key;
-  const only = categories.size === 1 ? [...categories.keys()][0] : null;
-  openCategory = only ?? (categories.has(category) ? category : null);
+  openCategory = pickFrom(categories, category);
+  const subcategories = categories.get(openCategory);
+  openSubcategory = subcategories ? pickFrom(subcategories, subcategory) : null;
   instead = null;
-  const kind = openCategory === null ? "categories" : "quizzes";
-  fill(kind, openCategory ?? "Pick a category", openCategory === null ? [...categories].map(categoryButton) : categories.get(openCategory).map(quizButton));
-  $("back").hidden = openCategory === null || only !== null;
-  $("back").textContent = "All categories";
+  if (openCategory === null) fill("categories", "Pick a category", [...categories].map(categoryButton));
+  else if (openSubcategory === null) fill("categories", openCategory, [...subcategories].map(subcategoryButton));
+  else fill("quizzes", inSubcategory() ? openSubcategory : openCategory, subcategories.get(openSubcategory).map(quizButton));
+  $("back").hidden = openCategory === null || (categories.size === 1 && !inSubcategory());
+  $("back").textContent = inSubcategory() ? `All ${openCategory}` : "All categories";
   applyTint(tintOf(categories, openCategory));
   // The buttons are new, so the remote needs putting back where it was.
   if (focused) (buttonFor(focused) ?? firstQuiz())?.focus();
@@ -109,16 +121,17 @@ function fill(kind, title, nodes) {
   markChosen();
 }
 
-/** Out of the themes or leaderboard, or back to every category with the remote on the one just left. */
+/** Out of the themes or leaderboard, or up a level with the remote on the group just left. */
 function stepBack() {
   if (instead) {
     const opener = $(instead);
-    open(openCategory);
+    open(openCategory, openSubcategory);
     opener.focus();
     return;
   }
-  const left = openCategory;
-  open(null);
+  const up = inSubcategory() ? openCategory : null;
+  const left = inSubcategory() ? openSubcategory : openCategory;
+  open(up);
   buttonFor(left)?.focus();
 }
 
@@ -141,12 +154,18 @@ function themeButton({ id, name }) {
   return button;
 }
 
-function categoryButton([category, quizzes]) {
-  const button = tile(category, category, `${quizzes.length} quiz${quizzes.length === 1 ? "" : "zes"}`);
-  button.dataset.tint = tintOf(categories, category);
-  button.onclick = () => open(category);
+function groupButton(name, total, tint, onclick) {
+  const button = tile(name, name, `${total} quiz${total === 1 ? "" : "zes"}`);
+  button.dataset.tint = tint;
+  button.onclick = onclick;
   return button;
 }
+
+const categoryButton = ([category, subcategories]) =>
+  groupButton(category, [...subcategories.values()].flat().length, tintOf(categories, category), () => open(category));
+
+const subcategoryButton = ([subcategory, quizzes], index) =>
+  groupButton(subcategory, quizzes.length, subTintOf(tintOf(categories, openCategory), index), () => open(openCategory, subcategory));
 
 function quizButton(summary) {
   const button = tile(summary.id, summary.title, summary.targets.length ? `Name any ${choicesText(summary.targets)}`
@@ -166,9 +185,16 @@ function offerStart() {
   $("start").focus();
 }
 
+/** The key of the button that leads to a quiz from what's open now, if there is one. */
+function keyShowing(id) {
+  if (openSubcategory !== null) return id;
+  const { category, subcategory } = placeOf(categories, id);
+  if (openCategory === null) return category;
+  return category === openCategory ? subcategory : null;
+}
+
 function markChosen() {
-  const chosen = instead === "themes" ? document.documentElement.dataset.theme
-    : state?.selected && (openCategory === null ? categoryOf(categories, state.selected) : state.selected);
+  const chosen = instead === "themes" ? document.documentElement.dataset.theme : state?.selected && keyShowing(state.selected);
   document.querySelectorAll(".quiz").forEach((button) => button.classList.toggle("chosen", button.dataset.key === chosen));
 }
 
