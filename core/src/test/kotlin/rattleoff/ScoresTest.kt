@@ -44,6 +44,17 @@ class ScoresTest {
     }
 
     @Test
+    fun `knows which quizzes anyone in a group has played, whatever the target`() {
+        scores.add("abc", listOf(Record("Ann", 1, 900), Record("Bob", 0, 0)))
+        scores.add("def", listOf(Record("Ann", 5, 900)), target = 5)
+        scores.add("ghi", listOf(Record("Cat", 1, 900)))
+        assertEquals(setOf("abc"), reopened().playedBy(listOf("bob", "Dan")))
+        assertEquals(setOf("abc", "def"), scores.playedBy(listOf("Ann", "Bob")))
+        scores.forgetPerson("Ann")
+        assertEquals(emptySet(), scores.playedBy(listOf("Ann")))
+    }
+
+    @Test
     fun `only races count towards wins`() {
         scores.add("abc", listOf(Record("Ann", 2, 900), Record("Bob", 0, 0)))
         scores.add("abc", listOf(Record("Bob", 3, 900)))

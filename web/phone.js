@@ -60,8 +60,9 @@ const updates = {
       el("option", { value: "", textContent: "Pick a quiz", disabled: true }),
       ...[...categories].flatMap(([category, subcategories]) => [...subcategories].map(([subcategory, group]) =>
         el("optgroup", { label: subcategories.size > 1 ? `${category}: ${subcategory}` : category },
-          ...group.map((q) => el("option", { value: q.id, textContent: q.targets.length ? q.title : `${q.title} (${q.total})` }))))));
+          ...group.map((q) => el("option", { value: q.id }))))));
     $("quiz").value = state?.selected ?? "";
+    markPlayed();
   },
   quiz(update) {
     quiz = update;
@@ -142,9 +143,18 @@ function renderLobby() {
   $("lobby-players").replaceChildren(...leaderboard(state.players));
   $("host-tools").hidden = !isHost;
   $("quiz").value = state.selected ?? "";
+  markPlayed();
   settings.show(library.find(({ id }) => id === state.selected), state.options);
   $("start").disabled = !state.selected;
   renderRepeats(state.repeats);
+}
+
+/** Ticks the quizzes that someone here has played before. */
+function markPlayed() {
+  for (const { id, title, total, targets } of library) {
+    const option = $("quiz").querySelector(`option[value="${CSS.escape(id)}"]`);
+    option.textContent = `${state?.played.includes(id) ? "✓ " : ""}${targets.length ? title : `${title} (${total})`}`;
+  }
 }
 
 /** Only there when playing alone. */

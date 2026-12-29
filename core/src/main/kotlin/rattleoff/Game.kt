@@ -121,6 +121,9 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     val quizScores: QuizScores? get() = selected?.let { scores.of(it.id, options.target, options.obscure) }
     val bests: List<Record> get() = quizScores?.bests.orEmpty()
 
+    /** The quizzes that anyone here has played before, for picking the next one. */
+    val played: Set<String> get() = if (phase == Phase.LOBBY) scores.playedBy(players.map { it.name }) else emptySet()
+
     val remaining: Long? get() = deadline?.let { (it - clock()).coerceAtLeast(0) }
 
     /**

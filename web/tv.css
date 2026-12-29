@@ -28,6 +28,7 @@ button { font-size: 1.9rem; }
 .quiz strong, .quiz span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quiz strong { font-size: 1.7rem; }
 .quiz span { font-size: 1.5rem; font-weight: 400; color: var(--quiet); }
+.quiz.played span::before { content: "✓ "; color: var(--found); font-weight: 800; }
 .quiz.chosen { border-color: var(--accent); background: var(--chosen); }
 .theme { padding: 1.4rem; background: var(--ground); color: var(--text); font-family: var(--font); }
 .theme strong { font-synthesis: none; font-family: var(--title-font); font-size: 2.2rem; }

@@ -164,6 +164,7 @@ function fill(kind, title, nodes) {
   $("more").hidden = hasAdditions || instead !== null;
   showSettings();
   markChosen();
+  markPlayed();
 }
 
 /** Out of the themes or leaderboard, or up a level with the remote on the group just left. */
@@ -243,6 +244,11 @@ function markChosen() {
   document.querySelectorAll(".quiz").forEach((button) => button.classList.toggle("chosen", button.dataset.key === chosen));
 }
 
+/** Ticks the quizzes that someone here has played before. */
+function markPlayed() {
+  document.querySelectorAll('[data-kind="quizzes"] .quiz').forEach((button) => button.classList.toggle("played", Boolean(state?.played.includes(button.dataset.key))));
+}
+
 /** The TV's address can change between games, so it's looked up on every connection. */
 async function showAddress() {
   const address = await (await fetch("/join")).text();
@@ -286,6 +292,7 @@ function renderLobby() {
   if (instead === "leaderboard") openLeaderboard();
   showSettings();
   markChosen();
+  markPlayed();
   offerStart();
   fitNames();
 }

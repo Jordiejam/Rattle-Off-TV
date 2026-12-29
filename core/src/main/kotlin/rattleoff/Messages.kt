@@ -108,6 +108,8 @@ sealed interface Update {
         val firsts: List<Record>,
         /** How many times each person in [bests] has played it. */
         val tries: Map<String, Int>,
+        /** The quizzes that anyone here has played before. Only sent in the lobby. */
+        val played: Set<String>,
         /** This player's own setting. Null on the TV, when there are others playing, and for quizzes without targets. */
         val repeats: Repeats?,
         val newRecord: Boolean,
@@ -189,6 +191,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         bests = shownBests,
         firsts = quizScores?.firsts.orEmpty().take(MOST_BESTS),
         tries = quizScores?.tries.orEmpty().filterKeys { name -> shownBests.any { it.name == name } },
+        played = played,
         repeats = viewer?.let(::repeatsFor),
         newRecord = isNewRecord,
         timedOut = phase == Phase.FINISHED && timedOut,

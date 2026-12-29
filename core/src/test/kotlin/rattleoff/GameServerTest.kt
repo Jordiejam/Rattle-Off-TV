@@ -235,6 +235,18 @@ class GameServerTest {
     }
 
     @Test
+    fun `quizzes are marked as played only while someone who has played them is connected`() = serverTest {
+        Scores(dataDir.resolve("rounds.json")).add("countries-asia", listOf(Record("Ann", 5, 1000)))
+        val tv = screen("/screen?tv")
+        assertEquals(emptySet(), tv.await<Update.State>().played)
+        val phone = screen()
+        phone.send("""{"type":"join","name":"ann"}""")
+        assertEquals(setOf("countries-asia"), tv.await<Update.State> { it.players.isNotEmpty() }.played)
+        phone.close()
+        assertEquals(emptySet(), tv.await<Update.State> { it.players.isEmpty() }.played)
+    }
+
+    @Test
     fun `in a race the TV learns who has what, but not the answer, and phones aren't told`() = serverTest {
         val tv = screen("/screen?tv")
         val ann = screen()

@@ -43,6 +43,8 @@ Give the same name each time and Rattle Off knows it's you. Once you've played, 
 
 The TV keeps every result, including when the app updates. "Leaderboard", on the TV's first screen and on phones, shows who has won the most races and at the chosen quiz, everyone's best score, how many tries they've had and what they got on their first. Only rounds with a timer where somebody scored count as tries. Playing alone counts towards best scores, but not wins. If a quiz changes, its best scores start again.
 
+When picking a quiz, a tick marks those that someone who has joined has played before, going by the same rounds as tries.
+
 Whoever is in charge of the game can remove people from the leaderboard on their phone.
 
 ## Settings

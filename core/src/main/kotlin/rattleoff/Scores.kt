@@ -72,6 +72,11 @@ class Scores(private val file: File, oldBests: File? = null) {
 
     fun bests(quizId: String, target: Int? = null, obscure: Boolean = false) = of(quizId, target, obscure).bests
 
+    /** The quizzes that anyone in [people] has played, however it was set up. */
+    fun playedBy(people: List<String>): Set<String> =
+        rounds.filter { round -> round.results.any { result -> result.name != null && people.any { samePerson(it, result.name) } } }
+            .mapNotNull { it.quizId }.toSet()
+
     /** Saves a round, given the winner first. Returns true if that's a new best. A round where nobody scored isn't kept. */
     fun add(quizId: String, results: List<Record>, target: Int? = null, obscure: Boolean = false): Boolean {
         val winner = results.firstOrNull()?.takeIf { it.score > 0 } ?: return false

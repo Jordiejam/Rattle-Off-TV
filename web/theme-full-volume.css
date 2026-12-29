@@ -64,7 +64,7 @@
 :root[data-theme="full-volume"] [data-kind="quizzes"] .quiz { display: flex; align-items: baseline; gap: 2rem; padding: 0.45rem 1.2rem; background: none; border-color: transparent; }
 :root[data-theme="full-volume"] [data-kind="quizzes"] .quiz strong { flex: 1; font-size: 2.1rem; }
 :root[data-theme="full-volume"] [data-kind="quizzes"] .quiz:focus { background: var(--text); color: var(--ground); outline: none; }
-:root[data-theme="full-volume"] [data-kind="quizzes"] .quiz:focus span { color: inherit; }
+:root[data-theme="full-volume"] [data-kind="quizzes"] .quiz:focus span, :root[data-theme="full-volume"] [data-kind="quizzes"] .quiz:focus span::before { color: inherit; }
 :root[data-theme="full-volume"] [data-kind="quizzes"] .quiz.chosen:not(:focus) { background: var(--chosen); }
 :root[data-theme="full-volume"] [data-kind="categories"] .quiz { padding: 1rem 1.4rem; background: var(--own); border-color: transparent; color: #fff; }
 :root[data-theme="full-volume"] [data-kind="categories"] .quiz span { color: #fff; }
