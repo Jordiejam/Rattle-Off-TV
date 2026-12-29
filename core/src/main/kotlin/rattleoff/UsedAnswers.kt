@@ -16,7 +16,7 @@ class UsedAnswers(private val file: File) {
     private data class Person(val noRepeats: Boolean = true, val used: Map<String, Set<String>> = emptyMap())
 
     /** By name in lower case, as a name is the same person whatever its capitals. */
-    private val people = runCatching { Json.decodeFromString(PEOPLE, file.readText()) }.getOrDefault(emptyMap()).toMutableMap()
+    private val people = file.readOrSetAside { Json.decodeFromString(PEOPLE, it) }.orEmpty().toMutableMap()
 
     private fun person(name: String) = people[name.lowercase()] ?: Person()
 

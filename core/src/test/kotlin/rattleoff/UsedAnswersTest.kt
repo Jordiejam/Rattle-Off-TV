@@ -31,4 +31,12 @@ class UsedAnswersTest {
         answers.forgetPerson("ann")
         assertEquals(emptySet(), UsedAnswers(file).used("Ann", "new"))
     }
+
+    @Test
+    fun `answers that can't be read are set aside, not written over`() {
+        file.writeText("not answers")
+        UsedAnswers(file).add("Ann", "abc", listOf("Alpha"))
+        assertEquals(setOf("Alpha"), UsedAnswers(file).used("Ann", "abc"))
+        assertEquals("not answers", file.parentFile.listFiles()!!.single { "unreadable" in it.name }.readText())
+    }
 }

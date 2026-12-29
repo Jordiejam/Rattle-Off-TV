@@ -11,3 +11,15 @@ fun File.swapIn(text: String) {
     fresh.writeText(text)
     Files.move(fresh.toPath(), toPath(), StandardCopyOption.REPLACE_EXISTING)
 }
+
+/**
+ * What [read] makes of this file, or null if there isn't one. A file that can't be read is renamed and left
+ * alone, so that starting afresh never writes over what was in it.
+ */
+fun <T> File.readOrSetAside(read: (String) -> T): T? {
+    if (!exists()) return null
+    return runCatching { read(readText()) }.getOrElse {
+        renameTo(File("$path.unreadable-${System.currentTimeMillis()}"))
+        null
+    }
+}

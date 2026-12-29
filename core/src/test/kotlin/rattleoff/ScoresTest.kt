@@ -24,12 +24,12 @@ class ScoresTest {
 
     @Test
     fun `keeps each target's bests apart, and forgets them together`() {
-        scores.add("abc", listOf(Record("Ann", 5, 900)), target = 5)
-        assertTrue(scores.add("abc", listOf(Record("Bob", 4, 900)), target = 10))
-        assertEquals(listOf("Ann"), reopened().bests("abc", 5).map { it.name })
+        scores.add("abc", listOf(Record("Ann", 5, 900)), Setup(target = 5))
+        assertTrue(scores.add("abc", listOf(Record("Bob", 4, 900)), Setup(target = 10)))
+        assertEquals(listOf("Ann"), reopened().bests("abc", Setup(target = 5)).map { it.name })
         assertEquals(emptyList(), reopened().bests("abc"))
         scores.moveQuiz("abc", to = null)
-        assertEquals(emptyList(), scores.bests("abc", 5) + scores.bests("abc", 10))
+        assertEquals(emptyList(), scores.bests("abc", Setup(target = 5)) + scores.bests("abc", Setup(target = 10)))
     }
 
     @Test
@@ -37,7 +37,7 @@ class ScoresTest {
         scores.add("abc", listOf(Record("Ann", 1, 900), Record("Bob", 0, 0)))
         scores.add("abc", listOf(Record("bob", 3, 500), Record("Ann", 2, 700)))
         scores.add("abc", listOf(Record("Ann", 1, 100)))
-        scores.add("abc", listOf(Record("Ann", 5, 100)), target = 5)
+        scores.add("abc", listOf(Record("Ann", 5, 100)), Setup(target = 5))
         val played = reopened().of("abc")
         assertEquals(mapOf("bob" to 2, "Ann" to 3), played.tries)
         assertEquals(listOf(Record("Ann", 1, 900), Record("Bob", 0, 0)), played.firsts)
@@ -46,7 +46,7 @@ class ScoresTest {
     @Test
     fun `knows which quizzes anyone in a group has played, whatever the target`() {
         scores.add("abc", listOf(Record("Ann", 1, 900), Record("Bob", 0, 0)))
-        scores.add("def", listOf(Record("Ann", 5, 900)), target = 5)
+        scores.add("def", listOf(Record("Ann", 5, 900)), Setup(target = 5))
         scores.add("ghi", listOf(Record("Cat", 1, 900)))
         assertEquals(setOf("abc"), reopened().playedBy(listOf("bob", "Dan")))
         assertEquals(setOf("abc", "def"), scores.playedBy(listOf("Ann", "Bob")))
@@ -95,5 +95,30 @@ class ScoresTest {
         assertFalse(updated.add("abc", listOf(Record("Bob", 1, 100))))
         updated.forgetPerson("Ann")
         assertEquals(listOf("Bob"), reopened().names)
+    }
+
+    @Test
+    fun `scores that can't be read are set aside, not written over`() {
+        file.writeText("not scores")
+        reopened().add("abc", listOf(Record("Ann", 1, 100)))
+        assertEquals(listOf("Ann"), reopened().names)
+        assertEquals("not scores", folder.listFiles()!!.single { "unreadable" in it.name }.readText())
+    }
+
+    @Test
+    fun `reads results saved by v0_10_0`() {
+        file.writeText(
+            """[{"quizId":"abc","at":1,"results":[{"name":"Ann","score":2,"millis":900}]},""" +
+                """{"quizId":"abc","at":2,"results":[{"name":"Bob","score":5,"millis":800}],"target":5,"obscure":true},""" +
+                """{"quizId":"abc","at":3,"results":[{"name":"Cat","score":1,"millis":700}],"clues":false},""" +
+                """{"quizId":"abc","at":4,"results":[{"name":"Dan","score":9,"millis":600}],"potato":true}]""",
+        )
+        val setups = listOf(Setup(), Setup(target = 5, obscure = true), Setup(clues = false), Setup(potato = true))
+        assertEquals(listOf("Ann", "Bob", "Cat", "Dan"), setups.map { reopened().bests("abc", it).single().name })
+        // Saving again keeps to the same format.
+        val before = file.readText()
+        reopened().forgetPerson("Nobody")
+        reopened().moveQuiz("abc", to = "abc")
+        assertEquals(before, file.readText())
     }
 }

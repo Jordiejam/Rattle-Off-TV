@@ -227,7 +227,7 @@ class GameTest {
         now += Game.COUNTDOWN_MILLIS
         ann.say("ringo")
         assertEquals(1, game.bests.size)
-        assertEquals(1, Scores(folder.resolve("rounds.json")).bests("c", clues = false).size)
+        assertEquals(1, Scores(folder.resolve("rounds.json")).bests("c", Setup(clues = false)).size)
         game.backToLobby()
         game.choose(game.options.copy(clues = true))
         assertEquals(emptyList(), game.bests)
@@ -529,7 +529,7 @@ class GameTest {
         assertTrue(game.isNewRecord)
         assertEquals(listOf(4), game.bests.map { it.score })
         assertEquals(emptyList(), Scores(folder.resolve("rounds.json")).bests("p"))
-        assertEquals(4, Scores(folder.resolve("rounds.json")).bests("p", potato = true).single().score)
+        assertEquals(4, Scores(folder.resolve("rounds.json")).bests("p", Setup(potato = true)).single().score)
     }
 
     @Test
@@ -550,5 +550,26 @@ class GameTest {
         game.end()
         game.start()
         assertSame(bob, game.potato!!.holder)
+    }
+
+    @Test
+    fun `if its quiz changes mid-round, the score isn't kept and it can't be played again`() {
+        val (ann) = playing("Ann")
+        game.retire("abc", movedTo = null)
+        listOf("Alpha", "Bravo", "Charlie").forEach { ann.say(it) }
+        assertEquals(Phase.FINISHED, game.phase)
+        assertEquals(emptyList(), scores.names)
+        game.start()
+        assertEquals(Phase.LOBBY, game.phase)
+        assertNull(game.selected)
+    }
+
+    @Test
+    fun `if its quiz moves pack mid-round, the score goes with it`() {
+        val (ann) = playing("Ann")
+        game.retire("abc", movedTo = LibraryQuiz("new", quiz.quiz))
+        listOf("Alpha", "Bravo", "Charlie").forEach { ann.say(it) }
+        assertEquals(3, scores.bests("new").single().score)
+        assertEquals(emptyList(), scores.bests("abc"))
     }
 }

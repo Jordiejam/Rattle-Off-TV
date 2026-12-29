@@ -15,6 +15,7 @@ class Addition(val id: String, val title: String, val isPack: Boolean, val quizz
 /** The built-in quizzes, plus the packs and quizzes people have added, which are kept in [addedDir]. */
 class QuizLibrary(private val addedDir: File) {
     private val builtIn = loadBuiltIn()
+    private val builtInById = builtIn.associateBy { it.id }
     private val added = loadAdded()
 
     val additions: List<Addition> get() = added.values.sortedBy { it.title }
@@ -22,7 +23,7 @@ class QuizLibrary(private val addedDir: File) {
     fun all(): List<LibraryQuiz> = (builtIn + added.values.flatMap { it.quizzes })
         .sortedWith(compareBy<LibraryQuiz> { it.quiz.category }.thenBy(nullsLast()) { it.subcategory }.thenBy { it.quiz.title })
 
-    operator fun get(id: String): LibraryQuiz? = all().find { it.id == id }
+    operator fun get(id: String): LibraryQuiz? = builtInById[id] ?: added.values.firstNotNullOfOrNull { pack -> pack.quizzes.find { it.id == id } }
 
     /**
      * Saves a pack, or a pasted quiz. The same name replaces the earlier version, and a pack takes over any
@@ -41,8 +42,7 @@ class QuizLibrary(private val addedDir: File) {
             addition = additionOf(quiz)
             saved = QuizFormat.write(quiz)
         }
-        addedDir.mkdirs()
-        fileFor(addition.id).writeText(saved)
+        fileFor(addition.id).swapIn(saved)
         added[addition.id] = addition
         if (addition.isPack) {
             takeOver(addition.quizzes, added.values.filter { it.id != addition.id })
@@ -61,7 +61,7 @@ class QuizLibrary(private val addedDir: File) {
             if (left.isEmpty()) {
                 remove(other.id)
             } else {
-                fileFor(other.id).writeText(QuizFormat.write(Pack(other.title, left.map { it.quiz })))
+                fileFor(other.id).swapIn(QuizFormat.write(Pack(other.title, left.map { it.quiz })))
                 added[other.id] = Addition(other.id, other.title, isPack = true, left)
             }
         }

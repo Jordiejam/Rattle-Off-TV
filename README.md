@@ -67,9 +67,15 @@ Pick one with the "Themes" button on the TV, where light and dark mode are too. 
 
 Use the TV sound settings under Themes or in the host phone’s lobby to mute effects or adjust their volume. The TV remembers both settings. Phones stay silent. When playing on a computer, click or press a key on the TV page to enable audio.
 
-Each theme has a matching folder in `web/sounds/`. Use the same MP3 filenames as `standard`. The TV varies the pitch of the tick and correct answer to match the clock and scoring streaks. Run `node --test tests/sounds.test.mjs` with Node 22.12+ to check playback and game events.
+Each theme has a matching folder in `web/sounds/`. Use the same MP3 filenames as `standard`. The TV varies the pitch of the tick and correct answer to match the clock and scoring streaks.
 
-To add one, list it in `web/theme.js`, copy one of the `web/theme-*.css` files, and link that from the three pages. Every theme sets the same colours, for both light and dark.
+To add one:
+
+1. In `web/theme.js`, add it to `THEMES`, and draw its icon in `ICONS`.
+2. Copy one of the `web/theme-*.css` files, and link that from the three pages. Every theme sets the same colours, for both light and dark.
+3. Add its sounds, in a folder of the same name in `web/sounds/`.
+4. For the TV app's icon, add an `icon_` and a `banner_` drawable in `android/`. Then add a launcher for it in `Launcher.kt` and `AndroidManifest.xml`.
+5. Add the icon to `ICONS` in `LoadingScreen.kt`, for the loading screen.
 
 ### Make a pack
 
@@ -97,7 +103,49 @@ It checks every quiz first and says what to fix. Each quiz file looks like this:
 }
 ```
 
-Only `title` and `slots` are required. Once a category has a `subcategory`, its quizzes without one are listed under "General". The `difficulty` can be `easy`, `medium` or `hard`, and is `medium` if left out. Changing it, or moving a quiz to another category, keeps its best scores. For a quiz like the "Name 5" ones, add `"targets": [5, 10, 20]`. It can then have up to 2,000 answers, and `seconds` is the time for the smallest target. To offer obscure mode as well, add `"known": true` to the answers that are too well known for it. Which ones is up to you. If it would be too easy to get answers by typing every name you can think of, add `"pickClue": true`. Players then pick a `hint` to answer, so every slot needs one, and an answer shared by several slots has to be given for each. It can't have `targets` or a `map`. A name in `accept` can then fit several answers, and counts for whichever was picked. The same goes for a quiz that is all pictures, where one name fills every answer it fits. To play a long list a few at a time, add `"draw": 20`. Each round then picks that many at random, with `seconds` as the time for those, and none come up again until the rest have. The list can have up to 2,000 answers, each needs a `hint` or `picture`, and there can't be `targets` or a `map`. About 30 fit on the TV at once. A `picture` is a clue that comes with the app, such as `flags/fr.webp`, and 20 fit. For a map quiz, add a `map` and give each slot an `x` and `y`. A slot can also have a `shape`, an SVG path that gets coloured in. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside. A map line's colour can be `text` or `water` to suit both light and dark mode. For a picture that keeps its own colours in every theme, such as a game board, give the map `art`: a list of `{"color": "#cfe6d3", "path": "…"}`, each an SVG path, from back to front. Names are printed on it in black, so make it pale, or if it's dark set `ink` to a light colour for the names. `tools/make-country-maps.mjs` draws the country maps, and `tools/make-flags.mjs` makes the flags quiz. `tools/make-logos.mjs` makes the zoomed-in logos quiz.
+Only `title` and `slots` are required. For the quiz itself:
+
+| Field | What it does |
+|---|---|
+| `title` | Its name, which has to be different from the rest of the pack |
+| `category`, `subcategory` | Where it's listed. Once a category has a subcategory, its quizzes without one go under "General" |
+| `difficulty` | `easy`, `medium` or `hard`. It's `medium` if left out |
+| `seconds` | The time limit, from 10 to 3,600. It's 300 if left out |
+| `answerLabel`, `hintLabel` | What to call the answers and the hints |
+| `source` | Where the facts came from, shown at the end |
+| `slots` | The answers, up to 300 |
+| `targets` | For a quiz like the "Name 5" ones: how many to name, such as `[5, 10, 20]`. `seconds` is then the time for the smallest, and there can be up to 2,000 answers |
+| `draw` | To play a long list a few at a time, how many to pick at random each round. None come up again until the rest have. `seconds` is the time for those, and there can be up to 2,000 answers. About 30 fit on the TV at once, or 20 with pictures |
+| `pickClue` | `true` if it would be too easy to get answers by typing every name you can think of. Players then pick a clue to answer, and an answer shared by several slots has to be given for each |
+| `map` | Makes it a map quiz |
+
+And for each answer in `slots`:
+
+| Field | What it does |
+|---|---|
+| `answer` | The answer |
+| `accept` | Other names for it. One that fits two answers doesn't count, unless players pick a clue, when it counts for the one picked, or every clue is a picture, when it fills them all |
+| `hint` | A clue to show beside the blank |
+| `picture` | A clue that comes with the app, such as `flags/fr.webp` |
+| `known` | `true` if it's too well known for obscure mode. With `targets`, marking some offers that mode. Which ones is up to you |
+| `x`, `y` | Where it is on the map |
+| `shape` | An area of the map to colour in, as an SVG path. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside |
+
+Some things don't go together. Only one of `targets`, `draw` and `map` can be used at a time. `pickClue` works with `draw`, but not with `targets` or a `map`. Pictures don't work with `targets` or a `map`. With `pickClue` or `draw`, every answer needs a `hint` or `picture`.
+
+Changing the difficulty, or moving a quiz to another category, keeps its best scores.
+
+### Draw a map
+
+A `map` has a `width` and `height`, which every position uses. The rest is optional:
+
+- **`land`:** areas that aren't part of the quiz, as an SVG path.
+- **`paths`:** lines, each with a `color`, `width` and `points`. The colour can be `text` or `water` to suit both light and dark mode.
+- **`insets`:** zoomed-in copies of part of the map. Each has the part to copy in `from`, somewhere empty to draw it in `box`, and its own `land`.
+- **`art`:** a picture that keeps its own colours in every theme, such as a game board. It's a list of `{"color": "#cfe6d3", "path": "…"}`, each an SVG path, from back to front. Names are printed on it in black, so make it pale.
+- **`ink`:** a light colour for the names, if the art is dark.
+
+`tools/make-country-maps.mjs` draws the country maps, and `tools/make-flags.mjs` makes the flags quiz. `tools/make-logos.mjs` makes the zoomed-in logos quiz.
 
 ## How it fits together
 
@@ -108,6 +156,21 @@ Only `title` and `slots` are required. Once a category has a `subcategory`, its 
 | `quizzes/` | The built-in packs, one folder each. File names must be unique across them, and changing one loses its best scores |
 | `pictures/` | Pictures for quizzes to use as clues, with their licences |
 | `desktop/`, `android/` | Small launchers around `core` |
+| `tests/` | Tests of the pages and sounds |
+
+## Run the tests
+
+You need Node 22.12 or newer as well as Java.
+
+```
+./gradlew test :desktop:installDist
+cd tests
+npm install
+npx playwright install chromium
+npm test
+```
+
+The first line tests the rules and server. The last plays through the real pages in a browser, and checks the sounds.
 
 ## Release a new version
 

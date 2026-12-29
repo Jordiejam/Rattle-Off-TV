@@ -4,14 +4,17 @@ import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
@@ -344,5 +347,15 @@ class GameServerTest {
             setBody(pack)
         }
         check()
+    }
+
+    @Test
+    fun `other websites can't connect as a screen`() = serverTest {
+        suspend fun from(origin: String) = createClient { install(WebSockets) }.webSocketSession("/screen?tv") {
+            header(HttpHeaders.Host, "192.168.1.5:8080")
+            header(HttpHeaders.Origin, origin)
+        }
+        from("http://192.168.1.5:8080").await<Update.State>()
+        assertEquals(CloseReason.Codes.VIOLATED_POLICY, from("http://example.com").closeReason.await()?.knownReason)
     }
 }

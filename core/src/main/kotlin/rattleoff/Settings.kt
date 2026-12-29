@@ -30,8 +30,7 @@ class Settings(private val file: File) {
 
     private fun save(next: Saved) {
         if (next == saved) return
-        file.absoluteFile.parentFile.mkdirs()
-        file.writeText(JSON.encodeToString(Saved.serializer(), next))
+        file.swapIn(JSON.encodeToString(Saved.serializer(), next))
         saved = next
     }
 

@@ -1,6 +1,7 @@
 package rattleoff
 
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.defaultForFilePath
 import io.ktor.server.application.Application
@@ -24,7 +25,9 @@ import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.pingPeriod
 import io.ktor.server.websocket.timeout
 import io.ktor.server.websocket.webSocket
+import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
+import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import java.io.EOFException
 import java.io.File
@@ -102,9 +105,16 @@ class GameServer(
             post("/zip") { call.addZip() }
             delete("/quizzes/{id}") { call.removeQuiz(call.parameters["id"]!!) }
             webSocket("/screen") {
+                if (!call.isFromOwnPage()) return@webSocket close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Not from this game's page"))
                 Screen(this, isTv = call.request.queryParameters["tv"] != null).run(scope)
             }
         }
+    }
+
+    /** Browsers say which site a connection comes from, so other websites can't take the controls through a visitor's browser. */
+    private fun ApplicationCall.isFromOwnPage(): Boolean {
+        val origin = request.headers[HttpHeaders.Origin] ?: return true
+        return origin.substringAfter("://") == request.headers[HttpHeaders.Host]
     }
 
     private suspend fun ApplicationCall.respondPage(name: String) {
@@ -168,11 +178,11 @@ class GameServer(
         val result = change()
         for (old in before) {
             if (old.quiz.playsLike(library[old.id]?.quiz)) continue
-            val to = library.all().find { old.quiz.playsLike(it.quiz) }?.id
-            scores.moveQuiz(old.id, to)
+            val to = library.all().find { old.quiz.playsLike(it.quiz) }
+            scores.moveQuiz(old.id, to?.id)
             // Unlike scores, used answers still make sense if the quiz has changed.
-            if (to != null) usedAnswers.moveQuiz(old.id, to)
-            game.deselect(old.id)
+            if (to != null) usedAnswers.moveQuiz(old.id, to.id)
+            game.retire(old.id, movedTo = to)
         }
         val update = libraryUpdate()
         screens.forEach { it.send(update) }

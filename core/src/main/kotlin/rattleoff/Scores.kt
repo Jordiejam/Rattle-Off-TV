@@ -28,6 +28,9 @@ data class QuizScores(
     val tries: Map<String, Int>,
 )
 
+/** Which way of playing a quiz a score is for. All of it has to match for scores to compare. [target] is null when it was to name them all. */
+data class Setup(val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false)
+
 /** There are no accounts: whoever gives the same name is the same person. */
 fun samePerson(a: String, b: String) = a.equals(b, ignoreCase = true)
 
@@ -36,19 +39,23 @@ fun samePerson(a: String, b: String) = a.equals(b, ignoreCase = true)
  * Before v0.3.0 only the best for each quiz was kept, in [oldBests], so those are brought in the first time.
  */
 class Scores(private val file: File, oldBests: File? = null) {
-    /** The best first. [quizId] is null once the quiz has gone or changed, [at] when the date isn't known, and [target] when it was to name them all. */
+    /** The best first. [quizId] is null once the quiz has gone or changed, and [at] when the date isn't known. The rest is its [setup], written out so that older files still read. */
     @Serializable
-    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false)
+    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false) {
+        constructor(quizId: String, at: Long?, results: List<Result>, setup: Setup) : this(quizId, at, results, setup.target, setup.obscure, setup.clues, setup.potato)
 
-    /** What has to match for scores to compare. */
-    private data class Setup(val quizId: String, val target: Int?, val obscure: Boolean, val clues: Boolean, val potato: Boolean)
+        val setup get() = Setup(target, obscure, clues, potato)
+
+        /** In company, hot potato only lasts as long as the others do, so just the games played alone compare. */
+        val compares get() = !potato || results.size == 1
+    }
 
     /** Someone who has been removed has no name, but still counts as an opponent. */
     @Serializable
     private data class Result(val name: String?, val score: Int, val millis: Long)
 
     private val rounds: MutableList<Round> = (load() ?: oldBests?.let(::fromBests)).orEmpty().toMutableList()
-    private val quizScores = mutableMapOf<Setup, QuizScores>()
+    private val quizScores = mutableMapOf<Pair<String, Setup>, QuizScores>()
 
     /** Everyone who has played, the most recent first. */
     var names: List<String> = findNames()
@@ -58,13 +65,10 @@ class Scores(private val file: File, oldBests: File? = null) {
     var standings: List<Standing> = findStandings()
         private set
 
-    /**
-     * Naming 5, naming 10, obscure mode, playing without clues and hot potato are kept apart.
-     * In company, hot potato only lasts as long as the others do, so just the games played alone compare.
-     */
-    fun of(quizId: String, target: Int? = null, obscure: Boolean = false, clues: Boolean = true, potato: Boolean = false) = quizScores.getOrPut(Setup(quizId, target, obscure, clues, potato)) {
+    /** Each [setup] is kept apart. */
+    fun of(quizId: String, setup: Setup = Setup()) = quizScores.getOrPut(quizId to setup) {
         val order = compareByDescending<Record> { it.score }.thenBy { it.millis }
-        val played = rounds.filter { it.quizId == quizId && it.target == target && it.obscure == obscure && it.clues == clues && it.potato == potato && (!potato || it.results.size == 1) }
+        val played = rounds.filter { it.quizId == quizId && it.setup == setup && it.compares }
             .flatMap { round -> round.results.mapNotNull { result -> result.name?.let { round to Record(it, result.score, result.millis) } } }
         val byPerson = played.groupBy { (_, record) -> record.name.lowercase() }
         val bests = played.map { it.second }.filter { it.score > 0 }.sortedWith(order).distinctBy { it.name.lowercase() }
@@ -76,7 +80,7 @@ class Scores(private val file: File, oldBests: File? = null) {
         )
     }
 
-    fun bests(quizId: String, target: Int? = null, obscure: Boolean = false, clues: Boolean = true, potato: Boolean = false) = of(quizId, target, obscure, clues, potato).bests
+    fun bests(quizId: String, setup: Setup = Setup()) = of(quizId, setup).bests
 
     /** The quizzes that anyone in [people] has played, however it was set up. */
     fun playedBy(people: List<String>): Set<String> =
@@ -84,10 +88,11 @@ class Scores(private val file: File, oldBests: File? = null) {
             .mapNotNull { it.quizId }.toSet()
 
     /** Saves a round, given the winner first. Returns true if that's a new best. A round where nobody scored isn't kept. */
-    fun add(quizId: String, results: List<Record>, target: Int? = null, obscure: Boolean = false, clues: Boolean = true, potato: Boolean = false): Boolean {
+    fun add(quizId: String, results: List<Record>, setup: Setup = Setup()): Boolean {
         val winner = results.firstOrNull()?.takeIf { it.score > 0 } ?: return false
-        val isBest = (!potato || results.size == 1) && winner.beats(bests(quizId, target, obscure, clues, potato).firstOrNull())
-        rounds += Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, target, obscure, clues, potato)
+        val round = Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, setup)
+        val isBest = round.compares && winner.beats(bests(quizId, setup).firstOrNull())
+        rounds += round
         save()
         return isBest
     }
@@ -117,7 +122,7 @@ class Scores(private val file: File, oldBests: File? = null) {
             .sortedWith(compareByDescending<Standing> { it.wins }.thenBy { it.races })
     }
 
-    private fun load() = runCatching { Json.decodeFromString(ROUNDS, file.readText()) }.getOrNull()
+    private fun load() = file.readOrSetAside { Json.decodeFromString(ROUNDS, it) }
 
     private fun fromBests(file: File): List<Round> =
         runCatching { Json.decodeFromString(BESTS, file.readText()) }.getOrDefault(emptyMap())

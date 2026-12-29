@@ -153,6 +153,15 @@ export function scoreStrip(players, total) {
 /** What a full bar stands for: every answer, or in hot potato, which has no end, the most anyone got. */
 export const mostFor = (quiz, results) => (quiz.potato ? Math.max(1, ...results.map(({ score }) => score)) : quiz.slots.length);
 
+/** Whether a round beat the best score or what that is, for as long as it was one that could. */
+export function showRecord(node, quiz, { players, options, newRecord, bests }) {
+  node.hidden = quiz.potato ? players.length > 1 : !options.timed;
+  node.textContent = newRecord ? "New best score on this TV!" : recordText(bests, quiz);
+}
+
+/** The countdown to a round. */
+export const countInText = (left) => Math.ceil(left / 1000) || "Go!";
+
 export const pointsText = (points) => `${points} point${points === 1 ? "" : "s"}`;
 
 export function recordText([record], quiz) {

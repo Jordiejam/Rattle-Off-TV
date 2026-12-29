@@ -138,4 +138,15 @@ class QuizLibraryTest {
         folder.resolve("bad.json").writeText("{")
         assertNotNull(QuizLibrary(folder)["countries-africa"])
     }
+
+    @Test
+    fun `a save that was cut off leaves the last good copy`() {
+        library.add("""{"title": "Mine", "slots": [{"answer": "One"}]}""")
+        // What's left if the power goes halfway through saving a newer version.
+        folder.resolve("my-mine.json.new").writeText("""{"title": "Mi""")
+        assertEquals(listOf("Mine"), QuizLibrary(folder).additions.map { it.title })
+        library.add("""{"title": "Mine", "slots": [{"answer": "One"}, {"answer": "Two"}]}""")
+        assertEquals(listOf("my-mine.json"), folder.list()!!.toList())
+        assertEquals(2, QuizLibrary(folder)["my-mine"]!!.quiz.slots.size)
+    }
 }

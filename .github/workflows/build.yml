@@ -23,8 +23,12 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Test
-        run: ./gradlew test
+        run: ./gradlew test && node --test tests/sounds.test.mjs
 
       - name: See if this version still needs releasing
         id: release
