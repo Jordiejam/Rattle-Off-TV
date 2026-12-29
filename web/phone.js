@@ -2,7 +2,7 @@ import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, bestsSection, byCategory, categoryOf, Countdown, el, leaderboard, recordText, showOnly, tableSection, winsTable } from "./ui.js";
+import { $, bestsSection, byCategory, categoryOf, Countdown, el, guessReply, leaderboard, recordText, showOnly, tableSection, winsTable } from "./ui.js";
 
 const PAUSE_MILLIS = 900;
 
@@ -202,10 +202,11 @@ let pause = null;
 function guess(entry) {
   clearTimeout(pause);
   const text = $("guess").value;
-  if (!text.trim()) return;
+  // An emptied box is only worth sending so that the TV can empty its copy.
+  if (!text.trim() && entry !== "typing") return;
   connection.send("guess", { text, entry });
   $("guess").dataset.entry = entry;
-  if (entry === "typing") pause = setTimeout(() => guess("paused"), PAUSE_MILLIS);
+  if (entry === "typing" && text.trim()) pause = setTimeout(() => guess("paused"), PAUSE_MILLIS);
 }
 
 $("guess").oninput = () => guess("typing");
@@ -214,12 +215,12 @@ $("guess-form").onsubmit = (event) => {
   guess("enter");
 };
 
-function showFeedback({ text, outcome, answer }) {
+function showFeedback(update) {
+  const { text, outcome } = update;
   const input = $("guess");
   const entered = input.dataset.entry === "enter";
   if (outcome === "miss" && !entered) return;
-  const messages = { found: `✓ ${answer}`, already: `Already got ${answer}`, miss: "Not on the list" };
-  $("feedback").textContent = messages[outcome];
+  $("feedback").textContent = guessReply(update);
   $("feedback").className = outcome;
   if (outcome === "miss") {
     input.select();

@@ -206,4 +206,34 @@ class GameServerTest {
         assertEquals(setOf("Bob", "Me"), players.map { it.name }.toSet())
         assertEquals(2, players.map { it.colour }.toSet().size)
     }
+
+    @Test
+    fun `playing alone, the TV follows what's typed, but not once there's a race`() = serverTest {
+        val tv = screen("/screen?tv")
+        val ann = screen()
+        ann.send("""{"type":"join","name":"Ann"}""")
+        tv.send("""{"type":"select","id":"countries-south-america"}""")
+        tv.send("""{"type":"start"}""")
+        ann.await<Update.State> { it.phase == Phase.PLAYING }
+        ann.send("""{"type":"guess","text":"bra","entry":"typing"}""")
+        ann.send("""{"type":"guess","text":"brazil","entry":"typing"}""")
+        val typing = tv.await<Update.Guessed>()
+        assertEquals(listOf("bra", Entry.TYPING, Outcome.MISS), listOf(typing.text, typing.entry, typing.outcome))
+        assertEquals("Brazil", tv.await<Update.Guessed>().answer)
+
+        val bob = screen()
+        bob.send("""{"type":"join","name":"Bob"}""")
+        bob.await<Update.Joined>()
+        tv.await<Update.State> { it.players.size == 2 }
+        ann.send("""{"type":"guess","text":"chile","entry":"enter"}""")
+        ann.await<Update.Guessed> { it.answer == "Chile" }
+        // Anything sent to the TV about the guess would come before the score it changed.
+        withTimeout(6000) {
+            while (true) {
+                val update = Json.decodeFromString(Update.serializer(), (tv.incoming.receive() as Frame.Text).readText())
+                assertFalse(update is Update.Guessed)
+                if (update is Update.State && update.players.any { it.score == 2 }) break
+            }
+        }
+    }
 }

@@ -87,6 +87,8 @@
 :root[data-theme="full-volume"] .round[data-shape="tall"][data-stage="playing"] header { flex-direction: column; align-items: flex-start; gap: 1.2rem; }
 :root[data-theme="full-volume"] .round[data-shape="tall"][data-stage="playing"] .clock { font-size: 14rem; margin-left: -0.05em; }
 :root[data-theme="full-volume"] .round[data-shape="tall"][data-stage="playing"] #round-body { grid-area: 1 / 2 / 3 / 3; }
+:root[data-theme="full-volume"] .round[data-shape="tall"][data-stage="playing"] .guess { flex-wrap: wrap; align-content: start; gap: 0 1.5rem; height: auto; white-space: normal; }
+:root[data-theme="full-volume"] .round[data-shape="tall"][data-stage="playing"] .guess strong { flex: 0 1 auto; max-width: 100%; }
 :root[data-theme="full-volume"] .round[data-shape="tall"][data-stage="playing"] .strip { flex-direction: column; justify-content: flex-end; margin-left: -3.4rem; min-height: 0; }
 :root[data-theme="full-volume"] .round[data-shape="tall"][data-stage="playing"] .strip li {
   flex: 0 1 6.2rem; min-height: 0; max-width: none; align-items: center; padding: 0 1.5rem 0 3.4rem; font-size: min(3rem, 16rem / var(--players)); line-height: 1;

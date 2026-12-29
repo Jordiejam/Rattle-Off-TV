@@ -81,6 +81,9 @@ function placeRow({ place, name, note, score, colour, progress }) {
   return row;
 }
 
+/** What to say about a guess, on the phone it came from and on the TV. */
+export const guessReply = ({ outcome, answer }) => ({ found: `✓ ${answer}`, already: `Already got ${answer}`, miss: "Not on the list" })[outcome];
+
 /** Everyone's wins on this TV. */
 export function winsTable(standings) {
   const most = Math.max(1, ...standings.map(({ wins }) => wins));

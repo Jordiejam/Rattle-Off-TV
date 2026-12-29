@@ -14,6 +14,8 @@ For Android TV and Google TV, including Chromecast with Google TV.
 
 Rattle Off is in alpha, so expect changes and the odd bug. When there's a new version, an **Update** button appears on the TV's first screen. The first time, Android asks you to allow Rattle Off to install apps. Version 1 doesn't have the button, so update that one through Downloader.
 
+Playing alone, the TV shows what's being typed and how each guess went, so a team can share one phone. In a race, guesses stay on the phones.
+
 ## Play on a computer
 
 You need Java 17 or newer.

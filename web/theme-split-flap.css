@@ -76,6 +76,8 @@
 :root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] header { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
 :root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .clock { font-size: 10rem; }
 :root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] #round-body { grid-area: 1 / 2 / 3 / 3; }
+:root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .guess { flex-wrap: wrap; align-content: start; gap: 0 1.5rem; height: auto; white-space: normal; }
+:root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .guess strong { flex: 0 1 auto; max-width: 100%; }
 :root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .strip { flex-direction: column; justify-content: flex-end; gap: 0.4rem; min-height: 0; }
 :root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .strip li { flex: 0 1 auto; max-width: none; border-left-width: 2.6rem; font-size: min(2.5rem, 12.5rem / var(--players)); }
 :root[data-theme="split-flap"] .round[data-shape="tall"][data-stage="playing"] .strip span { flex: 1; }

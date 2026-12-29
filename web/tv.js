@@ -1,7 +1,7 @@
 import { BoardHolder } from "./board.js";
 import { Connection } from "./connection.js";
 import { applyTheme, applyTint, followButton, THEMES, tintOf } from "./theme.js";
-import { $, bestsSection, byCategory, categoryOf, colourOf, Countdown, clockText, el, leaderboard, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
+import { $, bestsSection, byCategory, categoryOf, colourOf, Countdown, clockText, el, guessReply, leaderboard, recordText, scoreStrip, showOnly, tableSection, winsTable } from "./ui.js";
 
 const CONFIRM_MILLIS = 3000;
 const SMALLEST_NAME = 0.58; // Of the usual size
@@ -52,6 +52,7 @@ const updates = {
     if (state.selected && state.selected !== previous?.selected) open(categoryOf(categories, state.selected));
     render(previous?.phase);
   },
+  guess: showGuess,
 };
 
 const buttonFor = (key) => [...document.querySelectorAll(".quiz")].find((button) => button.dataset.key === key);
@@ -175,7 +176,10 @@ function render(previous) {
   showOnly(phase === "playing" || phase === "finished" ? "round" : phase);
   if (phase === "lobby") renderLobby();
   if (phase === "countdown") {
-    if (moved) board.reset(quiz);
+    if (moved) {
+      board.reset(quiz);
+      clearGuess();
+    }
     $("countdown-title").textContent = quiz.title;
     $("countdown-note").textContent = players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
     countdown.set(state.remaining, (left) => Math.ceil(left / 1000) || "Go!");
@@ -224,6 +228,7 @@ function renderRound(finished) {
   $("round-count").textContent = solo ? `${players[0].score} / ${total}` : finished ? "" : `out of ${total}`;
   $("side").hidden = !finished;
   $("strip").hidden = solo || finished;
+  $("guess").hidden = !solo || finished;
   $("round").style.setProperty("--players", players.length);
   $("side").classList.toggle("crowded", players.length > 4);
   $("strip").replaceChildren(...scoreStrip(players, total));
@@ -237,6 +242,23 @@ function renderRound(finished) {
     $("source").textContent = quiz.source ?? "";
   }
   board.show(state, solo ? players[0].id : null);
+}
+
+/** Playing alone, so that a team sharing one phone can all see what's being typed and how it went. */
+function showGuess(update) {
+  const replying = update.outcome !== "miss" || update.entry === "enter";
+  if (!update.text.trim()) {
+    // The phone empties its box after an answer, which shouldn't take the reply away.
+    if (!$("guess-reply").textContent) clearGuess();
+    return;
+  }
+  $("guess-text").textContent = update.text;
+  $("guess-reply").textContent = replying ? guessReply(update) : "";
+  $("guess-reply").className = update.outcome;
+}
+
+function clearGuess() {
+  $("guess-text").textContent = $("guess-reply").textContent = "";
 }
 
 function verdict(players, total) {

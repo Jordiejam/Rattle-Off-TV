@@ -240,7 +240,10 @@ class GameServer(
             val guesser = player ?: return
             val result = game.guess(guesser, request.text.take(MAX_GUESS), request.entry)
             val answer = result.slots.firstOrNull()?.let { game.selected?.quiz?.slots?.get(it)?.answer }
-            send(Update.Guessed(request.text, result.outcome, answer, result.slots))
+            val reply = Update.Guessed(request.text, request.entry, result.outcome, answer, result.slots)
+            send(reply)
+            // A team sharing one phone can follow along on the TV. In a race it would give answers away.
+            if (game.phase == Phase.PLAYING && game.players.size == 1) screens.filter { it.isTv }.forEach { it.send(reply) }
             if (result.outcome == Outcome.FOUND || game.phase != Phase.PLAYING) this@GameServer.showState()
         }
 

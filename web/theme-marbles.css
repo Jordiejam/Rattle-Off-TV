@@ -72,6 +72,8 @@
 :root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] header h2 { flex-basis: 100%; order: 1; font-size: 2.6rem; }
 :root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .clock { font-size: 7rem; order: -1; }
 :root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] #round-body { grid-area: 1 / 2 / 3 / 3; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .guess { flex-wrap: wrap; align-content: start; gap: 0 1.5rem; height: auto; white-space: normal; }
+:root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .guess strong { flex: 0 1 auto; max-width: 100%; }
 :root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .strip { min-height: 0; }
 :root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .strip li { --size: 2.1rem; position: relative; flex: 1; min-width: 0; max-width: 9rem; flex-direction: column; justify-content: flex-end; gap: 0.3rem; padding: 0; background: none; }
 :root[data-theme="marbles"] .round[data-shape="tall"][data-stage="playing"] .strip li::before {

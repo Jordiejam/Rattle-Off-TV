@@ -72,7 +72,7 @@ sealed interface Update {
     ) : Update
 
     @Serializable @SerialName("guess")
-    data class Guessed(val text: String, val outcome: Outcome, val answer: String?, val slots: Set<Int>) : Update
+    data class Guessed(val text: String, val entry: Entry, val outcome: Outcome, val answer: String?, val slots: Set<Int>) : Update
 
     @Serializable @SerialName("state")
     data class State(
