@@ -54,19 +54,23 @@ $("ask").onsubmit = (event) => {
   }
 };
 
-/** Takes pasted text or a chosen file. A file can fail to open, for example if it's only in the cloud. */
+const isZip = (file) => /zip/.test(file.type) || /\.zip$/i.test(file.name);
+
+/** Takes pasted text or a chosen file, and gives a list of replies: one, or one for each pack in a zip. */
 async function add(quizzes) {
   try {
-    const body = typeof quizzes === "string" ? quizzes : await quizzes.text();
-    const response = await fetch("/quizzes", {
+    const zipped = typeof quizzes !== "string" && isZip(quizzes);
+    // Read first, because a file can fail to open, for example if it's only in the cloud.
+    const body = typeof quizzes === "string" ? quizzes : zipped ? await quizzes.arrayBuffer() : await quizzes.text();
+    const response = await fetch(zipped ? "/zip" : "/quizzes", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": zipped ? "application/zip" : "application/json" },
       body,
     });
     if (!response.ok) throw new Error(await response.text());
-    return await response.json();
+    return [await response.json()].flat();
   } catch (error) {
-    return { problems: [`Couldn't save it: ${error.message}`] };
+    return [{ problems: [`Couldn't save it: ${error.message}`] }];
   }
 }
 
@@ -82,7 +86,7 @@ function outcome({ added, ignored = [], problems = [] }) {
 
 $("save").onsubmit = async (event) => {
   event.preventDefault();
-  const reply = await add($("reply").value);
+  const [reply] = await add($("reply").value);
   if (reply.added) $("reply").value = "";
   $("outcome").replaceChildren(...outcome(reply));
 };
@@ -91,9 +95,10 @@ $("packs").onchange = async () => {
   const files = [...$("packs").files];
   $("packs-outcome").replaceChildren();
   for (const file of files) {
-    const reply = await add(file);
-    if (reply.problems?.length) $("packs-outcome").append(el("p", { textContent: `${file.name} wasn't added:` }));
-    $("packs-outcome").append(...outcome(reply));
+    for (const reply of await add(file)) {
+      if (reply.problems?.length) $("packs-outcome").append(el("p", { textContent: reply.file || !isZip(file) ? `${reply.file ?? file.name} wasn't added:` : `There was a problem with ${file.name}:` }));
+      $("packs-outcome").append(...outcome(reply));
+    }
   }
   // So that choosing the same file again still counts as a change.
   $("packs").value = "";

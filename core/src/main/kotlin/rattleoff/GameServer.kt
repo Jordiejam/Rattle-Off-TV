@@ -10,6 +10,7 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.contentLength
 import io.ktor.server.request.contentType
+import io.ktor.server.request.receive
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
@@ -25,7 +26,9 @@ import io.ktor.server.websocket.timeout
 import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
+import java.io.EOFException
 import java.io.File
+import java.util.zip.ZipException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,6 +40,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
@@ -85,6 +89,7 @@ class GameServer(
             get("/join") { call.respondText(joinUrl()) }
             get("/join.svg") { call.respondText(JoinAddress.qrSvg(joinUrl()), ContentType.Image.SVG) }
             post("/quizzes") { call.addQuiz() }
+            post("/zip") { call.addZip() }
             delete("/quizzes/{id}") { call.removeQuiz(call.parameters["id"]!!) }
             webSocket("/screen") {
                 Screen(this, isTv = call.request.queryParameters["tv"] != null).run(scope)
@@ -108,16 +113,38 @@ class GameServer(
         // Insisting on JSON stops other websites from posting here through a visitor's browser.
         if (!request.contentType().match(ContentType.Application.Json)) return respondText("Expected JSON", status = HttpStatusCode.UnsupportedMediaType)
         if ((request.contentLength() ?: Long.MAX_VALUE) > MAX_UPLOAD) return respondText("Too big", status = HttpStatusCode.PayloadTooLarge)
-        val text = receiveText()
-        val reply = turn.withLock {
-            try {
-                val added = changingLibrary { library.add(text) }
-                AddReply(added.summary(), ignored = added.quizzes.flatMap { it.matcher.ambiguous })
-            } catch (e: InvalidQuiz) {
-                AddReply(problems = e.problems)
+        respondText(JSON.encodeToString(AddReply.serializer(), add(receiveText())), ContentType.Application.Json)
+    }
+
+    /** Adds every pack in a zip that it can, with a reply for each. */
+    private suspend fun ApplicationCall.addZip() {
+        // Like insisting on JSON, this stops other websites from posting here.
+        if (!request.contentType().match(ContentType.Application.Zip)) return respondText("Expected a zip", status = HttpStatusCode.UnsupportedMediaType)
+        if ((request.contentLength() ?: Long.MAX_VALUE) > MAX_UPLOAD) return respondText("Too big", status = HttpStatusCode.PayloadTooLarge)
+        val zip = receive<ByteArray>()
+        val replies = mutableListOf<AddReply>()
+        try {
+            for (file in quizFilesIn(zip)) {
+                replies += (file.text?.let { add(it) } ?: AddReply(problems = listOf("It's too big to be a pack."))).copy(file = file.name)
             }
+            if (replies.isEmpty()) replies += AddReply(problems = listOf("There are no packs in it."))
+        } catch (e: InvalidQuiz) {
+            replies += AddReply(problems = e.problems)
+        } catch (_: ZipException) {
+            replies += AddReply(problems = DAMAGED_ZIP)
+        } catch (_: EOFException) {
+            replies += AddReply(problems = DAMAGED_ZIP)
         }
-        respondText(JSON.encodeToString(AddReply.serializer(), reply), ContentType.Application.Json)
+        respondText(JSON.encodeToString(ListSerializer(AddReply.serializer()), replies), ContentType.Application.Json)
+    }
+
+    private suspend fun add(text: String): AddReply = turn.withLock {
+        try {
+            val added = changingLibrary { library.add(text) }
+            AddReply(added.summary(), ignored = added.quizzes.flatMap { it.matcher.ambiguous })
+        } catch (e: InvalidQuiz) {
+            AddReply(problems = e.problems)
+        }
     }
 
     private suspend fun ApplicationCall.removeQuiz(id: String) {
@@ -270,12 +297,15 @@ class GameServer(
         val added: AdditionSummary? = null,
         val ignored: List<String> = emptyList(),
         val problems: List<String> = emptyList(),
+        /** Which file in a zip this is about, or null if it's the whole of what was sent. */
+        val file: String? = null,
     )
 
     companion object {
         const val DEFAULT_PORT = 8080
         private const val MAX_MESSAGE = 4_096L
         private const val MAX_UPLOAD = 5_000_000L
+        private val DAMAGED_ZIP = listOf("The zip is damaged, so anything not listed here wasn't added.")
         private const val MAX_GUESS = 100
         private val SAFE_NAME = Regex("[a-z-]+\\.[a-z0-9]+")
         private val JSON = Json {

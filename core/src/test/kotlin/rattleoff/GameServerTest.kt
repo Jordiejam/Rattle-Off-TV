@@ -16,7 +16,10 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import io.ktor.websocket.send
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -128,6 +131,28 @@ class GameServerTest {
         }.bodyAsText()
         assertContains(reply, "\"title\":\"Mine\"")
         assertContains(screen().await<Update.Library>().quizzes.map { it.id }, "my-mine")
+    }
+
+    @Test
+    fun `adds every pack it can from a zip, whatever else is in there`() = serverTest {
+        fun zip(vararg files: Pair<String, ByteArray>) = ByteArrayOutputStream().also { bytes ->
+            ZipOutputStream(bytes).use { zip -> files.forEach { (name, content) -> zip.putNextEntry(ZipEntry(name)); zip.write(content) } }
+        }.toByteArray()
+        suspend fun send(zip: ByteArray) = client.post("/zip") { contentType(ContentType.Application.Zip); setBody(zip) }.bodyAsText()
+        fun pack(name: String) = """{"name": "$name", "quizzes": [{"title": "Q $name", "slots": [{"answer": "Ann"}]}]}""".toByteArray()
+
+        val mixed = zip("../../A.json" to pack("A"), "__MACOSX/._A.json" to pack("Hidden"), "notes.txt" to pack("Notes"),
+            "bad.json" to "{".toByteArray(), "huge.json" to ByteArray(6_000_000), "packs/B.json" to pack("B"))
+        val reply = send(mixed)
+        assertContains(reply, "bad.json")
+        assertContains(reply, "too big")
+        assertEquals(listOf("A", "B"), QuizLibrary(dataDir.resolve("quizzes")).additions.map { it.title })
+
+        assertContains(send(zip("C.json" to pack("C"), "bomb.txt" to ByteArray(60_000_000), "D.json" to pack("D"))), "too much")
+        assertContains(send(mixed.copyOf(mixed.size / 4)), "damaged")
+        assertContains(send("not a zip".toByteArray()), "no packs")
+        assertEquals(listOf("A", "B", "C"), QuizLibrary(dataDir.resolve("quizzes")).additions.map { it.title })
+        assertEquals(HttpStatusCode.UnsupportedMediaType, client.post("/zip") { setBody(mixed) }.status)
     }
 
     @Test
