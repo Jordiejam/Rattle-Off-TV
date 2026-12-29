@@ -6,7 +6,7 @@ button { font-size: 1.9rem; }
 
 .lobby { display: grid; grid-template-columns: 30rem minmax(0, 1fr); gap: 3.5rem; }
 .join { display: flex; flex-direction: column; gap: 1.3rem; min-height: 0; }
-.join .wordmark { font-size: 5rem; }
+.emblem svg { display: block; height: 5.5rem; overflow: visible; }
 #qr { width: 20rem; aspect-ratio: 1; border-radius: 1rem; background: #fff; }
 #address { display: block; color: var(--strong); font-size: 2.1rem; }
 /* Once there's a crowd, their names need the room more. */

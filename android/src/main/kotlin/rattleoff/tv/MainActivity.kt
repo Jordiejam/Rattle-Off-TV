@@ -75,6 +75,11 @@ class MainActivity : Activity() {
     /** What the TV page can ask of the app. */
     private inner class PageRequests {
         @JavascriptInterface
+        fun setLauncher(theme: String) = runOnUiThread {
+            Launcher.select(this@MainActivity, theme)
+        }
+
+        @JavascriptInterface
         fun update() {
             val release = newer ?: return
             thread {

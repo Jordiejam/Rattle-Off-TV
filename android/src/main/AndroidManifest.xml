@@ -10,8 +10,8 @@
     <!-- Cleartext is needed for the app to open the page it serves itself. -->
     <application
         android:allowBackup="true"
-        android:banner="@drawable/banner"
-        android:icon="@drawable/icon"
+        android:banner="@drawable/banner_standard"
+        android:icon="@drawable/icon_standard"
         android:label="@string/app_name"
         android:theme="@style/Theme.RattleOff"
         android:usesCleartextTraffic="true">
@@ -21,6 +21,37 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="landscape">
+        </activity>
+        <activity android:name=".StandardLauncher" android:exported="true"
+            android:enabled="true" android:theme="@android:style/Theme.NoDisplay"
+            android:icon="@drawable/icon_standard" android:banner="@drawable/banner_standard">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".FullVolumeLauncher" android:exported="true"
+            android:enabled="false" android:theme="@android:style/Theme.NoDisplay"
+            android:icon="@drawable/icon_full_volume" android:banner="@drawable/banner_full_volume">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".SplitFlapLauncher" android:exported="true"
+            android:enabled="false" android:theme="@android:style/Theme.NoDisplay"
+            android:icon="@drawable/icon_split_flap" android:banner="@drawable/banner_split_flap">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".MarblesLauncher" android:exported="true"
+            android:enabled="false" android:theme="@android:style/Theme.NoDisplay"
+            android:icon="@drawable/icon_marbles" android:banner="@drawable/banner_marbles">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

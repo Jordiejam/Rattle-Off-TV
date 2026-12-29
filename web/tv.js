@@ -33,6 +33,7 @@ const connection = new Connection("?tv", {
 const updates = {
   theme({ id }) {
     applyTheme(id);
+    syncLauncher();
     markChosen();
     fitNames();
   },
@@ -98,8 +99,32 @@ function openInstead(kind, title, nodes) {
   $("back").textContent = "Back to quizzes";
 }
 
+// The launcher belongs to this TV. Phones always follow the game.
+const launcherChoices = [{ id: "auto", name: "Follow theme" }, ...THEMES];
+let launcher = launcherChoices.find(choice => choice.id === localStorage.getItem("launcher")) ?? launcherChoices[0];
+
+function syncLauncher() {
+  window.tvApp?.setLauncher?.(launcher.id === "auto" ? document.documentElement.dataset.theme : launcher.id);
+}
+
+function launcherButton() {
+  const button = el("button", { className: "quiz" });
+  button.style.gridColumn = "1 / -1";
+  const label = () => button.textContent = "App icon · " + launcher.name;
+  button.onclick = () => {
+    launcher = launcherChoices[(launcherChoices.indexOf(launcher) + 1) % launcherChoices.length];
+    localStorage.setItem("launcher", launcher.id);
+    label();
+    syncLauncher();
+  };
+  label();
+  return button;
+}
+
 function openThemes() {
-  openInstead("themes", "Themes", THEMES.map(themeButton));
+  const choices = THEMES.map(themeButton);
+  if (window.tvApp?.setLauncher) choices.push(launcherButton());
+  openInstead("themes", "Themes", choices);
   firstQuiz().focus();
 }
 

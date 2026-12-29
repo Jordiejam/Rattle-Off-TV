@@ -56,7 +56,6 @@
 :root[data-theme="split-flap"] :where(.wordmark, .choose h2, .clock, .big, #verdict, #round-count, #count, #greeting) { width: fit-content; }
 
 /* TV */
-:root[data-theme="split-flap"] .join .wordmark { font-size: 3.7rem; color: var(--text); }
 :root[data-theme="split-flap"] .choose header h2 { flex: 0 1 auto; margin-right: auto; font-size: 2.4rem; }
 :root[data-theme="split-flap"] .shelf:not([data-kind="themes"]) { grid-template-columns: 1fr; gap: 0.2rem; }
 :root[data-theme="split-flap"] .shelf:not([data-kind="themes"]) .quiz { display: flex; align-items: center; gap: 1.5rem; padding: 0.15rem 0.5rem; background: none; border-color: transparent; }

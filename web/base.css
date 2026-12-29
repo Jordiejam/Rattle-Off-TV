@@ -137,5 +137,16 @@ ol, ul { list-style: none; padding: 0; }
 .table .note { white-space: nowrap; }
 .table .score { margin-left: auto; }
 
+.wordmark::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+  margin-right: 0.18em;
+  background: var(--brand-icon) center / contain no-repeat;
+}
+:root body > main > h1.wordmark { font-size: min(2.6rem, 9vw); white-space: nowrap; }
+
 .settings { display: flex; flex-wrap: wrap; gap: 0.5em; }
 .setting.chosen { border-color: var(--accent); background: var(--chosen); }

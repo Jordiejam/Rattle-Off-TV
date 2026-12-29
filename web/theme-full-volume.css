@@ -56,7 +56,6 @@
 }
 
 /* TV */
-:root[data-theme="full-volume"] .join .wordmark { font-size: 3.7rem; white-space: nowrap; }
 :root[data-theme="full-volume"] .choose h2 { font-size: 3.6rem; padding-bottom: 0.1em; }
 :root[data-theme="full-volume"] .chips { display: grid; grid: repeat(4, max-content) / auto-flow 1fr; gap: 0; margin-left: -3.4rem; }
 :root[data-theme="full-volume"] .chips li { border-radius: 0; padding: 0.16em 0.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
