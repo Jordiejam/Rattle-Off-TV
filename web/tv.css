@@ -35,6 +35,9 @@ button { font-size: 1.9rem; }
 .quiz.played span::before { content: "✓ "; color: var(--found); font-weight: 800; }
 [data-kind="quizzes"] .quiz { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.4rem; }
 [data-kind="quizzes"] .quiz strong { grid-column: 1 / -1; }
+/* A new prompt every round, however many are played. */
+.endless { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.endless b { font: 700 2.4rem/1 var(--font); color: var(--accent); }
 .level { background: var(--level); color: var(--on-level); font: 700 1.2rem/1.45 var(--font); text-align: center; flex: none; width: 5.2rem; border-radius: var(--radius); }
 .level.easy { --level: var(--easy); }
 .level.medium { --level: var(--medium); }
@@ -66,14 +69,6 @@ button { font-size: 1.9rem; }
 .choices button, .step { font-size: 1.6rem; line-height: 1.2; padding: 0.05em 0.45em; }
 .step { background: none; border: 0; }
 .actions { display: flex; gap: 1rem; align-items: center; }
-
-.dealt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; text-align: center; }
-.dealt h2 { max-width: 70rem; font-size: 6rem; line-height: 1.1; text-wrap: balance; }
-#dealt-from { font-size: 2.2rem; }
-#dealt-parts { display: flex; gap: 1rem; }
-#dealt-parts:empty { display: none; }
-#dealt-parts li { padding: 0.2rem 1.6rem; background: var(--chosen); border: 0.15rem solid var(--accent); border-radius: 3rem; font-weight: 700; }
-.dealt .actions button { font-size: 2.2rem; }
 
 .countdown { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .countdown h2 { font-size: 4rem; }

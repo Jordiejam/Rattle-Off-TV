@@ -29,27 +29,25 @@ class DealerTest {
         .forEach { assertEquals(Outcome.FOUND, game.guess(this, it.answer, Entry.ENTER).outcome, "${prompt()}: ${it.answer}") }
 
     @Test
-    fun `deals, swaps, plays, then deals again`() {
+    fun `every round has its own prompt, with the same settings`() {
         val ann = join("Ann")
         game.select(sport)
-        assertFalse(game.isDealt)
-        game.start()
-        assertTrue(game.isDealt)
-        val first = prompt()
-        game.dealAgain()
-        assertNotEquals(first, prompt())
-        val second = prompt()
+        game.choose(Options(10, timed = false, hard = true))
+        assertFalse(game.selected!!.isDealt)
         game.start()
         countdown()
-        assertEquals(second, prompt())
-        ann.nameNext(5)
+        val first = prompt()
+        ann.nameNext(10)
         assertEquals(Phase.FINISHED, game.phase)
-        assertEquals(5, game.stateFor(null).reveal!!.size)
+        assertEquals(10, game.stateFor(null).reveal!!.size)
         game.start()
-        assertTrue(game.isDealt)
-        assertNotEquals(second, prompt())
+        countdown()
+        assertNotEquals(first, prompt())
+        assertEquals(Options(10, timed = false, hard = true), game.options)
+        assertEquals(0, ann.score)
+        game.end()
         game.backToLobby()
-        assertFalse(game.isDealt)
+        assertFalse(game.selected!!.isDealt)
         assertEquals("deal-sport", game.selected?.id)
     }
 
@@ -61,7 +59,6 @@ class DealerTest {
         for (hard in listOf(false, true)) {
             game.backToLobby()
             game.choose(Options(5, timed = true, hard = hard))
-            game.start()
             game.start()
             countdown()
             now += 1000
@@ -77,7 +74,6 @@ class DealerTest {
         val ann = join("Ann")
         game.select(sport)
         game.start()
-        game.start()
         countdown()
         ann.nameNext(5)
         assertEquals(5, game.repeatsFor(ann)!!.used)
@@ -89,7 +85,6 @@ class DealerTest {
         join("Bob")
         game.select(library["deal-surprise"]!!)
         game.choose(Options(5, timed = false, potato = true))
-        game.start()
         game.start()
         countdown()
         val holder = game.potato!!.holder

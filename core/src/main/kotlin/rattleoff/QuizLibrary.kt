@@ -19,9 +19,6 @@ class LibraryQuiz(
     /** What to name, for the middle of a sentence, if it was dealt. */
     val asking get() = dealt?.text
 
-    /** What was dealt, a part at a time. */
-    val parts get() = dealt?.prompt?.parts().orEmpty()
-
     /** The same category with a new prompt, or the quiz itself if it always asks the same. */
     fun deal(options: Options) = dealer?.deal(options)?.let { LibraryQuiz(id, it.quiz, dealer, it) } ?: this
 

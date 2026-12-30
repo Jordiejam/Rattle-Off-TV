@@ -72,7 +72,7 @@ If someone leaves, they keep their points and their quizzes still get played, an
 
 Once you've picked a quiz, you can turn its timer on or off on the TV or the host's phone. Rounds without a timer end when everyone has finished or given up, and their scores aren't kept.
 
-The first ten "Name 5" categories, such as animals or food and drink, deal a new prompt every round: "Name 5 mammals beginning with B". Easy asks for one thing and hard for two at once. Press Go to play it, or deal another. If an answer doesn't count, it says why, or that it isn't on the list. Each level has its own best scores. In a tournament they're always easy, and you play what you're dealt.
+The first ten "Name 5" categories, such as animals or food and drink, deal a new prompt every round: "Name 5 mammals beginning with B". Easy asks for one thing and hard for two at once. "Play again" goes straight on to the next. If an answer doesn't count, it says why, or that it isn't on the list. Each level has its own best scores. In a tournament they're always easy.
 
 In the rest of the "Name 5" quizzes, under "Pick one yourself", you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. When you play alone, answers you've used in earlier rounds alone don't count. On your phone, you can turn that off with "No repeats", or reset it to make the quiz's whole list available again.
 

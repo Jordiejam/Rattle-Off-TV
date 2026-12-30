@@ -346,7 +346,7 @@ cuboid	cuboid bone|cuboids|cuboid bones	bone	foot+leg	inside	32	hand
 Cuboideonavicular articulation	cuboideonavicular joint	joint	?	inside	2	wikidata
 cuneiform	medial cuneiform|lateral cuneiform|intermediate cuneiform|cuneiforms|cuneiform bone|medial cuneiform bone|lateral cuneiform bone|intermediate cuneiform bone|cuneiforms bone|medial cuneiforms|lateral cuneiforms|intermediate cuneiforms|cuneiformses|cuneiform bones|medial cuneiform bones|lateral cuneiform bones|intermediate cuneiform bones|cuneiforms bones|third cuneiform	bone	foot+leg	inside	27	hand
 Cuneonavicular articulation		joint	?	inside	3	wikidata
-cupid's bow	cupid's bows	part	mouth+face+head	outside	0	hand
+Cupid's bow	Cupid's bows	part	mouth+face+head	outside	0	hand
 cutaneous branch of the obturator nerve		nerve	?	inside	2	wikidata
 cutaneous nerve		nerve	?	inside	3	wikidata
 cuticle	cuticles	part	hand+arm	outside	0	hand
@@ -510,7 +510,7 @@ facial musculature	Musculature of face|face musculature|mimetic muscles|mimic mu
 facial nerve	facial nerves|CN VII|cranial nerve VII|nervus facialis	nerve	head	inside	45	hand
 facial skeleton	cranium faciale|facial bone|facial bones|skeleton faciale|skeleton faciei	bone	?	inside	37	wikidata
 facial vein		vessel	?	inside	10	wikidata
-fallopian tube	fallopian tubes|Fallopian tubes organ	organ	hips+torso	inside	0	hand
+Fallopian tube	Fallopian tubes|Fallopian tubes organ	organ	hips+torso	inside	0	hand
 false rib	false rib bone|false ribs|false rib bones	bone	chest+torso	inside	5	hand
 fascia	fascias	tissue	all over	inside	0	hand
 fat	adipose tissue|fats|adipose tissues	tissue	all over	inside	0	hand

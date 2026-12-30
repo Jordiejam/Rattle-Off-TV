@@ -115,8 +115,10 @@ export class QuizShelf {
   }
 
   quizButton(summary) {
-    const button = tile(summary.id, summary.title, detailOf(summary));
-    if (!summary.isDealt) button.append(el("b", { className: `level ${summary.difficulty}`, textContent: LEVELS[summary.difficulty] }));
+    const button = tile(summary.id, summary.title, summary.isDealt ? null : detailOf(summary));
+    button.classList.toggle("endless", summary.isDealt);
+    if (summary.isDealt) button.append(el("b", { textContent: "∞", ariaLabel: "a new prompt every round" }));
+    else button.append(el("b", { className: `level ${summary.difficulty}`, textContent: LEVELS[summary.difficulty] }));
     button.onclick = () => this.choose(summary.id);
     return button;
   }
@@ -154,13 +156,12 @@ export class QuizShelf {
 }
 
 function tile(key, title, detail) {
-  const button = el("button", { className: "quiz" }, el("strong", { textContent: title }), el("span", { textContent: detail }));
+  const button = el("button", { className: "quiz" }, el("strong", { textContent: title }), detail && el("span", { textContent: detail }));
   button.dataset.key = key;
   return button;
 }
 
-function detailOf({ isDealt, targets, drawnFrom, total, seconds, isMap }) {
-  if (isDealt) return "A new prompt every round";
+function detailOf({ targets, drawnFrom, total, seconds, isMap }) {
   if (targets.length) return `Name any ${choicesText(targets)}`;
   const answers = drawnFrom ? `${total} of ${drawnFrom} at random` : `${total} answers`;
   return `${answers}, ${clockText(seconds * 1000)}${isMap ? ", map" : ""}`;

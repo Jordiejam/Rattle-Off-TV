@@ -44,9 +44,6 @@ data class Prompt(val tags: List<Tag>, val letter: Char? = null) {
     fun text(things: String) = (tags.mapNotNull { it.before }.asReversed() + (tags.firstNotNullOfOrNull { it.noun } ?: things) + listOfNotNull(letterText) + tags.mapNotNull { it.after })
         .joinToString(" ")
 
-    /** Each part by itself, to point out what was dealt. */
-    fun parts() = (tags.mapNotNull { it.noun ?: it.before ?: it.after } + listOfNotNull(letterText)).map { part -> part.removePrefix("that ").replaceFirstChar { it.uppercase() } }
-
     private val letterText get() = letter?.let { "beginning with $it" }
 }
 
@@ -163,7 +160,7 @@ class TaggedList(val rules: ListRules, text: String) {
             targets = targets,
             slots = run {
                 val tooKnown = tooKnownOf(fitting.count { items[it].isWellKnown })
-                fitting.mapIndexed { slot, item -> Slot(nameFor(items[item]), known = slot < tooKnown) }
+                fitting.mapIndexed { slot, item -> Slot(asAnswer(nameFor(items[item])), known = slot < tooKnown) }
             },
         )
 
@@ -186,7 +183,7 @@ class TaggedList(val rules: ListRules, text: String) {
             val key = AnswerMatcher.keyOf(guess)
             val item = items[find(key, Entry.ENTER) ?: return null]
             val name = item.names.firstOrNull { AnswerMatcher.keyOf(it) == key } ?: item.name
-            val shown = "“${name.replaceFirstChar { it.uppercase() }}”"
+            val shown = "“${asAnswer(name)}”"
             val wrong = rules.tags.withIndex().firstOrNull { (index, tag) -> tag in prompt.tags && (item.fits or item.unsure) and (1L shl index) == 0L }?.value?.why
                 ?: "doesn’t begin with ${prompt.letter}".takeIf { prompt.letter != null && letterOf(name) != prompt.letter }
             return if (wrong != null) "$shown $wrong" else "Not sure about $shown, so it doesn’t count"
@@ -245,6 +242,9 @@ class TaggedList(val rules: ListRules, text: String) {
 
         /** Obscure mode leaves out the best known tenth. */
         private fun tooKnownOf(fitting: Int) = (fitting + 9) / 10
+
+        /** The lists have everyday words in lower case. Something like "iPhone" is left alone. */
+        private fun asAnswer(name: String) = if (name.getOrNull(1)?.isUpperCase() == true) name else name.replaceFirstChar { it.uppercase() }
 
         private fun letterOf(name: String) = AnswerMatcher.keyOf(name).firstOrNull()?.uppercaseChar()
 

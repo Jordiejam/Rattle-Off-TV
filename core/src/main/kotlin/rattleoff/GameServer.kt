@@ -334,7 +334,6 @@ class GameServer(
                 is Request.Select -> library[request.id]?.let(game::select)
                 is Request.Choose -> game.choose(request.options)
                 Request.Start -> game.start()
-                Request.Deal -> game.dealAgain()
                 Request.End -> game.end()
                 Request.Lobby -> game.backToLobby()
                 is Request.SetUpTournament -> game.setUpTournament(request.rules)

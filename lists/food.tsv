@@ -313,7 +313,7 @@ alfalfa	alfalfa sprouts|alfalfa sprout|alfalfas|alfalfa sproutses	vegetable	none
 Alfa pear		fruit	none	?	4	wikidata
 Alfeñique	Alfeñique in Mexico	?	?	?	7	wikidata
 Alfredo	Alfredoes|Alfredos	spread or sauce	Italy	?	0	hand
-alfredo sauce	alfredo sauces	spread or sauce	Italy	?	0	hand
+Alfredo sauce	Alfredo sauces	spread or sauce	Italy	?	0	hand
 Alfriston	Shepherd's Pippin	fruit	none	?	3	wikidata
 algarrobina		?	?	?	5	wikidata
 Algerian baklawa		?	?	?	8	wikidata
@@ -2080,7 +2080,7 @@ bolus	baulus	bread	Belgium	?	3	wikidata
 Bombardino	Bombardino cocktail	drink	Italy	?	11	app
 Bomba rice		?	?	?	10	wikidata
 Bombay		fruit	none	?	3	wikidata
-bombay aloo	bombay alooes|bombay aloos	dish	India	?	0	hand
+Bombay aloo	Bombay alooes|Bombay aloos	dish	India	?	0	hand
 Bombay Crushed	Bombay Crushed cocktail	drink	?	?	0	app
 Bombay mix	Bombay mixes|chevda|chevdo|chivdo|chiwda	snack	India+UK	?	15	hand
 Bombay potatoes	Bombay potato|Bombay potatoe|Bombay potatoeses|Bombay potatos	dish	India	?	6	hand
@@ -2220,7 +2220,7 @@ Boulou		cake	?	?	4	wikidata
 Bouneschlupp		soup	Luxembourg	?	9	wikidata
 Bounty	Bounties	sweets	UK	?	35	hand
 bouquet garni	bouquet garnis|Cookbook:Bouquet Garni	herb or spice	France	?	32	hand
-bourbon	bourbon biscuit|bourbons|bourbon biscuits|Bourbon cream	biscuit	UK	?	6	hand
+bourbon	Bourbon biscuit|bourbons|Bourbon biscuits|Bourbon cream	biscuit	UK	?	6	hand
 bourbon and branch	bourbon and branches	drink	?	?	0	hand
 bourbon ball		?	?	?	4	wikidata
 Bourbon chicken		?	USA	?	4	wikidata
@@ -2303,7 +2303,7 @@ Braune Kuchen		pudding	?	?	5	wikidata
 Braunschweiger		meat	Germany	?	8	wikidata
 Brave Bull	Brave Bull cocktail	drink	?	?	0	app
 Brazilian wine		?	?	?	13	wikidata
-brazil nut	brazil nuts|brazil|brazils|brazilses	nut	none	?	3	hand
+Brazil nut	Brazil nuts|brazil|brazils|brazilses	nut	none	?	3	hand
 Brazo de Mercedes		?	Philippines	?	7	wikidata
 bread	loaf|breads|loafs	bread	none	?	257	hand
 bread and butter pudding	bread pudding|bread and butter puddings|bread puddings	pudding	UK	?	24	hand
@@ -2383,7 +2383,7 @@ Broa de mel		pudding	Portugal	?	3	wikidata
 broad-leaved garlic	broad-leaved garlics|buckrams|ramsons|ramsons garlic|ransoms	herb or spice	none	?	88	hand
 Brocciu	Brocciu cheese|Brotzu	cheese	France	?	23	app
 broccoli	brocolli|tenderstem broccoli|broccolis|brocollis|tenderstem broccolis|tender stem|tenderstem|long stem broccoli|tender stems|tenderstems|long stem broccolis|Brassica oleracea italica	vegetable	none	green	111	hand
-broccoli cheddar soup	broccoli and stilton soup|broccoli cheese soup|broccoli cheddar soups|broccoli and stilton soups|broccoli cheese soups	soup	USA	?	0	hand
+broccoli cheddar soup	broccoli and Stilton soup|broccoli cheese soup|broccoli cheddar soups|broccoli and Stilton soups|broccoli cheese soups	soup	USA	?	0	hand
 broccoli cheese	cauliflower and broccoli cheese|broccoli cheeses|cauliflower and broccoli cheeses	dish	UK	?	0	hand
 broccolini	broccolinis|aspabroc|baby broccoli	vegetable	none	green	16	hand
 broccoli rabe	rapini|broccoli rabes|rapinis|broccoli raab|broccoli raabs	vegetable	none	green	0	hand
@@ -2441,7 +2441,7 @@ Brunyols de l'Empordà		?	?	?	3	wikidata
 bruschetta	bruschettas	bread	Italy	?	45	hand
 Bruscitti	Bruscitt|Brüscitt|Brüscitti	?	Italy	?	5	wikidata
 Brussels	Brussels cheese|Brusselse kaas|Fromage de Bruxelles|ettekeis	cheese	Belgium	?	9	app
-brussels sprout	brussels sprouts|sprouts|sprout|brussels sproutses|sproutses	vegetable	none	green	0	hand
+Brussels sprout	Brussels sprouts|sprouts|sprout|Brussels sproutses|sproutses	vegetable	none	green	0	hand
 Brussels waffle	Brusselse wafel|gaufre de Bruxelles	?	Belgium	?	6	wikidata
 Brut	Brut Cocktail|Brut (champagne)	drink	?	?	4	app
 Brutti e buoni	Brutti ma buoni|Bruttiboni|Mandorlati di San Clemente	pudding	Italy	?	7	wikidata
@@ -3472,7 +3472,7 @@ cheesesteak	Philadelphia cheesesteak|cheese steak|cheesesteak sandwich|steak and
 cheese sticks	mozzarella sticks|mozzarella dippers|cheese stick|mozzarella stick|mozzarella dipper|cheese stickses|mozzarella stickses|mozzarella dipperses	dish	?	?	14	hand
 cheese straws	cheese straw|cheese strawses	biscuit	UK	?	4	hand
 Cheese tea	Naigai Cha|naigai cha	?	Taiwan	?	3	wikidata
-cheese whiz	cheese whizs	cheese	USA	?	0	hand
+cheese Whiz	cheese Whizs	cheese	USA	?	0	hand
 Cheestrings	Cheestring|Cheestringses	cheese	none	?	0	hand
 cheesy beans	cheesy bean|cheesy beanses	dish	UK	?	0	hand
 Cheesymite scroll		bread	Australia	?	4	wikidata
@@ -3522,7 +3522,7 @@ cherry plum	cherry plums	fruit	none	yellow	0	hand
 Cherry Ripe		?	?	?	3	wikidata
 cherry slice	cherry slices	cake	UK	?	0	hand
 chervil	chervils	herb or spice	none	?	0	hand
-cheshire cheese	cheshire|cheshire cheeses|cheshires|Blue Cheshire	cheese	UK	?	22	hand
+Cheshire cheese	cheshire|Cheshire cheeses|cheshires|Blue Cheshire	cheese	UK	?	22	hand
 chess pie		?	UK	?	7	wikidata
 chestnut	chestnuts	nut	none	?	22	hand
 chestnut flour		?	?	?	5	wikidata
@@ -3628,14 +3628,14 @@ chicken karaage		?	?	?	3	wikidata
 Chicken karahi	murgh karahi	?	?	?	10	wikidata
 chicken kebab	chicken kebabs	dish	none	?	0	hand
 chicken Kiev	chicken Kyiv|chicken Kievs|chicken Kyivs	dish	Russia+Ukraine	?	43	hand
-chicken kiev and chips	chicken kiev and chip|chicken kiev and chipses	dish	UK	?	0	hand
+chicken Kiev and chips	chicken Kiev and chip|chicken Kiev and chipses	dish	UK	?	0	hand
 Chicken Lahori		?	?	?	6	wikidata
 chicken leg	chicken legs	meat	none	?	7	hand
 chicken liver	chicken livers	meat	none	?	0	hand
 chicken lollipop		?	?	?	11	wikidata
 chicken madras	chicken madra|chicken madrases	dish	India	?	0	hand
 Chicken Marengo		?	France	?	16	wikidata
-chicken marsala	chicken marsalas	dish	Italy	?	12	hand
+chicken Marsala	chicken Marsalas	dish	Italy	?	12	hand
 Chicken Maryland		?	?	?	8	wikidata
 chicken mayo sandwich	chicken mayo sandwiches	sandwich	UK	?	0	hand
 Chicken McNuggets	Chicken McNugget|Chicken McNuggetses|McNuggets	meat	USA	?	25	hand
@@ -3649,7 +3649,7 @@ chicken nuggets	chicken nugget|nuggets|nugget|chicken nuggetses|nuggetses|chicke
 chicken nuggets and chips	chicken nuggets and chip|chicken nuggets and chipses	dish	UK	?	0	hand
 chicken pakora	chicken pakoras	dish	India	?	0	hand
 chicken paprikash	chicken paprikashes	dish	Hungary	?	22	hand
-chicken parmesan	chicken parm|chicken parmo|chicken parmesans|chicken parms|chicken parmoes|chicken parmos|chicken parmigiana	dish	USA	?	17	hand
+chicken Parmesan	chicken parm|chicken parmo|chicken Parmesans|chicken parms|chicken parmoes|chicken parmos|chicken parmigiana	dish	USA	?	17	hand
 chicken pasta	tuna pasta|chicken alfredo|chicken pastas|tuna pastas|chicken alfredoes|chicken alfredos|creamy chicken pasta|creamy chicken pastas	dish	none	?	0	hand
 chicken pasta bake	chicken pasta bakes	dish	none	?	0	hand
 chicken piccata	chicken piccatas	dish	Italy	?	0	hand
@@ -4210,7 +4210,7 @@ coconut shrimp		?	?	?	6	wikidata
 coconut soup		soup	?	?	3	wikidata
 coconut sugar	coconut sugars	ingredient	none	?	25	hand
 coconut water	coconut waters|coconut juice	drink	none	?	48	hand
-coco pops	coco pop|coco popses|Cocoa Krispies|Cocoa Krispie|Cocoa Krispieses	breakfast cereal	UK+USA	?	7	hand
+Coco Pops	Coco Pop|Coco Popses|Cocoa Krispies|Cocoa Krispie|Cocoa Krispieses	breakfast cereal	UK+USA	?	7	hand
 Cocoroco(Boutrón)		?	?	?	6	wikidata
 Coco Shreddies	Coco Shreddie|Coco Shreddieses	breakfast cereal	UK	?	0	hand
 Cocoyam	cocoyam	?	?	?	7	wikidata
@@ -4464,7 +4464,7 @@ Cornish Gilliflower		fruit	?	?	3	wikidata
 Cornish ice cream		pudding	?	?	3	wikidata
 Cornish pasty	pasty|Cornish pasties|pasties|oggie|oggies|British pasty|pasteija|pastey|pastie	dish	UK	?	31	hand
 Cornish wafer	Cornish wafer biscuit|Cornish wafers	biscuit	UK	?	0	app
-cornish yarg	cornish yargs|Cornish Yarg cheese|Yarg	cheese	UK	?	11	hand
+Cornish Yarg	Cornish Yargs|Cornish Yarg cheese|Yarg	cheese	UK	?	11	hand
 corn kernel	corn kernels|kernel|maize kernel	?	?	?	8	wikidata
 corn liquor	corn liquors	drink	?	?	0	hand
 cornmeal	cornmeals|Indian meal|corn grits|maize grits|maize meal	ingredient	none	?	18	hand
@@ -4597,7 +4597,7 @@ Crab jujube		?	China	?	4	wikidata
 crab legs	crab leg|king crab legs|king crab leg|crab legses|king crab legses	seafood	USA	?	0	hand
 Crab Louie	Crab Louis Salad|King of Salads	?	USA	?	8	wikidata
 crab meat	crab meats|crab flesh	seafood	none	?	15	hand
-crab rangoon	crab rangoons	dish	USA	?	11	hand
+crab Rangoon	crab Rangoons	dish	USA	?	11	hand
 crab sandwich	crab sandwiches	sandwich	UK	?	0	hand
 crab stick	crab sticks|seafood sticks|seafood stick|crab stickses|seafood stickses|imitation crab meat|krab	seafood	Japan	?	27	hand
 cracked wheat	broken wheat	?	?	?	5	wikidata
@@ -4774,7 +4774,7 @@ crumcake	crumcakes	biscuit	?	?	0	hand
 crumpet	crumpets	bread	UK	?	19	hand
 Crunch cream	Crunch cream biscuit|Crunch creams|Fox's crunch creams	biscuit	?	?	0	app
 Crunchie	Crunchies	sweets	UK	?	6	hand
-crunchy nut cornflakes	crunchy nut|crunchy nut cornflake|crunchy nut cornflakeses|crunchy nuts	breakfast cereal	UK	?	0	hand
+Crunchy Nut Cornflakes	crunchy nut|Crunchy Nut Cornflake|Crunchy Nut Cornflakeses|crunchy nuts	breakfast cereal	UK	?	0	hand
 Crush	Crush (drink)	?	Canada	?	9	wikidata
 crushed ice	cracked ice	?	?	?	5	wikidata
 crushed red pepper	CRP|red pepper flakes	herb or spice	none	?	10	wikidata
@@ -4822,12 +4822,12 @@ culatello with rind	culaccia	?	Italy	?	4	wikidata
 culinary foam	edible foam|foam|food foam	?	?	?	8	wikidata
 culinary herb	herb (culinary)	?	?	?	16	wikidata
 culinary history	history of cuisine|history of gastronomy	?	?	?	14	wikidata
-cullen skink	cullen skinks	soup	UK	?	16	hand
+Cullen skink	Cullen skinks	soup	UK	?	16	hand
 cultivated edible plant		?	?	?	10	wikidata
 Cultured meat	Cultured meats|cell-based meat|clean meat|cultivated meat|in vitro meat|lab-grown meat|synthetic meat	meat	none	?	51	hand
 cultured milk	Lab-grown dairy|cell-based dairy|cultivated milk|cultured dairy	?	?	?	3	wikidata
 Culurgiones	Culurgiones pasta	pasta	Italy	?	7	app
-cumberland pie	cumberland pies	dish	UK	?	0	hand
+Cumberland pie	Cumberland pies	dish	UK	?	0	hand
 Cumberland sauce		spread or sauce	UK	?	16	wikidata
 Cumberland sausage	Cumberland sausages	meat	UK	?	9	hand
 cumian	thick wheat noodles	?	China	?	7	wikidata
@@ -5316,7 +5316,7 @@ Dots		?	?	?	3	wikidata
 doubanjiang		spread or sauce	China	?	16	wikidata
 Double Decker	Double Deckers	sweets	UK	?	3	hand
 Double Down		?	?	?	4	wikidata
-double gloucester	double gloucesters	cheese	UK	?	24	hand
+double Gloucester	double Gloucesters	cheese	UK	?	24	hand
 Double ka meetha		?	India	?	10	wikidata
 Doublemint		?	USA	?	8	wikidata
 doubles		sandwich	Trinidad and Tobago	?	8	wikidata
@@ -5555,7 +5555,7 @@ egg pasta	fresh pasta|wholewheat pasta|egg pastas|fresh pastas|wholewheat pastas
 Eggplant Caviar	aubergine caviar|brinjal caviar	spread or sauce	Iran	?	11	wikidata
 eggplant kebab	patlıcan kebabı|patlıcanlı kebap	?	Turkey	?	9	wikidata
 eggplant papoutsaki		?	?	?	10	wikidata
-eggplant parmesan	aubergine parmigiana|eggplant parmesans|aubergine parmigianas	dish	Italy	?	0	hand
+eggplant Parmesan	aubergine parmigiana|eggplant Parmesans|aubergine parmigianas	dish	Italy	?	0	hand
 egg replacer	egg replacers	ingredient	none	?	0	hand
 egg roast	mutta roast|mutta varattiyath	?	?	?	7	wikidata
 egg roll	egg rolls|egg rollses	dish	USA	?	19	hand
@@ -6384,7 +6384,7 @@ Fromager d'Affinois		cheese	France	?	3	wikidata
 Fronsac AOC		?	?	?	7	wikidata
 Fronton AOC		?	?	?	7	wikidata
 Frooti		?	India	?	3	wikidata
-froot loops	froot loop|froot loopses|Fruit Loops	breakfast cereal	USA	?	16	hand
+Froot Loops	Froot Loop|Froot Loopses|Fruit Loops	breakfast cereal	USA	?	16	hand
 Frosé		?	?	?	3	wikidata
 Frosted Flakes	Frosted Flake|Frosted Flakeses|Frosted Flakes of Corn|Sugar Frosted Flakes	breakfast cereal	USA	?	15	hand
 Frosted Mini-Wheats	Frosted Wheats|Mini Max|Mini-Wheats|Toppas	?	?	?	4	wikidata
@@ -6427,7 +6427,7 @@ fruit kissel		pudding	?	?	4	wikidata
 fruit loaf	fruit loafs	bread	UK	?	0	hand
 fruit of Maloideae		fruit	none	?	5	wikidata
 Fruitopia		?	USA	?	4	wikidata
-fruit pastilles	fruit pastille|fruit pastilleses	sweets	UK	?	0	hand
+Fruit Pastilles	Fruit Pastille|Fruit Pastilleses	sweets	UK	?	0	hand
 fruit pie	fruit pies	pudding	none	?	0	hand
 fruit pizza		pudding	?	?	6	wikidata
 fruit platter	fruit platters	dish	none	?	0	hand
@@ -6564,7 +6564,7 @@ Galette comtoise		?	?	?	3	wikidata
 galette-saucisse		?	France	?	5	wikidata
 Galho		?	India	?	4	wikidata
 Galia	sarda	fruit	none	?	11	wikidata
-galia melon	galia melons	fruit	none	?	0	hand
+Galia melon	Galia melons	fruit	none	?	0	hand
 Galician bread	IGP Pan Gallego|Pan galego	bread	Spain	?	6	wikidata
 Galician empanada		pasta	?	?	5	wikidata
 Galician wine		?	?	?	4	wikidata
@@ -7034,7 +7034,7 @@ grain whisky		?	?	?	13	wikidata
 Gramigna	Gramigna pasta	pasta	Italy	?	4	app
 Grana	Grana Cheese	cheese	Italy	?	8	app
 Granada		?	?	?	5	wikidata
-grana padano	grana padanoes|grana padanos|Grana Padanno|Grana Padano PDO|Grana Padano cheese|Granna Padanno|Granna Padano	cheese	Italy	?	39	hand
+Grana Padano	Grana Padanoes|Grana Padanos|Grana Padanno|Grana Padano PDO|Grana Padano cheese|Granna Padanno|Granna Padano	cheese	Italy	?	39	hand
 Gran Canaria	DOP Gran Canaria	?	?	?	4	wikidata
 grandma pizza		?	USA	?	8	wikidata
 Grand Marnier	Grand Marniers	drink	France	?	20	hand
@@ -8093,7 +8093,7 @@ Jambonneau		?	?	?	3	wikidata
 jambon persillé		?	?	?	3	wikidata
 James Grieve		fruit	none	?	10	wikidata
 Jameson	Jamesons|Jameson Irish Whiskey	drink	Ireland	?	27	hand
-jammie dodger	jammie dodgers|Jammie Dodger biscuit|Jammy Dodger	biscuit	UK	?	6	hand
+Jammie Dodger	Jammie Dodgers|Jammie Dodger biscuit|Jammy Dodger	biscuit	UK	?	6	hand
 Jammy wheels	Jammy wheels biscuit	biscuit	UK	?	0	app
 jamón asado	xamón asado	?	Spain	?	3	wikidata
 Jamón Dehesa de Extremadura		?	?	?	3	wikidata
@@ -8154,7 +8154,7 @@ Jello salad		pudding	USA	?	5	wikidata
 Jello shot	Gelatin shot|Gelatin shots|Gelatini|Jello shot cocktail|Jelly shot|Jelly shots	drink	?	?	5	app
 jelly	jellies|gelée	pudding	UK+USA	?	12	hand
 jelly and ice cream	jelly and ice creams	pudding	UK	?	0	hand
-jelly babies	jelly baby|jelly babie|jelly babieses	sweets	UK	?	8	hand
+Jelly Babies	jelly baby|Jelly Babie|Jelly Babieses|jelly babies	sweets	UK	?	8	hand
 jelly beans	jelly bean|jelly beanses	sweets	USA	?	25	hand
 jellyfish	jellyfishes	seafood	none	?	0	hand
 jellyfish as food	edible jellyfish|jellyfish flesh|jellyfish meat	?	?	?	12	wikidata
@@ -9361,7 +9361,7 @@ Lamprais		?	Sri Lanka	?	6	wikidata
 Lampredotto		?	Italy	?	17	wikidata
 Lamugin	Housa beer	?	Ghana	?	5	wikidata
 Lanark Blue	Lanark Blue cheese	cheese	UK	?	6	app
-lancashire cheese	lancashire|lancashire cheeses|lancashires|Beacon Fell Traditional Lancashire Cheese|Creamy Lancashire|Crumbly Lancashire|Lancashire Black Bomb|Lancashire Bomb|Lancashire crumbly|Lancashire tasty|Tasty Lancashire	cheese	UK	?	16	hand
+Lancashire cheese	lancashire|Lancashire cheeses|lancashires|Beacon Fell Traditional Lancashire Cheese|Creamy Lancashire|Crumbly Lancashire|Lancashire Black Bomb|Lancashire Bomb|Lancashire crumbly|Lancashire tasty|Tasty Lancashire	cheese	UK	?	16	hand
 Lancashire hotpot	hotpot|Lancashire hotpots|hotpots	dish	UK	?	33	hand
 Landjäger		meat	Switzerland	?	12	wikidata
 Landsberger Reinette	Surprise	fruit	none	?	8	wikidata
@@ -9708,7 +9708,7 @@ lobster sauce		spread or sauce	?	?	5	wikidata
 lobster soup		soup	?	?	3	wikidata
 lobster stew	Caldereta de langosta	soup	Spain	?	5	wikidata
 lobster tail	lobster tails|lobster tailses	seafood	none	?	0	hand
-lobster thermidor	lobster thermidors	seafood	France	?	18	hand
+lobster Thermidor	lobster Thermidors	seafood	France	?	18	hand
 Lobster Yee Mein		?	China	?	3	wikidata
 Locho		?	India	?	5	wikidata
 Loco moco	Loco mocoes|Loco mocos	dish	USA	?	28	hand
@@ -9815,7 +9815,7 @@ lucanica		meat	?	?	7	wikidata
 luchi		bread	Bangladesh+India	?	10	wikidata
 Lucien Gaudin Cocktail	Lucien Gaudin Cocktail cocktail	drink	?	?	0	app
 Lucifer		?	Belgium	?	3	wikidata
-lucky charms	lucky charm|lucky charmses|Lucky Charms cereal	breakfast cereal	USA	?	6	hand
+Lucky Charms	Lucky Charm|Lucky Charmses|Lucky Charms cereal	breakfast cereal	USA	?	6	hand
 Lucky iron fish		?	?	?	10	wikidata
 Lucky Me!		?	?	?	3	wikidata
 Lucozade	Lucozades	drink	UK	?	10	hand
@@ -10453,7 +10453,7 @@ Mekitsa		bread	Bulgaria	?	17	wikidata
 Mekupelet		?	Israel	?	3	wikidata
 Melanzane al cioccolato		pudding	?	?	4	wikidata
 Melba apple	Melba	fruit	none	?	10	wikidata
-melba toast	melba toasts	biscuit	UK	?	12	hand
+Melba toast	Melba toasts	biscuit	UK	?	12	hand
 Melktert	Melkterts	pudding	South Africa	?	20	hand
 mellorine		?	?	?	3	wikidata
 Mello Yello		?	?	?	10	wikidata
@@ -11898,9 +11898,9 @@ Paddle Pop		pudding	?	?	5	wikidata
 Paddraccio		?	Italy	?	3	wikidata
 Paddy Whiskey		?	Ireland	?	6	wikidata
 pa de pagès		bread	Spain	?	8	wikidata
-padron pepper	padron peppers|padron pepperses	fruit+vegetable	Spain	green	16	hand
+Padron pepper	Padron peppers|Padron pepperses	fruit+vegetable	Spain	green	16	hand
 pad see ew	pad see ews	dish	Thailand	?	0	hand
-pad thai	pad thais	dish	Thailand	?	43	hand
+pad Thai	pad Thais	dish	Thailand	?	43	hand
 paella	paellas	dish	Spain	?	74	hand
 paelya		?	?	?	6	wikidata
 Pag	Pag cheese|Paski sir	cheese	Croatia	?	16	app
@@ -12465,7 +12465,7 @@ Pepparkakor	Pepparkakor biscuit	biscuit	Sweden	?	0	app
 pepper	bell pepper|sweet pepper|capsicum|peppers|bell peppers|sweet peppers|capsicums	fruit+vegetable	none	red+green+yellow+orange	68	hand
 peppercorn sauce	black pepper gravy|black pepper sauce	spread or sauce	France	?	9	wikidata
 peppered steak	steak and peppercorn sauce|peppered steaks|steak and peppercorn sauces	dish	none	?	0	hand
-pepper jack	pepper jacks	cheese	USA	?	0	hand
+pepper Jack	pepper Jacks	cheese	USA	?	0	hand
 pepper jack cheese		cheese	USA	?	4	wikidata
 pepper jelly		?	?	?	4	wikidata
 peppermint	peppermints|mint chocolate|After Eight|peppermintses|mint chocolates|After Eights|After Eight mint chocolate	sweets	none	?	24	hand
@@ -12513,7 +12513,7 @@ perry	perries|must	drink	UK	?	47	hand
 Persian		?	Canada	?	7	wikidata
 Persian wine		?	?	?	6	wikidata
 persillade		spread or sauce	France	?	9	wikidata
-persimmon	sharon fruit|persimmons|sharon fruits|kaki	fruit	none	orange	52	hand
+persimmon	Sharon fruit|persimmons|Sharon fruits|kaki	fruit	none	orange	52	hand
 persimmon leaf tea	gamnip-cha	?	Korea	?	4	wikidata
 Persimmon pudding		pudding	USA	?	5	wikidata
 Persimmon vinegar		?	Korea	?	3	wikidata
@@ -12745,7 +12745,7 @@ pink custard	pink custards	pudding	UK	?	0	hand
 Pinkel		meat	Germany	?	15	wikidata
 pink gin	pink gins|Pink Vodka|Pink gin cocktail	drink	?	?	6	hand
 Pink lady	Pink Shimmy|Pink lady cocktail	drink	UK	?	9	app
-pink lady apple	pink lady apples	fruit	none	?	0	hand
+Pink Lady apple	Pink Lady apples	fruit	none	?	0	hand
 pink peppercorn	pink peppercorns|baie rose|pink berries|pink berry|pink pepper	herb or spice	none	?	16	hand
 Pink Pineapple	Pink Pineapple cocktail	drink	?	?	0	app
 pink salmon	pink salmons|humpback salmon|humpie	seafood	none	?	47	hand
@@ -13095,7 +13095,7 @@ porterhouse steak	porterhouse|porterhouse steaks|porterhouses	meat	none	?	0	hand
 portobello	portabella|portobelloes|portabellas|portobellos	vegetable	none	brown	0	hand
 Porto flip	Porto flip cocktail	drink	Portugal	?	12	app
 Portokalopita		cake	Greece	?	10	wikidata
-port salut	port saluts|Entrammes cheese|Port Salut cheese|Port du Salut|Port-du-Salut cheese|Société Anonyme des Fermiers Réunis	cheese	France	?	20	hand
+Port Salut	Port Saluts|Entrammes cheese|Port Salut cheese|Port du Salut|Port-du-Salut cheese|Société Anonyme des Fermiers Réunis	cheese	France	?	20	hand
 Port sausage	Sosis bandari	?	Iran	?	8	wikidata
 Portuguese sauce		?	Macau	?	6	wikidata
 Portuguese sweet bread	Hawaiian roll	?	Portugal	?	7	wikidata
@@ -13695,7 +13695,7 @@ red kale	red kales	vegetable	none	red	0	hand
 Red Kola		?	UK	?	5	wikidata
 red kuri squash		vegetable	none	?	10	wikidata
 Red leaf Lettuce	Redina Lettuce	vegetable	none	?	3	wikidata
-red leicester	red leicesters|Leicester|Leicester cheese|Leicestershire cheese|Red Leicester cheese|Red lester	cheese	UK	?	18	hand
+red Leicester	red Leicesters|Leicester|Leicester cheese|Leicestershire cheese|Red Leicester cheese|Red lester	cheese	UK	?	18	hand
 red lemonade	red lemonades	drink	?	?	0	hand
 Redlove Era		fruit	none	?	7	wikidata
 red meat	red meats|red|reds	meat	none	?	33	hand
@@ -13837,7 +13837,7 @@ rice flour	rice flours|rice powder	grain	none	?	45	hand
 rice hulls	Rice husk biofuel|rice chaff|rice chaffs|rice husks	?	?	?	12	wikidata
 Rice Jamblang	Sega Jamblang	?	Indonesia	?	7	wikidata
 Rice Krispie cake	rice crispy cake|Rice Krispie cakes|rice crispy cakes	cake	UK	?	0	hand
-rice krispies	rice krispie|rice krispieses|Rice Bubbles	breakfast cereal	USA	?	9	hand
+Rice Krispies	Rice Krispie|Rice Krispieses|Rice Bubbles	breakfast cereal	USA	?	9	hand
 Rice Krispies Treats		?	USA	?	10	wikidata
 rice lengko		?	Indonesia	?	11	wikidata
 rice milk	rice milks	drink	none	?	35	hand
@@ -14613,7 +14613,7 @@ Savory rice pudding	Uánn-kué|Wan Guo|Wan Kuo	?	Taiwan	?	6	wikidata
 savoury		?	UK	?	4	wikidata
 savoury mince	savoury minces	dish	UK	?	0	hand
 savoury pie		?	?	?	5	wikidata
-savoy cabbage	savoy cabbages	vegetable	none	green	0	hand
+Savoy cabbage	Savoy cabbages	vegetable	none	green	0	hand
 Savoy wine		?	?	?	4	wikidata
 Savstaholm		fruit	none	?	4	wikidata
 sayadieh	siyyadiyya	?	?	?	9	wikidata
@@ -14700,11 +14700,11 @@ Scorcolga	scordolea	spread or sauce	?	?	4	wikidata
 Scorpion bowl	Mother of all drinks|Scorpion bowl cocktail|Scorpion cocktail	drink	?	?	0	app
 Scotch ale		?	UK	?	7	wikidata
 Scotch and soda	Scotch and soda cocktail|Whiskey and soda|Whiskey soda|Whisky and soda|Whisky soda	drink	UK	?	8	app
-scotch bonnet	scotch bonnets	fruit+vegetable	none	red	0	hand
+Scotch bonnet	Scotch bonnets	fruit+vegetable	none	red	0	hand
 Scotch broth	Scotch broths	soup	UK	?	10	hand
 Scotch C.T.S.		?	Belgium	?	3	wikidata
 scotched collops	scotched collop|scotched collopses	dish	UK	?	0	hand
-scotch egg	scotch eggs	egg	UK	?	29	hand
+Scotch egg	Scotch eggs	egg	UK	?	29	hand
 Scotch fillet	Scotch fillets	meat	?	?	0	hand
 Scotch finger	Scotch fingers	biscuit	?	?	0	hand
 Scotch pie	mutton pie|Scotch pies|mutton pies	dish	UK	?	13	hand
@@ -14937,7 +14937,7 @@ sheqerpare		?	?	?	3	wikidata
 Sher Berinj		?	Afghanistan	?	5	wikidata
 sherbert	sherberts	pudding	?	?	0	hand
 sherbet	sherbets|sharbat|shorbot|şerbet	sweets	Iran+Turkey+UK	?	49	hand
-sherbet lemons	sherbet lemon|sherbet lemonses	sweets	UK	?	0	hand
+Sherbet Lemons	Sherbet Lemon|Sherbet Lemonses	sweets	UK	?	0	hand
 Sheridan's		?	Ireland	?	13	wikidata
 sherry	sherries|sherry wine	drink	Spain	?	56	hand
 Sherry cobbler	Sherry cobbler cocktail	drink	?	?	4	app
@@ -15519,7 +15519,7 @@ Spatlo		sandwich	South Africa	?	6	wikidata
 Spätzle	Spätzle pasta	pasta	Germany	?	38	app
 spearmint	peppermint leaf|spearmints|peppermint leafs	herb or spice	none	?	0	hand
 Special Brew	Carlsberg Special Brew|Special Brews|Carlsberg Special Brews	drink	?	?	0	hand
-special K	special Ks|Special K cereal|Special K cereals	breakfast cereal	USA	?	7	hand
+Special K	Special Ks|Special K cereal|Special K cereals	breakfast cereal	USA	?	7	hand
 special sauce	Big Mac sauce|special sauces|Big Mac sauces	spread or sauce	?	?	0	hand
 specialty coffee		?	?	?	16	wikidata
 Specjal beer		?	Poland	?	4	wikidata
@@ -15640,7 +15640,7 @@ stack of potato chips		?	?	?	3	wikidata
 stäerzelen		?	?	?	3	wikidata
 Staffordshire cheese		?	UK	?	3	wikidata
 Staffordshire oatcake	Derbyshire oatcake|Staffordshire oatcakes|Derbyshire oatcakes	bread	UK	?	4	hand
-saint agur	saint agurs	cheese	France	?	0	hand
+Saint Agur	Saint Agurs	cheese	France	?	0	hand
 Saint Agur Blue	Saint Agur Blue cheese	cheese	France	?	12	app
 Saint Albray	Saint Albray cheese	cheese	France	?	9	app
 Stamp and Go		?	?	?	4	wikidata
@@ -15676,7 +15676,7 @@ steak and kidney pie	steak and kidney pies	dish	UK	?	15	hand
 steak and kidney pudding	steak and kidney puddings	dish	UK	?	8	hand
 steak and mushroom pie	steak and mushroom pies	dish	UK	?	0	hand
 steak and oyster pie		?	UK	?	6	wikidata
-steak and stilton pie	steak and stilton pies	dish	UK	?	0	hand
+steak and Stilton pie	steak and Stilton pies	dish	UK	?	0	hand
 steak au poivre		?	France	?	9	wikidata
 steak bake	steak bakes	dish	UK	?	0	hand
 Steak Diane		?	USA	?	7	wikidata
@@ -15744,7 +15744,7 @@ stimulant foodstuff		?	?	?	11	wikidata
 Sting Energy Drink	Sting|Sting energy	?	?	?	4	wikidata
 Stinger	Stinger cocktail	drink	USA	?	11	app
 stingless bees honey	meliponic honey|stingless bee honey	?	?	?	3	wikidata
-stinking bishop	stinking bishops|Stinking Bishop cheese	cheese	UK	?	9	hand
+Stinking Bishop	Stinking Bishops|Stinking Bishop cheese	cheese	UK	?	9	hand
 stinky tofu	stinky tofus	dish	China+Taiwan	?	26	hand
 Stip		?	Netherlands	?	3	wikidata
 Stippgrütze	Wurstebrei	?	Germany	?	6	wikidata
@@ -16331,7 +16331,7 @@ Tarte al d'jote		?	?	?	6	wikidata
 tarte à l'oignon	onion tart	?	?	?	4	wikidata
 Tarte Bourdaloue		?	France	?	6	wikidata
 tarte flambée	tarte flambées	dish	France+Germany	?	33	hand
-tarte tatin	tarte tatins	pudding	France	?	36	hand
+tarte Tatin	tarte Tatins	pudding	France	?	36	hand
 Tarte Tropézienne	Tarte Tropezienne	?	France	?	11	wikidata
 tartiflette	tartiflettes	dish	France	?	21	hand
 tartlet		?	none	?	13	wikidata
@@ -16346,7 +16346,7 @@ Tasso ham		?	?	?	7	wikidata
 tataki gobō		herb or spice	Japan	?	4	wikidata
 tatami iwashi		?	?	?	6	wikidata
 Tatar böreği		?	Turkey	?	6	wikidata
-tater tots	tater tot|tater totses|tots	dish	USA	?	19	hand
+Tater Tots	Tater Tot|Tater Totses|tots	dish	USA	?	19	hand
 Tatra		?	Poland	?	4	wikidata
 Tatranky		?	?	?	4	wikidata
 Tatratea	Tatranský čaj	?	Slovakia	?	5	wikidata
@@ -16542,7 +16542,7 @@ Thong muan		?	Thailand	?	5	wikidata
 thong yip	thong yib	?	Thailand	?	9	wikidata
 thong yot	buah tanjung|thong yod|tong yod	pudding	Thailand	?	8	wikidata
 Thoran	Poriyal|upperi	?	India	?	14	wikidata
-thousand island dressing	thousand island|thousand island dressings|thousand islands|Sophia LaLonde	spread or sauce	USA	?	27	hand
+Thousand Island dressing	thousand island|Thousand Island dressings|thousand islands|Sophia LaLonde	spread or sauce	USA	?	27	hand
 Thousand-year Rose		?	?	?	11	wikidata
 Three Dots and a Dash	Three Dots and a Dash cocktail	drink	?	?	0	app
 Three Fried Stuffed Treasures		?	China	?	3	wikidata
@@ -17052,7 +17052,7 @@ turkey breast	turkey breasts	meat	none	?	0	hand
 turkey burger	turkey burgers	meat	USA	?	0	hand
 turkey club	turkey clubs	sandwich	USA	?	0	hand
 turkey dinner	turkey dinners	dish	none	?	0	hand
-turkey dinosaurs	turkey dinosaur|turkey dinosaurses	dish	UK	?	0	hand
+Turkey Dinosaurs	Turkey Dinosaur|Turkey Dinosaurses	dish	UK	?	0	hand
 turkey leg	turkey legs	meat	none	?	0	hand
 turkey meat	turkey meats|turkey as food|turkey flesh	meat	none	?	28	hand
 turkey mince	ground turkey|minced turkey|turkey minces|ground turkeys|minced turkeys	meat	none	?	3	hand
@@ -17102,7 +17102,7 @@ TV dinner	microwave meal|frozen dinner|TV dinners|microwave meals|frozen dinners
 Tvishi	Tvishi (wine)	?	Georgia	?	5	wikidata
 Tvorog	Tvaroh|Tvaroh cheese|Tvorog cheese|Twaróg|Varske|tvarog	cheese	Russia	?	25	app
 Tvøst og spik		?	Faroe Islands	?	4	wikidata
-twelfth day cake	twelfth day cakes	cake	UK	?	0	hand
+Twelfth Day cake	Twelfth Day cakes	cake	UK	?	0	hand
 twice cooked pork		?	China	?	16	wikidata
 twiglets	twiglet|twigletses	snack	UK	?	12	hand
 Twinkie	Twinkies|Twinkieses	cake	USA	?	21	hand
@@ -17322,7 +17322,7 @@ VDP		?	?	?	4	wikidata
 veal	vale|veals|vales|calf meat	meat	none	?	45	hand
 Veal Orloff	French-style meat|Veal Orlov|Veal Prince Orloff|Veal Prince Orlov	?	France	?	13	wikidata
 Veal Oscar		?	?	?	4	wikidata
-veal parmesan	veal milanese|veal parmesans|veal milaneses	dish	Italy	?	0	hand
+veal Parmesan	veal milanese|veal Parmesans|veal milaneses	dish	Italy	?	0	hand
 Vecchia Romagna		?	?	?	5	wikidata
 Vecchio Amaro del Capo		?	Italy	?	4	wikidata
 vegan cheese	vegan cheeses|plant-based cheese	cheese	none	?	17	hand

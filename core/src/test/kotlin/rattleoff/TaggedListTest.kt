@@ -39,7 +39,6 @@ class TaggedListTest {
         assertEquals("red insects", Prompt(listOf(rules.tags[1], rules.tags[2])).text("animals"))
         assertEquals("animals beginning with L", Prompt(emptyList(), 'L').text("animals"))
         assertEquals("Red insects", dealt(1, 2).quiz.title)
-        assertEquals(listOf("Mammals", "Beginning with L"), Prompt(listOf(rules.tags[0]), 'L').parts())
     }
 
     @Test
@@ -67,7 +66,7 @@ class TaggedListTest {
 
     @Test
     fun `a letter goes by the name that was typed`() {
-        assertEquals("king of beasts", dealt(0, letter = 'K').name("king of beasts"))
+        assertEquals("King of beasts", dealt(0, letter = 'K').name("king of beasts"))
         assertNull(dealt(0, letter = 'K').name("lion"))
         assertEquals("“Lion” doesn’t begin with K", dealt(0, letter = 'K').whyNot("lion"))
     }

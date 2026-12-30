@@ -8,7 +8,7 @@ import { showMyRecords } from "./records.js";
 import { SettingsPicker, SoundControls, Switch } from "./settings.js";
 import { TeamForm } from "./team-form.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, byCategory, colourOf, Countdown, countInText, el, leaderboard, listed, mostFor, placeOf, placeRow, pointsText, quizSections, showDealt, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
+import { $, byCategory, colourOf, Countdown, countInText, el, leaderboard, listed, mostFor, placeOf, placeRow, pointsText, quizSections, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
 import { nextIn, PhoneTournament, pickNote } from "./tournament.js";
 
 followDevice();
@@ -162,7 +162,6 @@ function render(previous, previousStage) {
   }
   if (view !== "lobby") $("records").close();
   if (view === "lobby") renderLobby();
-  if (view === "dealt") renderDealt();
   if (view === "lobby" || phase === "finished") renderScores();
   if (phase === "countdown") {
     if (moved) board.reset(quiz);
@@ -200,13 +199,6 @@ function renderLobby() {
   $("start").disabled = !state.selected || state.teamHasCompany;
   $("tournament-open").hidden = state.players.length < 2 || state.teamHasCompany;
   renderRepeats(state.repeats);
-}
-
-function renderDealt() {
-  const isHost = state.hostId === me;
-  showDealt(library.find(({ id }) => id === state.selected), quiz, state.options);
-  $("dealt-host").hidden = !isHost;
-  $("dealt-note").textContent = isHost ? "" : "Get ready";
 }
 
 /** Ticks the quizzes that someone here has played before. */
@@ -253,7 +245,7 @@ function renderRound(finished) {
   const total = mostFor(quiz, state.players);
   const isHost = state.hostId === me;
   const passing = quiz.potato && !finished;
-  $("round-title").hidden = !quiz.parts.length;
+  $("round-title").hidden = !library.find(({ id }) => id === state.selected)?.isDealt;
   $("round-title").textContent = quiz.title;
   $("play-bar").hidden = finished;
   $("results").hidden = !finished;
@@ -322,9 +314,6 @@ const myTurn = () => state?.phase === "playing" && state.potato?.holder === me;
 $("quiz").onchange = () => connection.send("select", { id: $("quiz").value });
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
-$("go").onclick = () => connection.send("start");
-$("deal").onclick = () => connection.send("deal");
-$("undeal").onclick = () => connection.send("lobby");
 $("another").onclick = () => connection.send("lobby");
 $("tournament-open").onclick = () => connection.send("tournament");
 /* Laptops: a real keyboard, and room to show more. */

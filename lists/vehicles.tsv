@@ -2078,7 +2078,7 @@ train ferry	train ferries|car ferry|Car ferrie	goods	water	0	motor	27	hand
 training ship	training ships	military	water	0	motor	0	hand
 trajinera	trajineras	passengers	water	0	people	4	hand
 tram	streetcar|trolley car|trams|streetcars|trolley cars	passengers	land	more	motor	0	hand
-transit van	Transit|transit vans|Transits	goods	land	4	motor	0	hand
+Transit van	Transit|Transit vans|Transits	goods	land	4	motor	0	hand
 transport plane	cargo plane|transport planes|cargo planes	military	air	?	motor	0	hand
 travois	travoi|travoises|travoise|travoy	goods	land	0	animal	21	hand
 treasure ship	treasure ships	goods	water	0	wind	0	hand

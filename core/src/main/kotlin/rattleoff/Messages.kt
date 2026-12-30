@@ -54,10 +54,6 @@ sealed interface Request {
     @Serializable @SerialName("start")
     data object Start : Control
 
-    /** Swaps the prompt that was dealt for another. */
-    @Serializable @SerialName("deal")
-    data object Deal : Control
-
     @Serializable @SerialName("end")
     data object End : Control
 
@@ -128,8 +124,6 @@ sealed interface Update {
         val potato: Boolean,
         val pickClue: Boolean,
         val slots: List<Blank>,
-        /** What was dealt, a part at a time, if the prompt is new every round. */
-        val parts: List<String>,
     ) : Update
 
     @Serializable @SerialName("guess")
@@ -141,8 +135,6 @@ sealed interface Update {
         val remaining: Long?,
         val selected: String?,
         val options: Options,
-        /** Whether there's a prompt waiting to be played or swapped for another. */
-        val dealt: Boolean,
         val players: List<PlayerSummary>,
         val hostId: Int?,
         /** Each person's best at the selected quiz, the highest first. */
@@ -281,7 +273,6 @@ fun LibraryQuiz.board(options: Options, asked: List<Slot>) = with(quiz) {
         potato = options.potato,
         pickClue = pickClue,
         slots = blanks,
-        parts = parts,
     )
 }
 
@@ -318,7 +309,6 @@ fun Game.stateFor(viewer: Player?): Update.State {
         remaining = remaining,
         selected = selected?.id,
         options = options,
-        dealt = isDealt,
         players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it), earnedBy(it), teamOf(it)?.members) },
         hostId = host?.id,
         bests = shownBests,

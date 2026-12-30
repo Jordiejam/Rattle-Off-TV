@@ -272,17 +272,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         clearDraw()
     }
 
-    /** Swaps the prompt that was dealt for another. */
-    fun dealAgain() {
-        if (isDealt && tournament == null) deal()
-    }
-
-    private fun deal() {
-        selected = selected?.deal(options)
-        clearDraw()
-    }
-
-    /** Puts a prompt that was dealt back, to choose how to play the next one. */
+    /** Puts a prompt that was dealt back, until the next round. */
     private fun undeal() {
         val quiz = selected?.takeIf { it.isDealt } ?: return
         selected = LibraryQuiz(quiz.dealer!!)
@@ -320,9 +310,6 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (selected?.id != pick.quiz.id || options.potato != pick.potato) prepare(pick.quiz, pick.quiz.quiz.usualOptions().copy(timed = true, potato = pick.potato))
     }
 
-    /** Whether there's a prompt waiting to be played or swapped. */
-    val isDealt get() = phase == Phase.LOBBY && selected?.isDealt == true
-
     private fun clearDraw() {
         asked = selected?.quiz?.takeIf { it.draw == null }?.slots.orEmpty()
         drawn = asked.indices.toList()
@@ -340,7 +327,6 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     fun choose(options: Options) {
         if (phase != Phase.LOBBY || tournament != null || selected?.allows(options) != true) return
         this.options = options
-        undeal()
     }
 
     /** The library no longer has this quiz as it was. If it's the same quiz [movedTo] another pack, a round of it carries on as that. */
@@ -358,7 +344,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         }
     }
 
-    /** Starts a round. If the quiz is one that's dealt, that comes first, for everyone to see what they've got. */
+    /** Starts a round, or another of the same. If the quiz is one that's dealt, each has its own prompt. */
     fun start() {
         if (phase != Phase.LOBBY && phase != Phase.FINISHED) return
         if (teamHasCompany) return
@@ -366,11 +352,9 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (tournament != null && (phase == Phase.FINISHED || tournament?.next == null)) return
         if (isRetired) return backToLobby()
         if (selected == null || everyone.none { it.connected }) return
-        if (selected!!.dealer != null && !isDealt) {
-            if (phase == Phase.FINISHED) backToLobby()
-            deal()
-            // Nobody gets to turn one down in a tournament.
-            if (tournament == null) return
+        if (selected!!.dealer != null) {
+            selected = selected!!.deal(options)
+            clearDraw()
         }
         everyone.removeAll { !it.connected }
         everyone.forEach { it.startRound(barredFor(it)) }

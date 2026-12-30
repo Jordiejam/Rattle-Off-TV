@@ -183,7 +183,7 @@ bottle opener	bottle openers	turning	kitchen	no	32	hand
 bottle rack	bottle racks	pouring	kitchen	no	0	hand
 bottle stopper	cork|bottle stoppers|corks	gripping	kitchen	no	0	hand
 bow drill	bow drills	cutting	workshop	no	0	hand
-bowie knife	bowie knifes	cutting	workshop	no	27	hand
+Bowie knife	Bowie knifes	cutting	workshop	no	27	hand
 bowl	bowls	lifting	kitchen	no	0	hand
 bow saw	bow saws|Finn saw|bucksaw	cutting	workshop	no	17	hand
 box	crate|container|boxes|crates|containers	gathering	garden	no	0	hand
@@ -863,7 +863,7 @@ hair dryer	hairdryer|blow dryer|hood dryer|hair dryers|hairdryers|blow dryers|ho
 hair grip	hair clip|hair slide|bobby pin|hairpin|kirby grip|hair grips|hair clips|hair slides|bobby pins|hairpins|kirby grips	gripping	bathroom	no	0	hand
 hair straightener	hair straighteners|straighteners|flat iron|GHD|GHDs|hair iron|straightener|hair straightenerses|straightenerses|flat irons|GHDses|hair irons	smoothing	bathroom	yes	23	hand
 hair tweezers		?	?	?	2	wikidata
-halligan bar	Halligan|halligan tool|halligan bars|Halligans|halligan tools|hooligan tool	cutting	workshop	no	10	hand
+Halligan bar	Halligan|halligan tool|Halligan bars|Halligans|halligan tools|hooligan tool	cutting	workshop	no	10	hand
 hammer	claw hammer|framing hammer|hammers|claw hammers|framing hammers	hitting	workshop	no	13	hand
 hammer drill	SDS drill|rotary hammer|percussion drill|hammer drills|SDS drills|rotary hammers|percussion drills	making holes	workshop	yes	0	hand
 hammer tacker	hammer tackers	hitting	workshop	no	2	hand
@@ -1486,7 +1486,7 @@ posser	washing dolly|possers|washing dollies	cleaning	cleaning	no	0	hand
 post driver	post rammer|fence post driver|post drivers|post rammers|fence post drivers	hitting	garden	no	0	hand
 post hole borer	post hole borers	cutting	garden	yes	0	hand
 post hole digger	posthole digger|pole digger|post hole diggers|posthole diggers|pole diggers|post hole diggerses	digging	garden	no	4	hand
-post-it notes	Post-its|sticky notes|post-it note|Post-it|sticky note|post-it noteses|Post-itses|sticky noteses	writing	office	no	0	hand
+Post-it notes	Post-its|sticky notes|Post-it note|Post-it|sticky note|Post-it noteses|Post-itses|sticky noteses	writing	office	no	0	hand
 post level	line level|post levels|line levels	measuring	workshop	no	0	hand
 potato fork	potato forks	digging	garden	no	0	hand
 potato grater		?	?	?	2	wikidata
@@ -2051,7 +2051,7 @@ Tollekniv		?	?	?	6	wikidata
 tomahawk	tomahawks	cutting	garden	no	52	hand
 tomato knife	tomato knifes	cutting	kitchen	no	11	hand
 Tomato slicer		?	?	?	3	wikidata
-tommy bar	tommy bars	turning	workshop	no	0	hand
+Tommy bar	Tommy bars	turning	workshop	no	0	hand
 tongs	blacksmith's tongs|tong|blacksmith's tong|tongses|blacksmith's tongses|pair of tongs	gripping	workshop	no	30	hand
 tool belt	toolbelt|tool belts|toolbelts	protecting	workshop	no	0	hand
 tool bit	tool bits|Box tool	cutting	workshop	no	17	hand
@@ -2163,7 +2163,7 @@ wall plug	rawl plug|rawlplug|anchor|wall anchor|wall plugs|rawl plugs|rawlplugs|
 wall sander	drywall sander|plaster sander|wall sanders|drywall sanders|plaster sanders	smoothing	workshop	yes	0	hand
 war hammer	war hammers	hitting	workshop	no	34	hand
 warning sign	warning signs	protecting	workshop	no	0	hand
-warrington hammer	warrington hammers	hitting	workshop	no	0	hand
+Warrington hammer	Warrington hammers	hitting	workshop	no	0	hand
 washboard	washboards	cleaning	cleaning	no	0	hand
 washer	washers|washerses	joining	workshop	no	0	hand
 washing line	washing lines	cleaning	cleaning	no	0	hand
