@@ -72,5 +72,7 @@
 {"answer": "Kina", "hint": "Papua New Guinea"},
 {"answer": "Lek", "hint": "Albania"},
 {"answer": "Denar", "hint": "North Macedonia"},
-{"answer": "Mark", "accept": ["Convertible mark", "Marka"], "hint": "Bosnia and Herzegovina"}
+{"answer": "Mark", "accept": ["Convertible mark", "Marka"], "hint": "Bosnia and Herzegovina"},
+{"answer": "Florin", "hint": "Aruba"},
+{"answer": "Pataca", "hint": "Macau"}
 ]}
