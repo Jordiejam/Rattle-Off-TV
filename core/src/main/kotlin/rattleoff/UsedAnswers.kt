@@ -7,7 +7,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 /**
- * What each person has named before when playing alone, in quizzes with targets, and whether they may repeat it.
+ * What each person or team has named before when playing alone, in quizzes with targets, and whether they may repeat it.
  * It's remembered either way, so that turning the setting back on covers what they've already used.
  */
 class UsedAnswers(private val file: File) {

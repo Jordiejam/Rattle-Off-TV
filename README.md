@@ -47,7 +47,15 @@ The TV keeps every result, including when the app updates. "Leaderboard", on the
 
 When picking a quiz, a tick marks those that someone who has joined has played before, going by the same rounds as tries.
 
-Whoever is in charge of the game can remove people from the leaderboard on their phone.
+Whoever is in charge of the game can remove people and teams from the leaderboard on their phone.
+
+## Teams
+
+To play together on one phone, tap "New team" when you join, name it, and choose who's in it. They can be people who have played before or new ones. Next time, the team is there to tap.
+
+A team plays alone, so nothing can start while someone else has joined too, and nobody can join during its round. It has its own scores, first attempts and used "Name 5" answers, and never changes its members' best scores. Leaderboards mark which scores are a team's.
+
+"My records", on your phone, lists every quiz you've scored in, with your own best and the best of each team you played it in.
 
 ## Tournaments
 

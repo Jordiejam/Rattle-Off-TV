@@ -13,7 +13,8 @@ class GameTest {
     private var now = 0L
     private val folder = Files.createTempDirectory("rattle").toFile()
     private val scores = Scores(folder.resolve("rounds.json"))
-    private val game = Game(scores, UsedAnswers(folder.resolve("used.json"))) { now }
+    private val teams = Teams(folder.resolve("teams.json"))
+    private val game = Game(scores, UsedAnswers(folder.resolve("used.json")), teams) { now }
     private val quiz = LibraryQuiz("abc", Quiz("ABC", seconds = 60, slots = listOf(Slot("Alpha"), Slot("Bravo"), Slot("Charlie"))))
 
     private fun playing(vararg names: String): List<Player> {

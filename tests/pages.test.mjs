@@ -225,6 +225,43 @@ test("in hot potato an answer waits for its turn", async () => {
   await finish();
 });
 
+test("a team plays on one phone, and each member keeps the score", async () => {
+  const page = await open("/?player=");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.click("#team-new");
+  await page.fill("#team-name", "Crew");
+  await page.fill("#team-add", "Dot");
+  await page.press("#team-add", "Enter");
+  await page.click('#team-form button:text-is("Join as a team")');
+  await says(page, "#team-note", "at least two");
+  // Someone typed but not added still counts.
+  await page.fill("#team-add", "Eve");
+  await page.click('#team-form button:text-is("Join as a team")');
+  await says(page, "#lobby-note", "Dot and Eve, pick a quiz");
+  await pickOnTv("One", "Plain");
+  const fay = await phone("Fay", "2");
+  await says(tv, "#lobby-note", "Teams play alone");
+  assert.equal(await tv.locator("#start").isDisabled(), true);
+  await fay.click('[data-view="lobby"] .leave');
+  await tv.locator("#start:enabled").waitFor();
+  await start(page);
+  await answer(page, "alpha");
+  await page.click("#give-up");
+  await says(tv, "#verdict", "Crew got 1 of 2");
+  await tv.click("#another");
+  await page.click('[data-view="lobby"] .leave');
+  // Members are people like any other, and the team is there to tap.
+  await says(page, "#teams button", "Crew");
+  await page.click('#people button:text-is("Eve")');
+  await page.click("#records-open");
+  await says(page, "#records-list .racer", "With Crew");
+  await says(page, "#records-list .racer", "1 / 2");
+  assert.equal(await page.locator("#records-list", { hasText: "My best" }).count(), 0);
+  await page.click('#records button:text-is("Close")');
+  assert.equal(await page.locator("#records").isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
 test("a tournament goes from vetoes to a champion", async () => {
   const ann = await phone("Ann");
   assert.equal(await tv.locator("#tournament-open").isVisible(), false);

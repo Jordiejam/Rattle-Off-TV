@@ -1,4 +1,4 @@
-import { $, byCategory, colourOf, el, pointsText } from "./ui.js";
+import { $, byCategory, colourOf, el, listed, pointsText } from "./ui.js";
 
 const POINTS = { place: "By place", share: "By answers" };
 const MOST_EACH = 3;
@@ -11,9 +11,6 @@ export const nextIn = (tournament) => tournament.lineup.find((pick) => !pick.pla
 export function pickNote({ lineup }, pick) {
   return `Quiz ${lineup.indexOf(pick) + 1} of ${lineup.length}, picked by ${pick.by}`;
 }
-
-/** "Ann", "Ann and Bob" or "Ann, Bob and Cat" */
-const listed = (names) => names.join(", ").replace(/, ([^,]*)$/, " and $1");
 
 const groupName = ({ category, subcategory }) => (subcategory ? `${category}: ${subcategory}` : category);
 const sameGroup = (a, b) => a.category === b.category && a.subcategory === b.subcategory;

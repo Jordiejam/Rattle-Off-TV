@@ -229,7 +229,7 @@ class GameServerTest {
         val other = screen()
         assertEquals(listOf("Ann"), other.await<Update.State>().players.map { it.name })
         other.send("""{"type":"join","name":"ann"}""")
-        assertEquals("ann", other.await<Update.NameTaken>().name)
+        assertEquals("ann", other.await<Update.Refused>().name)
         other.send("""{"type":"forget","name":"Bob"}""")
         other.send("""{"type":"join","name":"Cat"}""")
         other.await<Update.Joined>()

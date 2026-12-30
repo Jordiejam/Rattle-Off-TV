@@ -7,7 +7,7 @@ import { QuizShelf } from "./quiz-shelf.js";
 import { Remote } from "./remote.js";
 import { SettingsPicker, SoundControls } from "./settings.js";
 import { applyTheme, followButton, THEMES } from "./theme.js";
-import { $, colourOf, Countdown, countInText, el, guessReply, leaderboard, mostFor, pointsText, quizSections, recordText, scoreStrip, showOnly, showRecord, tableSection, viewOf, winsTable } from "./ui.js";
+import { $, colourOf, Countdown, countInText, el, guessReply, leaderboard, mostFor, pointsText, quizSections, recordText, scoreStrip, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
 import { nextIn, pickNote, TvTournament } from "./tournament.js";
 
 const CONFIRM_MILLIS = 3000;
@@ -205,16 +205,17 @@ function renderLobby() {
     chip.style.setProperty("--colour", colourOf(player));
     return chip;
   }));
-  $("start").disabled = !state.players.length || !state.selected;
+  $("start").disabled = !state.players.length || !state.selected || state.teamHasCompany;
   $("picked").textContent = shelf.find(state.selected)?.title ?? "";
   $("lobby-note").textContent = !state.players.length ? "Waiting for someone to join"
+    : state.teamHasCompany ? TEAMS_PLAY_ALONE
     : !state.selected ? "Pick a quiz"
     : state.options.potato && state.players.length > 1 ? "The most points wins"
     : state.options.potato ? (state.bests.length ? recordText(state.bests, quiz) : "No best score yet")
     : !state.options.timed ? "Not scored"
     : state.bests.length ? `Best: ${state.bests[0].score}/${quiz.slots.length} by ${state.bests[0].name}` : "No best score yet";
   if (shelf.instead === "leaderboard") openLeaderboard();
-  $("tournament-open").hidden = state.players.length < 2;
+  $("tournament-open").hidden = state.players.length < 2 || state.teamHasCompany;
   showSettings();
   shelf.mark();
   offerStart();
@@ -259,7 +260,7 @@ function renderRound(finished) {
   $("strip").replaceChildren(...scoreStrip(players, total));
   $("racers").replaceChildren(...leaderboard(players, { total, finished }));
   $("racers").hidden = solo;
-  $("again").hidden = Boolean(state.tournament);
+  $("again").hidden = Boolean(state.tournament) || state.teamHasCompany;
   $("another").textContent = !state.tournament ? "Pick another quiz" : nextIn(state.tournament) ? "Standings" : "Final standings";
   $("another").classList.toggle("primary", Boolean(state.tournament));
   for (const id of ["verdict", "after", "record", "source"]) $(id).hidden = !finished;

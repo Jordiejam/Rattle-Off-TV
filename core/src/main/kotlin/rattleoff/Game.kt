@@ -91,11 +91,24 @@ class Player(val id: Int, val name: String, val colour: Int) {
     }
 }
 
+/** Why someone couldn't join. */
+@Serializable
+enum class Refusal {
+    /** Someone else is playing under that name, or it's taken by someone a new team can't share it with. */
+    @SerialName("taken") TAKEN,
+
+    /** A team shares one phone, so it can't join anyone else. */
+    @SerialName("teamsPlayAlone") TEAMS_PLAY_ALONE,
+
+    /** They'd be interrupting a team's round. */
+    @SerialName("teamPlaying") TEAM_PLAYING,
+}
+
 /**
  * The rules. One round at a time: lobby, countdown, playing, finished.
  * Solo is simply a round with one player. Not thread-safe; [GameServer] takes turns.
  */
-class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, private val clock: () -> Long) {
+class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, private val teams: Teams, private val clock: () -> Long) {
     private val everyone = mutableListOf<Player>()
     private var nextId = 1
 
@@ -165,19 +178,58 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
 
     /**
      * Lets someone in, or back in if their [token] is known or they give the name of someone who has dropped out.
-     * Joining mid-round is fine. Returns null if someone else is playing under that name.
+     * Joining mid-round is fine, unless a team is playing. Returns null if there's a [refusal].
      */
     fun join(name: String, token: String?): Player? {
-        val cleanName = name.trim().take(MAX_NAME).trim().ifEmpty { "Player" }
-        val player = everyone.find { it.token == token }
-            ?: everyone.find { samePerson(it.name, cleanName) }?.also { if (it.connected) return null }
-            ?: Player(nextId++, usualSpelling(cleanName), tournament?.find(cleanName)?.colour ?: rarestColour()).also { everyone += it }
+        if (refusal(name, token) != null) return null
+        val cleanName = tidy(name).ifEmpty { "Player" }
+        val player = returning(cleanName, token) ?: Player(nextId++, usualSpelling(cleanName), tournament?.find(cleanName)?.colour ?: rarestColour()).also { everyone += it }
         player.connections++
         tournament?.enter(player)
         return player
     }
 
-    private fun usualSpelling(name: String) = scores.names.find { samePerson(it, name) } ?: name
+    private fun returning(cleanName: String, token: String?) = everyone.find { it.token == token } ?: everyone.find { samePerson(it.name, cleanName) }
+
+    /** Why someone can't join, or null if they can. */
+    fun refusal(name: String, token: String?): Refusal? {
+        val cleanName = tidy(name).ifEmpty { "Player" }
+        val returning = returning(cleanName, token)
+        val others = everyone.filter { it !== returning }
+        val inRound = phase == Phase.COUNTDOWN || phase == Phase.PLAYING
+        return when {
+            returning != null && returning.connected && returning.token != token -> Refusal.TAKEN
+            teams.find(returning?.name ?: cleanName) != null ->
+                Refusal.TEAMS_PLAY_ALONE.takeIf { tournament != null || others.any { it.connected || inRound } }
+            inRound && others.any { teamOf(it) != null } -> Refusal.TEAM_PLAYING
+            else -> null
+        }
+    }
+
+    private fun tidy(name: String) = name.trim().take(MAX_NAME).trim()
+
+    /** Everyone this TV knows by name, whether or not they've played yet. */
+    val people: List<String> get() = (scores.names + teams.all.flatMap { it.members }).distinctBy { it.lowercase() }
+
+    /** Sets up a team, whose members can be new. Returns false if it can't have that name, or needs more people. */
+    fun makeTeam(name: String, members: List<String>): Boolean {
+        val teamName = tidy(name)
+        val team = members.map(::tidy).filter { it.isNotEmpty() && teams.find(it) == null }.map(::usualSpelling).distinctBy { it.lowercase() }
+        val taken = people + team + teams.all.map { it.name } + everyone.map { it.name }
+        if (teamName.isEmpty() || taken.any { samePerson(it, teamName) } || team.size !in Teams.FEWEST..Teams.MOST) return false
+        teams.add(Team(teamName, team))
+        return true
+    }
+
+    fun teamOf(player: Player) = teams.find(player.name)
+
+    /** Someone has joined a team that's here. Nothing can start until one or the other leaves. */
+    val teamHasCompany: Boolean get() {
+        val here = everyone.filter { it.connected }
+        return here.size > 1 && here.any { teamOf(it) != null }
+    }
+
+    private fun usualSpelling(name: String) = (people + teams.all.map { it.name }).find { samePerson(it, name) } ?: name
 
     /** Two people only share a colour once they've all been taken. */
     private fun rarestColour() = (0 until COLOURS).minBy { colour -> everyone.count { it.colour == colour } }
@@ -221,7 +273,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
 
     /** Opens the settings for a tournament, or changes them. */
     fun setUpTournament(rules: TournamentRules) {
-        if (phase != Phase.LOBBY) return
+        if (phase != Phase.LOBBY || teamHasCompany) return
         val current = tournament?.takeIf { it.stage != Stage.OVER }
         if (current == null) tournament = Tournament(rules) else current.change(rules)
     }
@@ -285,6 +337,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
 
     fun start() {
         if (phase != Phase.LOBBY && phase != Phase.FINISHED) return
+        if (teamHasCompany) return
         // The next quiz is only known once they're back at the standings.
         if (tournament != null && (phase == Phase.FINISHED || tournament?.next == null)) return
         if (isRetired) return backToLobby()
@@ -420,6 +473,8 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (everyone.all { it.done }) finish()
     }
 
+    private fun teamPlaying() = everyone.singleOrNull()?.let(::teamOf)
+
     private fun finish() {
         phase = Phase.FINISHED
         deadline = null
@@ -428,7 +483,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         potato?.let { game ->
             if (isRetired) return
             val results = game.ranked.map { Record(it.name, game.points(it), it.lastFoundAt) }
-            isNewRecord = scores.add(quiz.id, results, options.setup)
+            isNewRecord = scores.add(quiz.id, results, options.setup, teamPlaying())
             return
         }
         if (quiz.quiz.targets.isNotEmpty()) {
@@ -436,7 +491,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         }
         // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
         if (!options.timed || isRetired) return
-        isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.setup)
+        isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.setup, teamPlaying())
     }
 
     companion object {

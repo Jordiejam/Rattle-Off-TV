@@ -7,7 +7,16 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface Request {
     @Serializable @SerialName("join")
-    data class Join(val name: String, val token: String? = null) : Request
+    data class Join(
+        val name: String,
+        val token: String? = null,
+        /** Makes a new team of them first, under that name. */
+        val members: List<String>? = null,
+    ) : Request
+
+    /** Everything this player has scored in. */
+    @Serializable @SerialName("myRecords")
+    data object MyRecords : Request
 
     @Serializable @SerialName("guess")
     data class Guess(val text: String, val entry: Entry, val clue: Int? = null) : Request
@@ -68,7 +77,7 @@ sealed interface Request {
     @Serializable @SerialName("theme")
     data class PickTheme(val id: String) : Control
 
-    /** Takes someone off the leaderboard and the list of people who have played. */
+    /** Takes someone or a team off the leaderboard and the list of people who have played. */
     @Serializable @SerialName("forget")
     data class ForgetPerson(val name: String) : Control
 }
@@ -79,13 +88,17 @@ sealed interface Update {
     @Serializable @SerialName("joined")
     data class Joined(val id: Int, val token: String) : Update
 
-    /** They couldn't join, because someone else is playing under that name. */
-    @Serializable @SerialName("nameTaken")
-    data class NameTaken(val name: String) : Update
+    /** They couldn't join. */
+    @Serializable @SerialName("refused")
+    data class Refused(val name: String, val reason: Refusal) : Update
 
     /** Everyone who has played on this TV, [recent] with the latest first, and [standings] with the most wins first. */
     @Serializable @SerialName("people")
-    data class People(val recent: List<String>, val standings: List<Standing>) : Update
+    data class People(val recent: List<String>, val standings: List<Standing>, val teams: List<Team>) : Update
+
+    /** What this player asked for, starting with what they played last. */
+    @Serializable @SerialName("myRecords")
+    data class MyRecords(val records: List<RecordSummary>) : Update
 
     @Serializable @SerialName("library")
     data class Library(val quizzes: List<QuizSummary>, val additions: List<AdditionSummary>) : Update
@@ -135,6 +148,8 @@ sealed interface Update {
         /** This player's own setting. Null on the TV, when there are others playing, and for quizzes without targets. */
         val repeats: Repeats?,
         val newRecord: Boolean,
+        /** There's a team and someone else here, so nothing can start. */
+        val teamHasCompany: Boolean,
         val timedOut: Boolean,
         /** The answers this screen may show so far, by blank. With a target, blanks fill up in the order things are named. */
         val found: Map<Int, String>,
@@ -175,6 +190,8 @@ data class Blank(val hint: String?, val picture: String?, val x: Double?, val y:
 data class PlayerSummary(val id: Int, val name: String, val colour: Int, val score: Int, val connected: Boolean, val done: Boolean,
     /** Tournament points, once a round of one is over. */
     val earned: Int?,
+    /** Who is in it, if this is a team. */
+    val members: List<String>?,
 )
 
 @Serializable
@@ -198,6 +215,10 @@ data class EntrantSummary(val name: String, val colour: Int, val connected: Bool
 @Serializable
 data class PickSummary(val title: String, val by: String, val potato: Boolean, val played: Boolean, val winner: String?)
 
+/** Someone's bests at a quiz played one way, out of [most], which is null in hot potato. */
+@Serializable
+data class RecordSummary(val title: String, val setup: Setup, val most: Int?, val own: Record?, val tries: Int, val teams: List<Record>)
+
 /** Everyone hears what's said in hot potato, so there's nothing here to hide. */
 @Serializable
 data class PotatoSummary(
@@ -218,6 +239,15 @@ fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcatego
 
 fun Addition.summary() = AdditionSummary(id, title, isPack, total = if (isPack) quizzes.size else quizzes.single().quiz.slots.size)
 
+fun Quiz.titleFor(setup: Setup) = when {
+    setup.potato -> "${if (setup.obscure) "Obscure hot" else "Hot"} potato: $title"
+    setup.target != null -> "Name ${setup.target}${if (setup.obscure) " obscure" else ""}: $title"
+    else -> title
+}
+
+/** The most anyone could score. Hot potato has no end. */
+fun Quiz.mostFor(setup: Setup) = if (setup.potato) null else setup.target ?: draw ?: slots.size
+
 /** [asked] is what to find, which is empty for a quiz with a draw until the round starts. */
 fun LibraryQuiz.board(options: Options, asked: List<Slot>) = with(quiz) {
     val target = options.target.takeUnless { options.potato }
@@ -225,11 +255,7 @@ fun LibraryQuiz.board(options: Options, asked: List<Slot>) = with(quiz) {
     val blanks = if (unknown != null) List(unknown) { Blank(null, null, null, null, null) }
     else asked.map { Blank(it.hint.takeIf { options.clues }, it.picture?.let(Pictures::dataUrl), it.x, it.y, it.shape) }
     Update.QuizBoard(
-        title = when {
-            options.potato -> "${if (options.obscure) "Obscure hot" else "Hot"} potato: $title"
-            target != null -> "Name $target${if (options.obscure) " obscure" else ""}: $title"
-            else -> title
-        },
+        title = titleFor(options.setup),
         seconds = secondsFor(target),
         answerLabel = answerLabel,
         hintLabel = hintLabel.takeIf { target == null && options.clues },
@@ -275,7 +301,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         remaining = remaining,
         selected = selected?.id,
         options = options,
-        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it), earnedBy(it)) },
+        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it), earnedBy(it), teamOf(it)?.members) },
         hostId = host?.id,
         bests = shownBests,
         firsts = quizScores?.firsts.orEmpty().take(MOST_BESTS),
@@ -283,6 +309,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         played = played,
         repeats = viewer?.let(::repeatsFor),
         newRecord = isNewRecord,
+        teamHasCompany = teamHasCompany,
         timedOut = phase == Phase.FINISHED && timedOut,
         found = if (!inRound || visible == null || potato != null) emptyMap()
         else if (target == null) visible.found.associateWith { slots[it].answer }

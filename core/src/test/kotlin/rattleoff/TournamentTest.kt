@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class TournamentTest {
     private var now = 0L
     private val folder = Files.createTempDirectory("rattle").toFile()
-    private val game = Game(Scores(folder.resolve("rounds.json")), UsedAnswers(folder.resolve("used.json"))) { now }
+    private val game = Game(Scores(folder.resolve("rounds.json")), UsedAnswers(folder.resolve("used.json")), Teams(folder.resolve("teams.json"))) { now }
     private val slots = listOf(Slot("Alpha"), Slot("Bravo"), Slot("Charlie"), Slot("Delta"))
     private val letters = quiz("Letters", "Words")
     private val sounds = quiz("Sounds", "Words")

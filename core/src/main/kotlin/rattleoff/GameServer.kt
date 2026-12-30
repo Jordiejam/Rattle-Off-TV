@@ -61,7 +61,8 @@ class GameServer(
     private val scores = Scores(File(dataDir, "rounds.json"), oldBests = File(dataDir, "records.json"))
     private val settings = Settings(File(dataDir, "settings.json"))
     private val usedAnswers = UsedAnswers(File(dataDir, "used.json"))
-    private val game = Game(scores, usedAnswers, clock)
+    private val teams = Teams(File(dataDir, "teams.json"))
+    private val game = Game(scores, usedAnswers, teams, clock)
 
     /** Everything touching the game or the screens takes turns through this. */
     private val turn = Mutex()
@@ -192,6 +193,11 @@ class GameServer(
 
     private fun libraryUpdate() = Update.Library(library.all().map { it.summary() }, library.additions.map { it.summary() })
 
+    /** Null for a quiz that isn't in the library, which has no title to show. */
+    private fun summaryOf(scores: PersonalScores) = library[scores.quizId]?.quiz?.let { quiz ->
+        RecordSummary(quiz.titleFor(scores.setup), scores.setup, quiz.mostFor(scores.setup), scores.own, scores.tries, scores.teams)
+    }
+
     private fun pickTheme(id: String) {
         settings.theme = id
         screens.forEach { it.send(Update.Theme(settings.theme)) }
@@ -222,6 +228,7 @@ class GameServer(
         private var shownOptions: Options? = null
         private var shownAsked: List<Slot>? = null
         private var shownStandings: List<Standing>? = null
+        private var shownTeams: List<Team>? = null
 
         fun send(update: Update) {
             outbox.trySend(update)
@@ -235,8 +242,9 @@ class GameServer(
             shownQuiz = quiz
             shownOptions = options
             shownAsked = game.asked
-            if (scores.standings !== shownStandings) send(Update.People(scores.names, scores.standings))
+            if (scores.standings !== shownStandings || teams.all !== shownTeams) send(Update.People(game.people, scores.standings, teams.all))
             shownStandings = scores.standings
+            shownTeams = teams.all
             send(game.stateFor(player))
         }
 
@@ -285,6 +293,7 @@ class GameServer(
                 Request.GiveUp -> player?.let(game::giveUp)
                 is Request.NoRepeats -> player?.let { game.setNoRepeats(it, request.on) }
                 Request.ResetUsed -> player?.let(game::resetUsed)
+                Request.MyRecords -> player?.let { send(Update.MyRecords(scores.personal(it.name).mapNotNull(::summaryOf))) }
                 is Request.Veto -> player?.let { vetoer -> request.group.takeIf { group -> library.all().any { it.group == group } }?.let { game.veto(vetoer, it) } }
                 is Request.Pick -> player?.let { picker -> library[request.id]?.let { game.pick(picker, it, request.potato) } }
                 is Request.Control -> if (isTv || (player != null && player == game.host)) control(request)
@@ -298,8 +307,10 @@ class GameServer(
 
         private fun join(request: Request.Join) {
             if (isTv || player != null) return
+            if (request.members != null && !game.makeTeam(request.name, request.members)) return send(Update.Refused(request.name, Refusal.TAKEN))
+            val refusal = game.refusal(request.name, request.token)
             player = game.join(request.name, request.token)
-            send(player?.let { Update.Joined(it.id, it.token) } ?: Update.NameTaken(request.name))
+            send(player?.let { Update.Joined(it.id, it.token) } ?: Update.Refused(request.name, refusal!!))
         }
 
         private fun guess(request: Request.Guess) {
@@ -334,6 +345,7 @@ class GameServer(
                 is Request.ForgetPerson -> {
                     scores.forgetPerson(request.name)
                     usedAnswers.forgetPerson(request.name)
+                    teams.forget(request.name)
                 }
             }
         }

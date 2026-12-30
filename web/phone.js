@@ -4,9 +4,11 @@ import { GuessBox } from "./guess-box.js";
 import { focusWhenTyping, laptop, QuizList } from "./laptop.js";
 import { joinAs, keepPlayer, memory } from "./player.js";
 import { hearts, PotatoTurn, secondsText } from "./potato.js";
+import { showMyRecords } from "./records.js";
 import { SettingsPicker, SoundControls, Switch } from "./settings.js";
+import { TeamForm } from "./team-form.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, byCategory, colourOf, Countdown, countInText, el, leaderboard, mostFor, placeOf, pointsText, quizSections, showOnly, showRecord, tableSection, viewOf, winsTable } from "./ui.js";
+import { $, byCategory, colourOf, Countdown, countInText, el, leaderboard, listed, mostFor, placeOf, placeRow, pointsText, quizSections, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
 import { nextIn, PhoneTournament, pickNote } from "./tournament.js";
 
 followDevice();
@@ -28,8 +30,14 @@ let categories = new Map();
 let state = null;
 let me = null;
 let joining = Boolean(memory.get("token"));
-let people = { recent: [], standings: [] };
+let people = { recent: [], standings: [], teams: [] };
 let playing = []; // Names already in use
+
+const teamForm = new TeamForm((name, members) => {
+  memory.set("name", name);
+  joining = true;
+  connection.send("join", { name, members });
+});
 
 $("name").value = memory.get("name") ?? "";
 showRegulars();
@@ -47,14 +55,22 @@ const connection = new Connection("", {
 const updates = {
   joined({ id, token }) {
     me = id;
+    teamForm.close();
     memory.set("token", token);
     // Whatever was being typed when the connection dropped still counts.
     guessBox.guess("paused");
   },
-  nameTaken({ name }) {
+  refused({ name, reason }) {
     leaveGame();
-    $("join-note").textContent = `${name} is already playing. Pick another name.`;
+    if (reason === "taken" && teamForm.isOpen) return teamForm.complain(`${name} is taken. Pick another name.`);
+    teamForm.close();
+    $("join-note").textContent = {
+      taken: `${name} is already playing. Pick another name.`,
+      teamsPlayAlone: `Teams play alone, so ${name} can only join once everyone else has left.`,
+      teamPlaying: "A team is playing. Join when they’ve finished.",
+    }[reason];
   },
+  myRecords: ({ records }) => showMyRecords(records, Boolean(myself()?.members)),
   people(update) {
     people = update;
     showRegulars();
@@ -102,6 +118,10 @@ $("repeats").append(noRepeats.node, resetUsed);
 const tournament = new PhoneTournament((type, data) => connection.send(type, data));
 const settings = new SettingsPicker($("settings"), (options) => connection.send("options", { options }));
 
+$("records-open").onclick = () => connection.send("myRecords");
+
+const myself = () => state?.players.find((player) => player.id === me);
+
 function join() {
   joining = true;
   joinAs(connection);
@@ -123,11 +143,10 @@ function showRegulars() {
   const free = people.recent.filter((name) => !playing.includes(name));
   $("regulars").hidden = !free.length;
   $("name-label").textContent = free.length ? "Or type a new name" : "What should we call you?";
-  $("people").replaceChildren(...free.map((name) => {
-    const button = el("button", { type: "button", textContent: name });
-    button.onclick = () => joinWithName(name);
-    return button;
-  }));
+  const nameButton = (name, ...more) => el("button", { type: "button", textContent: name, onclick: () => joinWithName(name) }, ...more);
+  $("people").replaceChildren(...free.map((name) => nameButton(name)));
+  $("teams").replaceChildren(...people.teams.filter(({ name }) => !playing.includes(name)).map(({ name, members }) => nameButton(name, el("small", { textContent: listed(members) }))));
+  teamForm.fill(people.recent);
 }
 
 function render(previous, previousStage) {
@@ -141,6 +160,7 @@ function render(previous, previousStage) {
     tournament.show(state.tournament, state.players, find(me), find(state.hostId));
     if (moved) scrollTo(0, 0);
   }
+  if (view !== "lobby") $("records").close();
   if (view === "lobby") renderLobby();
   if (view === "lobby" || phase === "finished") renderScores();
   if (phase === "countdown") {
@@ -164,7 +184,7 @@ function renderLobby() {
   const isHost = state.hostId === me;
   const host = state.players.find((player) => player.id === state.hostId);
   $("greeting").textContent = `You're in, ${state.players.find((player) => player.id === me)?.name ?? ""}`;
-  $("lobby-note").textContent = isHost ? "You're the host. Pick a quiz here or on the TV." : `Waiting for ${host?.name ?? "the host"} to start.`;
+  $("lobby-note").textContent = state.teamHasCompany ? `${TEAMS_PLAY_ALONE}.` : isHost && myself()?.members ? `${listed(myself().members)}, pick a quiz here or on the TV.` : isHost ? "You're the host. Pick a quiz here or on the TV." : `Waiting for ${host?.name ?? "the host"} to start.`;
   $("lobby-players").replaceChildren(...state.players.map((player) => {
     const chip = el("li", { textContent: player.name, className: player.connected ? "" : "away" });
     chip.style.setProperty("--colour", colourOf(player));
@@ -176,8 +196,8 @@ function renderLobby() {
   const selected = library.find(({ id }) => id === state.selected);
   $("chosen").textContent = selected?.title ?? "Pick a quiz";
   settings.show(selected, state.options);
-  $("start").disabled = !state.selected;
-  $("tournament-open").hidden = state.players.length < 2;
+  $("start").disabled = !state.selected || state.teamHasCompany;
+  $("tournament-open").hidden = state.players.length < 2 || state.teamHasCompany;
   renderRepeats(state.repeats);
 }
 
@@ -204,7 +224,14 @@ function renderScores() {
   if (state.hostId === me) people.standings.forEach(({ name }, index) => wins[index].append(removeButton(name)));
   document.querySelectorAll(".scores > div").forEach((place, index) => place.replaceChildren(
     tableSection("Most wins", index ? winsTable(people.standings) : wins, "Nobody has finished a round yet."),
-    ...quizSections(quiz, state)));
+    ...quizSections(quiz, state),
+    ...(index || !people.teams.length || state.hostId !== me ? [] : [tableSection("Teams", people.teams.map(teamRow))])));
+}
+
+function teamRow({ name, members }) {
+  const row = placeRow({ place: "", name, note: listed(members), score: "", colour: "var(--accent)", progress: 0 });
+  row.append(removeButton(name));
+  return row;
 }
 
 function removeButton(name) {
@@ -243,7 +270,7 @@ function renderRound(finished) {
     showRecord($("record"), quiz, state);
     $("racers").replaceChildren(...leaderboard(state.players, { total, finished }));
     $("host-after").hidden = !isHost;
-    $("again").hidden = Boolean(state.tournament);
+    $("again").hidden = Boolean(state.tournament) || state.teamHasCompany;
     $("another").textContent = !state.tournament ? "Another quiz" : nextIn(state.tournament) ? "Standings" : "Final standings";
     $("another").classList.toggle("primary", Boolean(state.tournament));
   }

@@ -26,6 +26,26 @@
       <p id="join-note" class="problems" role="status"></p>
       <button class="primary">Join</button>
     </form>
+    <section id="team-choice">
+      <h2>Sharing one phone?</h2>
+      <div id="teams" class="people"></div>
+      <button type="button" id="team-new">New team</button>
+    </section>
+    <form id="team-form" hidden>
+      <label for="team-name">Team name</label>
+      <input id="team-name" maxlength="16" autocomplete="off" enterkeyhint="next" required>
+      <fieldset>
+        <legend>Who’s in it?</legend>
+        <div id="team-people" class="people"></div>
+        <div class="add">
+          <input id="team-add" maxlength="16" placeholder="Someone new" aria-label="Someone new" autocomplete="off" enterkeyhint="done">
+          <button type="button" id="team-add-button">Add</button>
+        </div>
+      </fieldset>
+      <p id="team-note" class="problems" role="status"></p>
+      <button class="primary">Join as a team</button>
+      <button type="button" id="team-cancel" class="link">Cancel</button>
+    </form>
   </main>
 
   <main data-view="lobby" hidden>
@@ -53,6 +73,7 @@
       <div class="card">
         <div id="sound"></div>
         <details class="scores"><summary class="option">Leaderboard</summary><div></div></details>
+        <button id="records-open" class="option">My records</button>
         <a href="/create" class="option">Add or make quizzes</a>
       </div>
     </div>
@@ -126,6 +147,14 @@
     </div>
     <p id="source" class="quiet"></p>
   </main>
+
+  <dialog id="records" aria-labelledby="records-title">
+    <header class="greeting">
+      <h1 id="records-title"></h1>
+      <form method="dialog"><button class="link">Close</button></form>
+    </header>
+    <div id="records-list"></div>
+  </dialog>
 
   <script type="module" src="/web/phone.js"></script>
 </body>

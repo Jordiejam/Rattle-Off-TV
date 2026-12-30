@@ -5,6 +5,9 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+/** "Ann", "Ann and Bob" or "Ann, Bob and Cat" */
+export const listed = (names) => names.join(", ").replace(/, ([^,]*)$/, " and $1");
+
 export const $ = (id) => document.getElementById(id);
 
 /** Shows the one section named after the current phase. */
@@ -87,7 +90,7 @@ export function leaderboard(players, { total, finished = false } = {}) {
   });
 }
 
-function placeRow({ place, name, note, score, colour, progress }) {
+export function placeRow({ place, name, note, score, colour, progress }) {
   const row = el("li", { className: "racer" },
     el("span", { className: "place", textContent: place }),
     el("span", { className: "name", textContent: name }),
@@ -114,17 +117,22 @@ export function winsTable(standings) {
   }));
 }
 
-/** People's scores at one quiz, saying how many `tries` they've had if given. */
+/** People's and teams' scores at one quiz, saying how many `tries` they've had if given. */
 function scoresTable(records, total, tries) {
-  return records.map(({ name, score, millis }, index) => placeRow({
+  return records.map(({ name, score, millis, team }, index) => placeRow({
     place: index + 1,
     name,
-    note: [clockText(millis), tries && `${tries[name]} tr${tries[name] === 1 ? "y" : "ies"}`].filter(Boolean).join(", "),
+    note: [team && "team", clockText(millis), tries && triesText(tries[name])].filter(Boolean).join(", "),
     score,
     colour: "var(--accent)",
     progress: score / total,
   }));
 }
+
+export const triesText = (tries) => `${tries} tr${tries === 1 ? "y" : "ies"}`;
+
+/** What stops a round when a team has company. */
+export const TEAMS_PLAY_ALONE = "Teams play alone, so someone has to leave first";
 
 /** A heading and its table, or a line saying why there isn't one yet. */
 export function tableSection(title, rows, whenEmpty) {
