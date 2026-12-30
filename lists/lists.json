@@ -1,0 +1,1162 @@
+[
+ {
+  "id": "animals",
+  "title": "Animals",
+  "things": "animals",
+  "answerLabel": "Animal",
+  "source": "Names from Wikidata (CC0), Wiktionary and Wikipedia (CC BY-SA 4.0), the Mammal Diversity Database (CC BY 4.0), and Banks and Connell 2022 (CC BY 4.0)",
+  "tags": [
+   {
+    "column": "group",
+    "value": "mammal",
+    "noun": "mammals",
+    "why": "isn’t a mammal"
+   },
+   {
+    "column": "group",
+    "value": "bird",
+    "noun": "birds",
+    "why": "isn’t a bird"
+   },
+   {
+    "column": "group",
+    "value": "fish",
+    "noun": "fish",
+    "why": "isn’t a fish"
+   },
+   {
+    "column": "group",
+    "value": "insect",
+    "noun": "insects",
+    "why": "isn’t an insect"
+   },
+   {
+    "column": "group",
+    "value": "reptile",
+    "noun": "reptiles",
+    "why": "isn’t a reptile"
+   },
+   {
+    "column": "group",
+    "value": "arachnid",
+    "noun": "arachnids",
+    "why": "isn’t an arachnid"
+   },
+   {
+    "column": "group",
+    "value": "mollusc",
+    "noun": "molluscs",
+    "why": "isn’t a mollusc"
+   },
+   {
+    "column": "group",
+    "value": "amphibian",
+    "noun": "amphibians",
+    "why": "isn’t an amphibian"
+   },
+   {
+    "column": "group",
+    "value": "crustacean",
+    "noun": "crustaceans",
+    "why": "isn’t a crustacean"
+   },
+   {
+    "column": "uk",
+    "value": "yes",
+    "after": "that live wild in the UK",
+    "why": "doesn’t live wild in the UK"
+   },
+   {
+    "column": "africa",
+    "value": "yes",
+    "after": "that live wild in Africa",
+    "why": "doesn’t live wild in Africa"
+   },
+   {
+    "column": "australia",
+    "value": "yes",
+    "after": "that live wild in Australia",
+    "why": "doesn’t live wild in Australia"
+   }
+  ],
+  "pairs": [
+   [
+    "group",
+    "letter"
+   ],
+   [
+    "group",
+    "uk"
+   ],
+   [
+    "group",
+    "africa"
+   ],
+   [
+    "group",
+    "australia"
+   ],
+   [
+    "uk",
+    "letter"
+   ],
+   [
+    "africa",
+    "letter"
+   ],
+   [
+    "australia",
+    "letter"
+   ]
+  ],
+  "notAlone": []
+ },
+ {
+  "id": "food",
+  "title": "Food and drink",
+  "things": "foods and drinks",
+  "answerLabel": "Food or drink",
+  "source": "Names from Wikidata (CC0), Wiktionary and Wikipedia (CC BY-SA 4.0), and Banks and Connell 2022 (CC BY 4.0)",
+  "tags": [
+   {
+    "column": "type",
+    "value": "drink",
+    "noun": "drinks",
+    "why": "isn’t a drink"
+   },
+   {
+    "column": "type",
+    "value": "meat",
+    "noun": "meats",
+    "why": "isn’t a meat"
+   },
+   {
+    "column": "type",
+    "value": "vegetable",
+    "noun": "vegetables",
+    "why": "isn’t a vegetable"
+   },
+   {
+    "column": "type",
+    "value": "fruit",
+    "noun": "fruits",
+    "why": "isn’t a fruit"
+   },
+   {
+    "column": "type",
+    "value": "pudding",
+    "noun": "puddings",
+    "why": "isn’t a pudding"
+   },
+   {
+    "column": "type",
+    "value": "spread or sauce",
+    "noun": "sauces and spreads",
+    "why": "isn’t a sauce or spread"
+   },
+   {
+    "column": "type",
+    "value": "sweets",
+    "noun": "sweets",
+    "why": "isn’t a sweet"
+   },
+   {
+    "column": "type",
+    "value": "seafood",
+    "noun": "kinds of seafood",
+    "why": "isn’t seafood"
+   },
+   {
+    "column": "type",
+    "value": "cake",
+    "noun": "cakes",
+    "why": "isn’t a cake"
+   },
+   {
+    "column": "type",
+    "value": "herb or spice",
+    "noun": "herbs and spices",
+    "why": "isn’t a herb or spice"
+   },
+   {
+    "column": "type",
+    "value": "bread",
+    "noun": "breads",
+    "why": "isn’t a bread"
+   },
+   {
+    "column": "type",
+    "value": "sandwich",
+    "noun": "sandwiches",
+    "why": "isn’t a sandwich"
+   },
+   {
+    "column": "type",
+    "value": "cheese",
+    "noun": "cheeses",
+    "why": "isn’t a cheese"
+   },
+   {
+    "column": "type",
+    "value": "soup",
+    "noun": "soups",
+    "why": "isn’t a soup"
+   },
+   {
+    "column": "type",
+    "value": "biscuit",
+    "noun": "biscuits",
+    "why": "isn’t a biscuit"
+   },
+   {
+    "column": "type",
+    "value": "dairy",
+    "noun": "dairy foods",
+    "why": "isn’t a dairy food"
+   },
+   {
+    "column": "type",
+    "value": "pasta",
+    "noun": "pasta shapes",
+    "why": "isn’t a pasta"
+   },
+   {
+    "column": "type",
+    "value": "breakfast cereal",
+    "noun": "breakfast cereals",
+    "why": "isn’t a breakfast cereal"
+   },
+   {
+    "column": "type",
+    "value": "nut",
+    "noun": "nuts",
+    "why": "isn’t a nut"
+   },
+   {
+    "column": "country",
+    "value": "UK",
+    "before": "British",
+    "why": "isn’t from the UK"
+   },
+   {
+    "column": "country",
+    "value": "USA",
+    "before": "American",
+    "why": "isn’t from the USA"
+   },
+   {
+    "column": "country",
+    "value": "France",
+    "before": "French",
+    "why": "isn’t from France"
+   },
+   {
+    "column": "country",
+    "value": "Italy",
+    "before": "Italian",
+    "why": "isn’t from Italy"
+   },
+   {
+    "column": "country",
+    "value": "India",
+    "before": "Indian",
+    "why": "isn’t from India"
+   },
+   {
+    "column": "country",
+    "value": "Japan",
+    "before": "Japanese",
+    "why": "isn’t from Japan"
+   },
+   {
+    "column": "country",
+    "value": "China",
+    "before": "Chinese",
+    "why": "isn’t from China"
+   },
+   {
+    "column": "country",
+    "value": "Germany",
+    "before": "German",
+    "why": "isn’t from Germany"
+   },
+   {
+    "column": "country",
+    "value": "Mexico",
+    "before": "Mexican",
+    "why": "isn’t from Mexico"
+   },
+   {
+    "column": "country",
+    "value": "Turkey",
+    "before": "Turkish",
+    "why": "isn’t from Turkey"
+   },
+   {
+    "column": "country",
+    "value": "Spain",
+    "before": "Spanish",
+    "why": "isn’t from Spain"
+   },
+   {
+    "column": "country",
+    "value": "Greece",
+    "before": "Greek",
+    "why": "isn’t from Greece"
+   },
+   {
+    "column": "colour",
+    "value": "green",
+    "before": "green",
+    "why": "isn’t green"
+   },
+   {
+    "column": "colour",
+    "value": "red",
+    "before": "red",
+    "why": "isn’t red"
+   },
+   {
+    "column": "colour",
+    "value": "yellow",
+    "before": "yellow",
+    "why": "isn’t yellow"
+   },
+   {
+    "column": "colour",
+    "value": "brown",
+    "before": "brown",
+    "why": "isn’t brown"
+   },
+   {
+    "column": "colour",
+    "value": "orange",
+    "before": "orange",
+    "why": "isn’t orange"
+   },
+   {
+    "column": "colour",
+    "value": "purple",
+    "before": "purple",
+    "why": "isn’t purple"
+   },
+   {
+    "column": "colour",
+    "value": "white",
+    "before": "white",
+    "why": "isn’t white"
+   }
+  ],
+  "pairs": [
+   [
+    "type",
+    "letter"
+   ],
+   [
+    "type",
+    "country"
+   ],
+   [
+    "country",
+    "letter"
+   ],
+   [
+    "type",
+    "colour"
+   ]
+  ],
+  "notAlone": [
+   "colour"
+  ]
+ },
+ {
+  "id": "tools",
+  "title": "Tools",
+  "things": "tools",
+  "answerLabel": "Tool",
+  "source": "Names from Wikidata (CC0), Wiktionary and Wikipedia (CC BY-SA 4.0), and Banks and Connell 2022 (CC BY 4.0)",
+  "tags": [
+   {
+    "column": "job",
+    "value": "cutting",
+    "after": "for cutting",
+    "why": "isn’t for cutting"
+   },
+   {
+    "column": "job",
+    "value": "joining",
+    "after": "for joining things together",
+    "why": "isn’t for joining things"
+   },
+   {
+    "column": "job",
+    "value": "measuring",
+    "after": "for measuring",
+    "why": "isn’t for measuring"
+   },
+   {
+    "column": "job",
+    "value": "cleaning",
+    "after": "for cleaning",
+    "why": "isn’t for cleaning"
+   },
+   {
+    "column": "job",
+    "value": "gripping",
+    "after": "for gripping",
+    "why": "isn’t for gripping"
+   },
+   {
+    "column": "job",
+    "value": "digging",
+    "after": "for digging",
+    "why": "isn’t for digging"
+   },
+   {
+    "column": "job",
+    "value": "writing",
+    "after": "for writing or drawing",
+    "why": "isn’t for writing"
+   },
+   {
+    "column": "used for",
+    "value": "kitchen",
+    "before": "kitchen",
+    "why": "isn’t a kitchen tool"
+   },
+   {
+    "column": "used for",
+    "value": "garden",
+    "before": "garden",
+    "why": "isn’t a garden tool"
+   },
+   {
+    "column": "used for",
+    "value": "office",
+    "before": "office",
+    "why": "isn’t an office tool"
+   },
+   {
+    "column": "used for",
+    "value": "sewing",
+    "before": "sewing",
+    "why": "isn’t a sewing tool"
+   },
+   {
+    "column": "used for",
+    "value": "medical",
+    "before": "medical",
+    "why": "isn’t a medical tool"
+   },
+   {
+    "column": "used for",
+    "value": "workshop",
+    "before": "workshop",
+    "why": "isn’t a workshop tool"
+   },
+   {
+    "column": "powered",
+    "value": "yes",
+    "before": "powered",
+    "why": "isn’t powered"
+   }
+  ],
+  "pairs": [
+   [
+    "used for",
+    "letter"
+   ],
+   [
+    "job",
+    "letter"
+   ],
+   [
+    "used for",
+    "job"
+   ],
+   [
+    "used for",
+    "powered"
+   ]
+  ],
+  "notAlone": [
+   "powered"
+  ]
+ },
+ {
+  "id": "sport",
+  "title": "Sport",
+  "things": "sports",
+  "answerLabel": "Sport",
+  "source": "Names from Wikidata (CC0), Wiktionary and Wikipedia (CC BY-SA 4.0), and Banks and Connell 2022 (CC BY 4.0)",
+  "tags": [
+   {
+    "column": "kind",
+    "value": "team",
+    "noun": "team sports",
+    "why": "isn’t a team sport"
+   },
+   {
+    "column": "kind",
+    "value": "water",
+    "noun": "water sports",
+    "why": "isn’t a water sport"
+   },
+   {
+    "column": "kind",
+    "value": "winter",
+    "noun": "winter sports",
+    "why": "isn’t a winter sport"
+   },
+   {
+    "column": "kind",
+    "value": "combat",
+    "noun": "combat sports and martial arts",
+    "why": "isn’t a combat sport"
+   },
+   {
+    "column": "kind",
+    "value": "athletics",
+    "noun": "athletics events",
+    "why": "isn’t an athletics event"
+   },
+   {
+    "column": "kind",
+    "value": "target",
+    "noun": "target sports",
+    "why": "isn’t a target sport"
+   },
+   {
+    "column": "kind",
+    "value": "motor",
+    "noun": "motorsports",
+    "why": "isn’t a motorsport"
+   },
+   {
+    "column": "kind",
+    "value": "racket",
+    "noun": "racket sports",
+    "why": "isn’t a racket sport"
+   },
+   {
+    "column": "kind",
+    "value": "animals",
+    "noun": "sports with animals",
+    "why": "isn’t played with animals"
+   },
+   {
+    "column": "ball",
+    "value": "yes",
+    "after": "played with a ball",
+    "why": "isn’t played with a ball"
+   },
+   {
+    "column": "ball",
+    "value": "no",
+    "after": "that don’t use a ball",
+    "why": "uses a ball"
+   },
+   {
+    "column": "olympic",
+    "value": "yes",
+    "before": "Olympic",
+    "why": "isn’t an Olympic sport"
+   }
+  ],
+  "pairs": [
+   [
+    "kind",
+    "letter"
+   ],
+   [
+    "kind",
+    "ball"
+   ],
+   [
+    "kind",
+    "olympic"
+   ],
+   [
+    "ball",
+    "letter"
+   ],
+   [
+    "olympic",
+    "letter"
+   ],
+   [
+    "olympic",
+    "ball"
+   ]
+  ],
+  "notAlone": []
+ },
+ {
+  "id": "instruments",
+  "title": "Musical instruments",
+  "things": "musical instruments",
+  "answerLabel": "Instrument",
+  "source": "Names from Wikidata (CC0), Wiktionary and Wikipedia (CC BY-SA 4.0), and Banks and Connell 2022 (CC BY 4.0)",
+  "tags": [
+   {
+    "column": "family",
+    "value": "string",
+    "noun": "string instruments",
+    "why": "isn’t a string instrument"
+   },
+   {
+    "column": "family",
+    "value": "percussion",
+    "noun": "percussion instruments",
+    "why": "isn’t a percussion instrument"
+   },
+   {
+    "column": "family",
+    "value": "wind",
+    "noun": "wind instruments",
+    "why": "isn’t a wind instrument"
+   },
+   {
+    "column": "family",
+    "value": "keyboard",
+    "noun": "keyboard instruments",
+    "why": "isn’t a keyboard instrument"
+   },
+   {
+    "column": "family",
+    "value": "electronic",
+    "noun": "electronic instruments",
+    "why": "isn’t an electronic instrument"
+   },
+   {
+    "column": "played",
+    "value": "plucked",
+    "after": "that are plucked or strummed",
+    "why": "isn’t plucked"
+   },
+   {
+    "column": "played",
+    "value": "bowed",
+    "after": "played with a bow",
+    "why": "isn’t played with a bow"
+   },
+   {
+    "column": "played",
+    "value": "hit",
+    "after": "played by hitting",
+    "why": "isn’t played by hitting"
+   },
+   {
+    "column": "played",
+    "value": "woodwind",
+    "noun": "woodwind instruments",
+    "why": "isn’t woodwind"
+   },
+   {
+    "column": "played",
+    "value": "brass",
+    "noun": "brass instruments",
+    "why": "isn’t brass"
+   }
+  ],
+  "pairs": [
+   [
+    "family",
+    "letter"
+   ],
+   [
+    "played",
+    "letter"
+   ]
+  ],
+  "notAlone": []
+ },
+ {
+  "id": "clothes",
+  "title": "Clothes",
+  "things": "things you can wear",
+  "answerLabel": "Thing",
+  "source": "Names from Wikidata (CC0), Wiktionary and Wikipedia (CC BY-SA 4.0), and Banks and Connell 2022 (CC BY 4.0)",
+  "tags": [
+   {
+    "column": "type",
+    "value": "hat",
+    "noun": "hats and headgear",
+    "why": "isn’t a hat"
+   },
+   {
+    "column": "type",
+    "value": "footwear",
+    "noun": "kinds of footwear",
+    "why": "isn’t footwear"
+   },
+   {
+    "column": "type",
+    "value": "fabric",
+    "noun": "fabrics",
+    "why": "isn’t a fabric"
+   },
+   {
+    "column": "type",
+    "value": "accessory",
+    "noun": "accessories",
+    "why": "isn’t an accessory"
+   },
+   {
+    "column": "type",
+    "value": "jewellery",
+    "noun": "kinds of jewellery",
+    "why": "isn’t jewellery"
+   },
+   {
+    "column": "type",
+    "value": "underwear",
+    "noun": "kinds of underwear",
+    "why": "isn’t underwear"
+   },
+   {
+    "column": "type",
+    "value": "make-up",
+    "noun": "kinds of make-up",
+    "why": "isn’t make-up"
+   },
+   {
+    "column": "type",
+    "value": "clothing",
+    "noun": "items of clothing",
+    "why": "isn’t clothing"
+   },
+   {
+    "column": "worn on",
+    "value": "torso",
+    "after": "for your top half",
+    "why": "isn’t worn on your top half"
+   },
+   {
+    "column": "worn on",
+    "value": "legs",
+    "after": "for your legs",
+    "why": "isn’t worn on your legs"
+   },
+   {
+    "column": "worn on",
+    "value": "neck",
+    "after": "for your neck",
+    "why": "isn’t worn round your neck"
+   },
+   {
+    "column": "worn for",
+    "value": "sport",
+    "after": "worn for sport",
+    "why": "isn’t worn for sport"
+   },
+   {
+    "column": "worn for",
+    "value": "formal",
+    "after": "for a formal do",
+    "why": "isn’t formal"
+   },
+   {
+    "column": "worn for",
+    "value": "work",
+    "after": "worn for work",
+    "why": "isn’t worn for work"
+   },
+   {
+    "column": "worn for",
+    "value": "outdoors",
+    "after": "for going outdoors",
+    "why": "isn’t for the outdoors"
+   }
+  ],
+  "pairs": [
+   [
+    "type",
+    "letter"
+   ],
+   [
+    "worn on",
+    "letter"
+   ],
+   [
+    "type",
+    "worn on"
+   ],
+   [
+    "type",
+    "worn for"
+   ]
+  ],
+  "notAlone": []
+ },
+ {
+  "id": "body",
+  "title": "The body",
+  "things": "parts of the body",
+  "answerLabel": "Body part",
+  "source": "Names from Wikidata (CC0), Wiktionary and Wikipedia (CC BY-SA 4.0), and Banks and Connell 2022 (CC BY 4.0)",
+  "tags": [
+   {
+    "column": "kind",
+    "value": "muscle",
+    "noun": "muscles",
+    "why": "isn’t a muscle"
+   },
+   {
+    "column": "kind",
+    "value": "bone",
+    "noun": "bones",
+    "why": "isn’t a bone"
+   },
+   {
+    "column": "kind",
+    "value": "organ",
+    "noun": "organs",
+    "why": "isn’t an organ"
+   },
+   {
+    "column": "where",
+    "value": "head",
+    "after": "in or on your head",
+    "why": "isn’t part of your head"
+   },
+   {
+    "column": "where",
+    "value": "face",
+    "after": "on your face",
+    "why": "isn’t part of your face"
+   },
+   {
+    "column": "where",
+    "value": "arm",
+    "after": "in or on your arm",
+    "why": "isn’t part of your arm"
+   },
+   {
+    "column": "where",
+    "value": "leg",
+    "after": "in or on your leg",
+    "why": "isn’t part of your leg"
+   },
+   {
+    "column": "where",
+    "value": "hand",
+    "after": "in or on your hand",
+    "why": "isn’t part of your hand"
+   },
+   {
+    "column": "where",
+    "value": "torso",
+    "after": "in or on your torso",
+    "why": "isn’t part of your torso"
+   },
+   {
+    "column": "where",
+    "value": "mouth",
+    "after": "in your mouth",
+    "why": "isn’t part of your mouth"
+   },
+   {
+    "column": "where",
+    "value": "eye",
+    "after": "in or around your eye",
+    "why": "isn’t part of your eye"
+   },
+   {
+    "column": "where",
+    "value": "neck",
+    "after": "in or on your neck",
+    "why": "isn’t part of your neck"
+   },
+   {
+    "column": "where",
+    "value": "foot",
+    "after": "in or on your foot",
+    "why": "isn’t part of your foot"
+   },
+   {
+    "column": "seen",
+    "value": "outside",
+    "after": "you can see from the outside",
+    "why": "can’t be seen from the outside"
+   }
+  ],
+  "pairs": [
+   [
+    "kind",
+    "letter"
+   ],
+   [
+    "where",
+    "letter"
+   ],
+   [
+    "kind",
+    "where"
+   ],
+   [
+    "seen",
+    "letter"
+   ],
+   [
+    "where",
+    "seen"
+   ]
+  ],
+  "notAlone": []
+ },
+ {
+  "id": "vehicles",
+  "title": "Vehicles",
+  "things": "vehicles",
+  "answerLabel": "Vehicle",
+  "source": "Names from Wikidata (CC0), Wiktionary and Wikipedia (CC BY-SA 4.0), and Banks and Connell 2022 (CC BY 4.0)",
+  "tags": [
+   {
+    "column": "travels",
+    "value": "water",
+    "after": "that travel on or under water",
+    "why": "doesn’t travel on water"
+   },
+   {
+    "column": "travels",
+    "value": "air",
+    "after": "that fly",
+    "why": "doesn’t fly"
+   },
+   {
+    "column": "job",
+    "value": "military",
+    "noun": "military vehicles",
+    "why": "isn’t a military vehicle"
+   },
+   {
+    "column": "job",
+    "value": "goods",
+    "noun": "vehicles for carrying goods",
+    "why": "isn’t for carrying goods"
+   },
+   {
+    "column": "job",
+    "value": "make",
+    "noun": "makes of car or motorbike",
+    "why": "isn’t a make of car"
+   },
+   {
+    "column": "job",
+    "value": "sport",
+    "noun": "vehicles for sport or fun",
+    "why": "isn’t for sport or fun"
+   },
+   {
+    "column": "wheels",
+    "value": "2",
+    "after": "with two wheels",
+    "why": "doesn’t have two wheels"
+   },
+   {
+    "column": "wheels",
+    "value": "4",
+    "after": "with four wheels",
+    "why": "doesn’t have four wheels"
+   },
+   {
+    "column": "wheels",
+    "value": "0",
+    "after": "without wheels",
+    "why": "has wheels"
+   },
+   {
+    "column": "powered",
+    "value": "people",
+    "after": "powered by people",
+    "why": "isn’t powered by people"
+   },
+   {
+    "column": "powered",
+    "value": "wind",
+    "after": "powered by the wind",
+    "why": "isn’t powered by the wind"
+   },
+   {
+    "column": "powered",
+    "value": "animal",
+    "after": "pulled or carried by animals",
+    "why": "isn’t pulled by animals"
+   }
+  ],
+  "pairs": [
+   [
+    "travels",
+    "letter"
+   ],
+   [
+    "job",
+    "letter"
+   ],
+   [
+    "wheels",
+    "letter"
+   ],
+   [
+    "wheels",
+    "powered"
+   ],
+   [
+    "travels",
+    "powered"
+   ],
+   [
+    "job",
+    "travels"
+   ]
+  ],
+  "notAlone": []
+ },
+ {
+  "id": "nature",
+  "title": "Nature",
+  "things": "things in nature",
+  "answerLabel": "Thing",
+  "source": "Names from Wikidata (CC0), Wiktionary and Wikipedia (CC BY-SA 4.0), and Banks and Connell 2022 (CC BY 4.0)",
+  "tags": [
+   {
+    "column": "group",
+    "value": "tree",
+    "noun": "trees",
+    "why": "isn’t a tree"
+   },
+   {
+    "column": "group",
+    "value": "flower",
+    "noun": "flowers",
+    "why": "isn’t a flower"
+   },
+   {
+    "column": "group",
+    "value": "gemstone",
+    "noun": "gemstones",
+    "why": "isn’t a gemstone"
+   },
+   {
+    "column": "group",
+    "value": "metal",
+    "noun": "metals and alloys",
+    "why": "isn’t a metal"
+   },
+   {
+    "column": "group",
+    "value": "rock",
+    "noun": "rocks",
+    "why": "isn’t a rock"
+   },
+   {
+    "column": "group",
+    "value": "weather",
+    "noun": "kinds of weather",
+    "why": "isn’t a kind of weather"
+   },
+   {
+    "column": "group",
+    "value": "landform",
+    "noun": "landforms and bodies of water",
+    "why": "isn’t a landform"
+   },
+   {
+    "column": "group",
+    "value": "part of a tree",
+    "noun": "parts of a tree",
+    "why": "isn’t part of a tree"
+   },
+   {
+    "column": "leaves",
+    "value": "evergreen",
+    "before": "evergreen",
+    "why": "isn’t evergreen"
+   },
+   {
+    "column": "leaves",
+    "value": "deciduous",
+    "before": "deciduous",
+    "why": "isn’t deciduous"
+   },
+   {
+    "column": "uk",
+    "value": "yes",
+    "after": "that grow wild in the UK",
+    "why": "doesn’t grow wild in the UK"
+   },
+   {
+    "column": "colour",
+    "value": "white",
+    "before": "white",
+    "why": "isn’t white"
+   },
+   {
+    "column": "colour",
+    "value": "pink",
+    "before": "pink",
+    "why": "isn’t pink"
+   },
+   {
+    "column": "colour",
+    "value": "yellow",
+    "before": "yellow",
+    "why": "isn’t yellow"
+   },
+   {
+    "column": "colour",
+    "value": "purple",
+    "before": "purple",
+    "why": "isn’t purple"
+   },
+   {
+    "column": "colour",
+    "value": "red",
+    "before": "red",
+    "why": "isn’t red"
+   },
+   {
+    "column": "colour",
+    "value": "blue",
+    "before": "blue",
+    "why": "isn’t blue"
+   },
+   {
+    "column": "colour",
+    "value": "orange",
+    "before": "orange",
+    "why": "isn’t orange"
+   },
+   {
+    "column": "colour",
+    "value": "green",
+    "before": "green",
+    "why": "isn’t green"
+   }
+  ],
+  "pairs": [
+   [
+    "group",
+    "letter"
+   ],
+   [
+    "group",
+    "leaves"
+   ],
+   [
+    "group",
+    "uk"
+   ],
+   [
+    "group",
+    "colour"
+   ]
+  ],
+  "notAlone": [
+   "leaves",
+   "uk",
+   "colour"
+  ]
+ }
+]

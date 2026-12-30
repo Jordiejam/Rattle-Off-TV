@@ -72,7 +72,9 @@ If someone leaves, they keep their points and their quizzes still get played, an
 
 Once you've picked a quiz, you can turn its timer on or off on the TV or the host's phone. Rounds without a timer end when everyone has finished or given up, and their scores aren't kept.
 
-In the "Name 5" quizzes you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. When you play alone, answers you've used in earlier rounds alone don't count. On your phone, you can turn that off with "No repeats", or reset it to make the quiz's whole list available again.
+The first ten "Name 5" categories, such as animals or food and drink, deal a new prompt every round: "Name 5 mammals beginning with B". Easy asks for one thing and hard for two at once. Press Go to play it, or deal another. If an answer doesn't count, it says why, or that it isn't on the list. Each level has its own best scores. In a tournament they're always easy, and you play what you're dealt.
+
+In the rest of the "Name 5" quizzes, under "Pick one yourself", you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. When you play alone, answers you've used in earlier rounds alone don't count. On your phone, you can turn that off with "No repeats", or reset it to make the quiz's whole list available again.
 
 **Hot potato** is another way to play the "Name 5" lists. Take turns to name one that nobody has said yet, and a right answer passes the potato on. You get 15 seconds a turn for the first five times round, 10 for the next five, then 5. Run out and you lose one of your two lives and 2 points. Answers score 2, or 1 if they're well known, and nobody goes below 0. It ends when one player is left, and the most points wins. You can type an answer while you wait, and phones list everything said so far. Alone, you play until you're out, and the TV keeps your best score. Wrong or repeated answers only cost time. In company it counts towards wins.
 
@@ -173,6 +175,7 @@ A `map` has a `width` and `height`, which every position uses. The rest is optio
 | `core/` | The rules, answer matching and server, with tests |
 | `web/` | The TV, phone and quiz-making pages |
 | `quizzes/` | The built-in packs, one folder each. File names must be unique across them, and changing one loses its best scores |
+| `lists/` | Everything the "Name 5" categories know about, with tags. `lists.json` says which prompts are made from them |
 | `pictures/` | Pictures for quizzes to use as clues, with their licences |
 | `desktop/`, `android/` | Small launchers around `core` |
 | `tests/` | Tests of the pages and sounds |

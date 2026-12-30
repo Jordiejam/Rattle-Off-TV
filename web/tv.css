@@ -54,6 +54,10 @@ button { font-size: 1.9rem; }
 #play { display: flex; align-items: center; gap: 1.6rem; margin: 0 0.4rem; padding: 1rem 1.2rem 1rem 1.5rem; min-height: 7rem; }
 #picked-quiz { flex: 1; min-width: 0; font-size: 1.5rem; line-height: 1.2; }
 #picked { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.6rem; }
+/* With a level to set as well, the name goes on a line of its own. */
+#play.dealing { flex-wrap: wrap; row-gap: 0.6rem; }
+.dealing #picked-quiz { flex: 1 0 100%; display: flex; align-items: baseline; gap: 1.2rem; }
+.dealing #settings { flex: 1; justify-content: space-between; }
 .settings { display: flex; gap: 1.6rem; }
 .option { display: grid; justify-items: start; border-radius: 0.2em; font-size: 1.7rem; line-height: 1.2; }
 .option .label { color: var(--quiet); font-size: 1.45rem; font-weight: 400; }
@@ -62,6 +66,14 @@ button { font-size: 1.9rem; }
 .choices button, .step { font-size: 1.6rem; line-height: 1.2; padding: 0.05em 0.45em; }
 .step { background: none; border: 0; }
 .actions { display: flex; gap: 1rem; align-items: center; }
+
+.dealt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; text-align: center; }
+.dealt h2 { max-width: 70rem; font-size: 6rem; line-height: 1.1; text-wrap: balance; }
+#dealt-from { font-size: 2.2rem; }
+#dealt-parts { display: flex; gap: 1rem; }
+#dealt-parts:empty { display: none; }
+#dealt-parts li { padding: 0.2rem 1.6rem; background: var(--chosen); border: 0.15rem solid var(--accent); border-radius: 3rem; font-weight: 700; }
+.dealt .actions button { font-size: 2.2rem; }
 
 .countdown { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .countdown h2 { font-size: 4rem; }
@@ -134,7 +146,9 @@ button { font-size: 1.9rem; }
 .typing strong { flex: none; max-width: 75%; }
 .typing .found { color: var(--found); }
 .typing .already { color: var(--strong); }
-.typing :is(.miss, .known) { color: var(--missed); }
+.typing :is(.miss, .wrong, .known) { color: var(--missed); }
+/* Says why, so it needs more room than what was typed. */
+.typing .wrong { max-width: 100%; font-size: 2rem; }
 .news { height: 2.6rem; line-height: 2.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #potato .clock { font-size: 13rem; line-height: 1; }
 .said h4 { color: var(--quiet); font-size: 1.5rem; font-weight: 400; margin-bottom: 0.4rem; }

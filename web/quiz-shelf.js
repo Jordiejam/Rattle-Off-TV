@@ -7,6 +7,8 @@ const LEVELS = { easy: "Easy", medium: "Medium", hard: "Hard" };
 /** Which of these groups to open: the only one, the one asked for, or null to list them all. */
 const pickFrom = (groups, name) => (groups.size === 1 ? [...groups.keys()][0] : groups.has(name) ? name : null);
 
+const isDealt = (quizzes) => quizzes.every((quiz) => quiz.isDealt);
+
 /** The TV's list of quizzes, a category at a time. It can show something else in their place, such as the themes. */
 export class QuizShelf {
   /** `choose` is given a quiz's id when it's pressed, and `onFill` is called whenever the shelf shows something new. */
@@ -50,9 +52,11 @@ export class QuizShelf {
     this.category = pickFrom(this.categories, category);
     const subcategories = this.categories.get(this.category);
     this.subcategory = subcategories ? pickFrom(subcategories, subcategory) : null;
+    // Those with a new prompt every round sit beside the other subcategories.
+    if (this.inSubcategory() && isDealt(subcategories.get(this.subcategory))) this.subcategory = null;
     this.instead = null;
     if (this.category === null) this.fill("categories", "Pick a category", [...this.categories].map((entry) => this.categoryButton(entry)));
-    else if (this.subcategory === null) this.fill("categories", this.category, [...subcategories].map((entry, index) => this.subcategoryButton(entry, index)));
+    else if (this.subcategory === null) this.fill("categories", this.category, [...subcategories].flatMap((entry, index) => (isDealt(entry[1]) ? entry[1].map((quiz) => this.quizButton(quiz)) : this.subcategoryButton(entry, index))));
     else this.fill("quizzes", this.inSubcategory() ? this.subcategory : this.category, subcategories.get(this.subcategory).map((quiz) => this.quizButton(quiz)));
     this.back.hidden = this.category === null || (this.categories.size === 1 && !this.inSubcategory());
     this.back.ariaLabel = this.inSubcategory() ? `All ${this.category}` : "All categories";
@@ -112,7 +116,7 @@ export class QuizShelf {
 
   quizButton(summary) {
     const button = tile(summary.id, summary.title, detailOf(summary));
-    button.append(el("b", { className: `level ${summary.difficulty}`, textContent: LEVELS[summary.difficulty] }));
+    if (!summary.isDealt) button.append(el("b", { className: `level ${summary.difficulty}`, textContent: LEVELS[summary.difficulty] }));
     button.onclick = () => this.choose(summary.id);
     return button;
   }
@@ -122,7 +126,8 @@ export class QuizShelf {
     if (this.subcategory !== null) return id;
     const { category, subcategory } = placeOf(this.categories, id);
     if (this.category === null) return category;
-    return category === this.category ? subcategory : null;
+    if (category !== this.category) return null;
+    return this.find(id).isDealt ? id : subcategory;
   }
 
   /** Shows which one is chosen, and ticks the quizzes that someone here has played before. */
@@ -154,7 +159,8 @@ function tile(key, title, detail) {
   return button;
 }
 
-function detailOf({ targets, drawnFrom, total, seconds, isMap }) {
+function detailOf({ isDealt, targets, drawnFrom, total, seconds, isMap }) {
+  if (isDealt) return "A new prompt every round";
   if (targets.length) return `Name any ${choicesText(targets)}`;
   const answers = drawnFrom ? `${total} of ${drawnFrom} at random` : `${total} answers`;
   return `${answers}, ${clockText(seconds * 1000)}${isMap ? ", map" : ""}`;

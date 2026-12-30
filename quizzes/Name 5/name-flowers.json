@@ -1,4 +1,4 @@
-{"title": "Flowers", "category": "Name 5", "subcategory": "Nature", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Flower", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Flowers", "category": "Name 5", "subcategory": "Pick one yourself", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Flower", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Acacia", "accept": ["Acacia flower", "Mimosa", "Wattle"]},
 {"answer": "Aconite", "accept": ["Aconite flower", "Monkshood", "Wolfsbane"]},
 {"answer": "African daisy", "accept": ["African daisy flower", "Osteospermum"]},

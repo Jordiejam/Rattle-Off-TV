@@ -1,4 +1,4 @@
-{"title": "Bones", "category": "Name 5", "subcategory": "Science", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Bone", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Bones", "category": "Name 5", "subcategory": "Pick one yourself", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Bone", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Atlas", "accept": ["Atlas bone", "C1"]},
 {"answer": "Axis", "accept": ["Axis bone", "C2"]},
 {"answer": "Breastbone", "accept": ["Breastbone bone", "Sternum"], "known": true},

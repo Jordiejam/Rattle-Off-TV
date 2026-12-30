@@ -3,9 +3,33 @@ package rattleoff
 import java.io.File
 
 /** A quiz plus how the library knows it. */
-class LibraryQuiz(val id: String, val quiz: Quiz) {
+class LibraryQuiz(
+    val id: String,
+    val quiz: Quiz,
+    /** For a category with a new prompt every round. This is only its cover until there's one [dealt], which makes the quiz to play. */
+    val dealer: Dealer? = null,
+    private val dealt: TaggedList.Dealt? = null,
+) {
+    constructor(dealer: Dealer) : this(dealer.id, Dealer.coverFor(dealer), dealer)
+
     /** Slow to make on a TV, and only needed for the quiz being played. */
-    val matcher by lazy { AnswerMatcher(quiz) }
+    val matcher: Matcher by lazy { dealt ?: AnswerMatcher(quiz) }
+    val isDealt get() = dealt != null
+
+    /** What to name, for the middle of a sentence, if it was dealt. */
+    val asking get() = dealt?.text
+
+    /** What was dealt, a part at a time. */
+    val parts get() = dealt?.prompt?.parts().orEmpty()
+
+    /** The same category with a new prompt, or the quiz itself if it always asks the same. */
+    fun deal(options: Options) = dealer?.deal(options)?.let { LibraryQuiz(id, it.quiz, dealer, it) } ?: this
+
+    /** What the answer in a slot is remembered as. */
+    fun nameOf(slot: Int) = dealt?.listNameOf(slot) ?: quiz.slots[slot].answer
+
+    fun allows(options: Options) = if (dealer == null) !options.hard && quiz.allows(options) else options.target in quiz.targets && options.clues
+
     val subcategory = quiz.subcategory?.trim()?.ifEmpty { null }
 }
 
@@ -14,14 +38,14 @@ class Addition(val id: String, val title: String, val isPack: Boolean, val quizz
 
 /** The built-in quizzes, plus the packs and quizzes people have added, which are kept in [addedDir]. */
 class QuizLibrary(private val addedDir: File) {
-    private val builtIn = loadBuiltIn()
+    private val builtIn = loadBuiltIn() + Dealer.all().map(::LibraryQuiz)
     private val builtInById = builtIn.associateBy { it.id }
     private val added = loadAdded()
 
     val additions: List<Addition> get() = added.values.sortedBy { it.title }
 
     fun all(): List<LibraryQuiz> = (builtIn + added.values.flatMap { it.quizzes })
-        .sortedWith(compareBy<LibraryQuiz> { it.quiz.category }.thenBy(nullsLast()) { it.subcategory }.thenBy { it.quiz.title })
+        .sortedWith(compareBy<LibraryQuiz> { it.quiz.category }.thenBy(nullsLast()) { it.subcategory }.thenBy { it.dealer !is Dealer.Surprise }.thenBy { it.quiz.title })
 
     operator fun get(id: String): LibraryQuiz? = builtInById[id] ?: added.values.firstNotNullOfOrNull { pack -> pack.quizzes.find { it.id == id } }
 
@@ -97,7 +121,4 @@ class QuizLibrary(private val addedDir: File) {
                 if (QuizFormat.isPack(text)) additionOf(QuizFormat.pack(text)) else additionOf(QuizFormat.quiz(text))
             }.getOrNull()
         }.associateByTo(mutableMapOf()) { it.id }
-
-    private fun resource(path: String): String =
-        checkNotNull(javaClass.classLoader.getResource(path)) { "Missing $path" }.readText()
 }

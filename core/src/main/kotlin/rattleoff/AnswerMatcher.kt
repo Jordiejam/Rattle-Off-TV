@@ -19,7 +19,16 @@ enum class Entry {
 }
 
 /** Decides which slots of a quiz a typed guess fills. */
-class AnswerMatcher(quiz: Quiz) {
+interface Matcher {
+    /** The slots this guess names, whether or not they were already [found]. Empty means no match. */
+    fun match(guess: String, entry: Entry, found: Set<Int>): Set<Int>
+
+    /** Why a guess that didn't match doesn't count, if there's more to say than that it isn't on the list. */
+    fun whyNot(guess: String): String? = null
+}
+
+/** Goes by the names in the quiz, and nothing else. */
+class AnswerMatcher(quiz: Quiz) : Matcher {
     private val slotsByKey: Map<String, Set<Int>>
 
     /** Accepted spellings ignored because they would fit more than one answer. There are none if players pick a clue, as that settles which, or in a picture quiz. */
@@ -43,8 +52,7 @@ class AnswerMatcher(quiz: Quiz) {
         ambiguous = unclear.map { it.first().text }.toSet()
     }
 
-    /** The slots this guess names, whether or not they were already found. Empty means no match. */
-    fun match(guess: String, entry: Entry, found: Set<Int>): Set<Int> {
+    override fun match(guess: String, entry: Entry, found: Set<Int>): Set<Int> {
         val key = keyOf(guess)
         if (key.isEmpty()) return emptySet()
         val exact = slotsByKey[key]
@@ -62,15 +70,13 @@ class AnswerMatcher(quiz: Quiz) {
     /** The single nearest answer within its typo allowance, or nothing if two are equally near. */
     private fun closest(key: String): Set<Int> {
         val near = slotsByKey
-            .filterKeys { abs(it.length - key.length) <= typosAllowed(it) }
-            .map { (other, slots) -> Candidate(slots, typos(key, other), typosAllowed(other)) }
-            .filter { it.typos <= it.allowed }
+            .mapNotNull { (other, slots) -> typosWithin(key, other)?.let { Candidate(slots, it) } }
         val best = near.minOfOrNull { it.typos } ?: return emptySet()
         return near.filter { it.typos == best }.map { it.slots }.distinct().singleOrNull() ?: emptySet()
     }
 
     private class Spelling(val text: String, val key: String, val answerKey: String)
-    private class Candidate(val slots: Set<Int>, val typos: Int, val allowed: Int)
+    private class Candidate(val slots: Set<Int>, val typos: Int)
 
     companion object {
         private val ACCENTS = Regex("\\p{M}+")
@@ -80,6 +86,7 @@ class AnswerMatcher(quiz: Quiz) {
 
         /** Text reduced to what matters: no case, accents, punctuation, spaces or leading "the". */
         fun keyOf(text: String): String {
+            if (isSimple(text)) return text.lowercase()
             val words = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
                 .replace(ACCENTS, "")
                 .replace(APOSTROPHES, "")
@@ -91,6 +98,16 @@ class AnswerMatcher(quiz: Quiz) {
             return meaningful.joinToString("")
         }
 
+        /** Most names are one plain word, and there can be tens of thousands to get through. */
+        private fun isSimple(text: String) = text.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' } && text.lowercase() !in SAME_WORD
+
+        /** How many typos turn [guess] into [key], or null if that's more than are forgiven. */
+        fun typosWithin(guess: String, key: String): Int? {
+            val allowed = typosAllowed(key)
+            if (abs(guess.length - key.length) > allowed) return null
+            return typos(guess, key, allowed).takeIf { it <= allowed }
+        }
+
         /** Strict on purpose: Iran/Iraq and Austria/Australia must never pass for each other. */
         private fun typosAllowed(key: String) = when {
             key.length < 5 -> 0
@@ -98,8 +115,8 @@ class AnswerMatcher(quiz: Quiz) {
             else -> 2
         }
 
-        /** Edit distance, counting two swapped letters as a single typo. */
-        private fun typos(a: String, b: String): Int {
+        /** Edit distance, counting two swapped letters as a single typo. It stops early once there are more than [most]. */
+        private fun typos(a: String, b: String, most: Int): Int {
             var beforeLast = IntArray(b.length + 1)
             var last = IntArray(b.length + 1) { it }
             for (i in 1..a.length) {
@@ -112,6 +129,7 @@ class AnswerMatcher(quiz: Quiz) {
                         row[j] = minOf(row[j], beforeLast[j - 2] + 1)
                     }
                 }
+                if (row.min() > most && last.min() > most) return most + 1
                 beforeLast = last
                 last = row
             }

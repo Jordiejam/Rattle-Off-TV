@@ -97,6 +97,20 @@
     </div>
   </main>
 
+  <main data-view="dealt" class="dealt" hidden>
+    <p id="dealt-from" class="quiet"></p>
+    <h2 id="dealt-title"></h2>
+    <ul id="dealt-parts"></ul>
+    <div id="dealt-host">
+      <div class="actions">
+        <button id="go" class="primary">Go</button>
+        <button id="deal">Deal another</button>
+      </div>
+      <button id="undeal" class="link">Back</button>
+    </div>
+    <p id="dealt-note" class="quiet"></p>
+  </main>
+
   <main data-view="countdown" class="countdown" hidden>
     <h2 id="countdown-title"></h2>
     <p id="countdown-number" class="big"></p>
@@ -132,6 +146,7 @@
       <button class="leave link">Leave or change name</button>
     </section>
     <div class="group answers">
+      <h2 id="round-title" hidden></h2>
       <section id="said" hidden><h3 class="quiet">Already said</h3><ul></ul></section>
       <div id="board"></div>
     </div>

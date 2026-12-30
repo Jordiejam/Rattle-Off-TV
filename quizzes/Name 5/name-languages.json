@@ -1,4 +1,4 @@
-{"title": "Languages", "category": "Name 5", "subcategory": "Words", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Language", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Languages", "category": "Name 5", "subcategory": "Pick one yourself", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Language", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Afrikaans", "accept": ["Afrikaans language"]},
 {"answer": "Akkadian", "accept": ["Akkadian language"]},
 {"answer": "Albanian", "accept": ["Albanian language"]},

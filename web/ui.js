@@ -37,8 +37,16 @@ export function placeOf(categories, id) {
   return { category: null, subcategory: null };
 }
 
-/** What a screen should be showing. Between a tournament's quizzes, it takes the lobby's place. */
-export const viewOf = ({ phase, tournament }) => (phase === "lobby" && tournament ? "tournament" : phase);
+/** What a screen should be showing. Between a tournament's quizzes, it takes the lobby's place, and so does a prompt that's been dealt while it can be played. */
+export const viewOf = ({ phase, tournament, dealt, players, teamHasCompany }) => (phase !== "lobby" ? phase : tournament ? "tournament" : dealt && players.length && !teamHasCompany ? "dealt" : phase);
+
+/** Fills in the screen for a prompt that's been dealt. */
+export function showDealt(summary, quiz, options) {
+  $("dealt-from").textContent = `${summary?.title ?? ""}, ${options.hard ? "hard" : "easy"}`;
+  $("dealt-title").textContent = quiz.title;
+  // With just the one, the title says it all.
+  $("dealt-parts").replaceChildren(...(quiz.parts.length > 1 ? quiz.parts : []).map((textContent) => el("li", { textContent })));
+}
 
 export function clockText(millis) {
   const seconds = Math.ceil(millis / 1000);
@@ -102,7 +110,7 @@ export function placeRow({ place, name, note, score, colour, progress }) {
 }
 
 /** What to say about a guess, on the phone it came from and on the TV. */
-export const guessReply = ({ outcome, answer, text }, potato = false) => ({ found: `✓ ${answer}`, already: potato ? "Already said" : `Already got ${answer}`, miss: "Not on the list", wrong: `Not ${text.trim()}`, known: `${answer} is too well known`, used: `You’ve used ${answer} before` })[outcome];
+export const guessReply = ({ outcome, answer, text, note }, potato = false) => note ?? ({ found: `✓ ${answer}`, already: potato ? "Already said" : `Already got ${answer}`, miss: "Not on the list", wrong: `Not ${text.trim()}`, known: `${answer} is too well known`, used: `You’ve used ${answer} before` })[outcome];
 
 /** Everyone's wins on this TV. */
 export function winsTable(standings) {

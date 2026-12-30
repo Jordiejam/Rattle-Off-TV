@@ -23,3 +23,7 @@ fun <T> File.readOrSetAside(read: (String) -> T): T? {
         null
     }
 }
+
+/** The text of a file packed into the app. */
+internal fun resource(path: String): String =
+    checkNotNull(QuizLibrary::class.java.classLoader.getResource(path)) { "Missing $path" }.readText()

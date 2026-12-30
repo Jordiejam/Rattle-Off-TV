@@ -1,4 +1,4 @@
-{"title": "Car brands", "category": "Name 5", "subcategory": "Brands", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Brand", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Car brands", "category": "Name 5", "subcategory": "Pick one yourself", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Brand", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "9ff", "accept": ["9ff cars"]},
 {"answer": "Abadal", "accept": ["Abadal cars"]},
 {"answer": "Abarth", "accept": ["Abarth & C.", "Abarth & C. S.p.A.", "Abarth & Co. SpA", "Abarth 1300 OT", "Abarth Simca GT", "Abarth cars", "Arbath", "Fiat 750 Abarth", "Fiat Abarth", "Fiat Abarth 750", "Squadra Abarth"]},

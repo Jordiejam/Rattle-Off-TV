@@ -54,6 +54,10 @@ sealed interface Request {
     @Serializable @SerialName("start")
     data object Start : Control
 
+    /** Swaps the prompt that was dealt for another. */
+    @Serializable @SerialName("deal")
+    data object Deal : Control
+
     @Serializable @SerialName("end")
     data object End : Control
 
@@ -124,10 +128,12 @@ sealed interface Update {
         val potato: Boolean,
         val pickClue: Boolean,
         val slots: List<Blank>,
+        /** What was dealt, a part at a time, if the prompt is new every round. */
+        val parts: List<String>,
     ) : Update
 
     @Serializable @SerialName("guess")
-    data class Guessed(val text: String, val entry: Entry, val outcome: Outcome, val answer: String?, val slots: Set<Int>, val clue: Int?) : Update
+    data class Guessed(val text: String, val entry: Entry, val outcome: Outcome, val answer: String?, val slots: Set<Int>, val clue: Int?, val note: String?) : Update
 
     @Serializable @SerialName("state")
     data class State(
@@ -135,6 +141,8 @@ sealed interface Update {
         val remaining: Long?,
         val selected: String?,
         val options: Options,
+        /** Whether there's a prompt waiting to be played or swapped for another. */
+        val dealt: Boolean,
         val players: List<PlayerSummary>,
         val hostId: Int?,
         /** Each person's best at the selected quiz, the highest first. */
@@ -177,6 +185,8 @@ data class QuizSummary(
     val targets: List<Int>,
     val hasObscure: Boolean,
     val hasClues: Boolean,
+    /** Whether it has a new prompt every round. */
+    val isDealt: Boolean,
 )
 
 /** A pack or quiz someone added, so that it can be listed and deleted. */
@@ -235,14 +245,20 @@ data class PotatoSummary(
 @Serializable
 data class Revealed(val answer: String, val foundBy: List<Int>)
 
-fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcategory, quiz.difficulty, quiz.seconds, quiz.draw ?: quiz.slots.size, quiz.draw?.let { quiz.slots.size }, quiz.map != null, quiz.targets, quiz.hasObscure, quiz.hasClues)
+fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcategory, quiz.difficulty, quiz.seconds, quiz.draw ?: quiz.slots.size, quiz.draw?.let { quiz.slots.size }, quiz.map != null, quiz.targets, quiz.hasObscure || dealer != null, quiz.hasClues, dealer != null)
 
 fun Addition.summary() = AdditionSummary(id, title, isPack, total = if (isPack) quizzes.size else quizzes.single().quiz.slots.size)
 
-fun Quiz.titleFor(setup: Setup) = when {
-    setup.potato -> "${if (setup.obscure) "Obscure hot" else "Hot"} potato: $title"
-    setup.target != null -> "Name ${setup.target}${if (setup.obscure) " obscure" else ""}: $title"
-    else -> title
+/** [asking] is what to name, if it has been dealt. */
+fun Quiz.titleFor(setup: Setup, asking: String? = null): String {
+    val obscure = if (setup.obscure) " obscure" else ""
+    val name = if (setup.hard && asking == null) "$title, hard" else title
+    return when {
+        setup.potato -> "${if (setup.obscure) "Obscure hot" else "Hot"} potato: $name"
+        setup.target == null -> name
+        asking != null -> "Name ${setup.target}$obscure $asking"
+        else -> "Name ${setup.target}$obscure: $name"
+    }
 }
 
 /** The most anyone could score. Hot potato has no end. */
@@ -255,7 +271,7 @@ fun LibraryQuiz.board(options: Options, asked: List<Slot>) = with(quiz) {
     val blanks = if (unknown != null) List(unknown) { Blank(null, null, null, null, null) }
     else asked.map { Blank(it.hint.takeIf { options.clues }, it.picture?.let(Pictures::dataUrl), it.x, it.y, it.shape) }
     Update.QuizBoard(
-        title = titleFor(options.setup),
+        title = titleFor(options.setup, asking),
         seconds = secondsFor(target),
         answerLabel = answerLabel,
         hintLabel = hintLabel.takeIf { target == null && options.clues },
@@ -265,6 +281,7 @@ fun LibraryQuiz.board(options: Options, asked: List<Slot>) = with(quiz) {
         potato = options.potato,
         pickClue = pickClue,
         slots = blanks,
+        parts = parts,
     )
 }
 
@@ -301,6 +318,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         remaining = remaining,
         selected = selected?.id,
         options = options,
+        dealt = isDealt,
         players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it), earnedBy(it), teamOf(it)?.members) },
         hostId = host?.id,
         bests = shownBests,

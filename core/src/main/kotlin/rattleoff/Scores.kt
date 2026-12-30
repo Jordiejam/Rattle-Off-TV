@@ -42,7 +42,7 @@ class PersonalScores(
 
 /** Which way of playing a quiz a score is for. All of it has to match for scores to compare. [target] is null when it was to name them all. */
 @Serializable
-data class Setup(val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false)
+data class Setup(val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false, val hard: Boolean = false)
 
 /** There are no accounts: whoever gives the same name is the same person. */
 fun samePerson(a: String, b: String) = a.equals(b, ignoreCase = true)
@@ -54,13 +54,13 @@ fun samePerson(a: String, b: String) = a.equals(b, ignoreCase = true)
 class Scores(private val file: File, oldBests: File? = null) {
     /** The best first. [quizId] is null once the quiz has gone or changed, and [at] when the date isn't known. The rest is its [setup], written out so that older files still read. */
     @Serializable
-    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false,
+    private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false, val hard: Boolean = false,
         /** Who was in the team, if it was one that played. Kept here so that the round still counts for them if the team goes. */
         val team: List<String>? = null,
     ) {
-        constructor(quizId: String, at: Long?, results: List<Result>, setup: Setup, team: List<String>? = null) : this(quizId, at, results, setup.target, setup.obscure, setup.clues, setup.potato, team)
+        constructor(quizId: String, at: Long?, results: List<Result>, setup: Setup, team: List<String>? = null) : this(quizId, at, results, setup.target, setup.obscure, setup.clues, setup.potato, setup.hard, team)
 
-        val setup get() = Setup(target, obscure, clues, potato)
+        val setup get() = Setup(target, obscure, clues, potato, hard)
 
         /** In company, hot potato only lasts as long as the others do, so just the games played alone compare. */
         val compares get() = !potato || results.size == 1

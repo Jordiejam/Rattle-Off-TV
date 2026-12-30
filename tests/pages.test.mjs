@@ -77,10 +77,14 @@ async function phone(name, player = "") {
 }
 
 /** Picks a quiz with the TV's own buttons. */
-async function pickOnTv(subcategory, title) {
+async function openOnTv(...names) {
   const back = tv.locator("#back");
   while (await back.isVisible()) await back.click();
-  for (const name of ["Tests", subcategory, title]) await tv.locator(".quiz", { has: tv.locator(`strong:text-is("${name}")`) }).click();
+  for (const name of names) await tv.locator(".quiz", { has: tv.locator(`strong:text-is("${name}")`) }).click();
+}
+
+async function pickOnTv(subcategory, title) {
+  await openOnTv("Tests", subcategory, title);
   await tv.locator("#picked", { hasText: title }).waitFor();
 }
 
@@ -223,6 +227,39 @@ test("in hot potato an answer waits for its turn", async () => {
   await second.click("#give-up");
   await says(first, "#verdict", "You won with 2 points");
   await finish();
+});
+
+test("a category deals a new prompt every round", async () => {
+  const ann = await phone("Ann");
+  await openOnTv("Name 5");
+  await tv.click('.quiz[data-key="deal-tools"]');
+  await tv.locator("#settings .option", { hasText: "Level" }).click();
+  await tv.locator('#settings [aria-checked="true"]', { hasText: "Hard" }).waitFor();
+  await tv.click("#start");
+  await says(tv, "#dealt-from", "Tools, hard");
+  const first = await tv.locator("#dealt-title").textContent();
+  assert.match(first, /^Name 5 [a-z]/);
+  assert.equal(await tv.locator("#dealt-parts li").count(), 2);
+  await tv.click("#deal");
+  await tv.waitForFunction((title) => document.getElementById("dealt-title").textContent !== title, first);
+  const second = await tv.locator("#dealt-title").textContent();
+  await says(ann, "#dealt-title", second);
+  await ann.click("#go");
+  await ann.locator("#guess").waitFor();
+  await says(tv, "#round-title", second);
+  await says(ann, "#round-title", second);
+  await answer(ann, "qqqqqqqqq");
+  await says(ann, "#feedback", "Not on the list");
+  await tv.keyboard.press("Escape");
+  await tv.keyboard.press("Escape");
+  await tv.click("#again");
+  await tv.waitForFunction((title) => document.getElementById("dealt-title").textContent !== title, second);
+  await tv.locator("#go").waitFor();
+  await tv.keyboard.press("Escape");
+  await tv.locator('.quiz.chosen[data-key="deal-tools"]').waitFor();
+  await tv.click('.quiz[data-key="Pick one yourself"]');
+  await tv.locator('.quiz', { hasText: "Cocktails" }).waitFor();
+  assert.deepEqual(errors, []);
 });
 
 test("a team plays on one phone, and each member keeps the score", async () => {

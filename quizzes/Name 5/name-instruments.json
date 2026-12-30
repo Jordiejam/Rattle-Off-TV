@@ -1,4 +1,4 @@
-{"title": "Musical instruments", "category": "Name 5", "subcategory": "Music", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Instrument", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Musical instruments", "category": "Name 5", "subcategory": "Pick one yourself", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Instrument", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Accordion", "accept": ["Accordion instrument"], "known": true},
 {"answer": "Acoustic guitar", "accept": ["Acoustic guitar instrument"]},
 {"answer": "Agogo", "accept": ["Agogo instrument"]},

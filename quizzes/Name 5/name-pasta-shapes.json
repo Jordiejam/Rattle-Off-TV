@@ -1,4 +1,4 @@
-{"title": "Pasta shapes", "category": "Name 5", "subcategory": "Food and drink", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Pasta", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Pasta shapes", "category": "Name 5", "subcategory": "Pick one yourself", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Pasta", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Acini di pepe", "accept": ["Acini di pepe pasta"]},
 {"answer": "Agnolini", "accept": ["Agnolini pasta"]},
 {"answer": "Agnolotti", "accept": ["Agnolotti pasta"]},

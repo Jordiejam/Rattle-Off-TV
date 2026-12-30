@@ -1,4 +1,4 @@
-{"title": "UK towns and cities", "category": "Name 5", "subcategory": "Places", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Town", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "UK towns and cities", "category": "Name 5", "subcategory": "Pick one yourself", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Town", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Aberaeron", "accept": ["Aberaeron town"]},
 {"answer": "Aberavon", "accept": ["Aberavon town"]},
 {"answer": "Aberbargoed", "accept": ["Aberbargoed town"]},

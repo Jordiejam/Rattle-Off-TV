@@ -16,11 +16,11 @@ class QuizLibraryTest {
 
     @Test
     fun `every built-in quiz can be completed by typing its answers`() {
-        val quizzes = library.all()
+        val quizzes = library.all().filter { it.dealer == null }
         assertTrue(quizzes.size >= 6)
         for (entry in quizzes) {
             assertEquals(emptyList(), entry.quiz.problems(), entry.id)
-            assertEquals(emptySet(), entry.matcher.ambiguous, entry.id)
+            assertEquals(emptySet(), AnswerMatcher(entry.quiz).ambiguous, entry.id)
             entry.quiz.slots.forEachIndexed { index, slot ->
                 for (text in slot.accept + slot.answer) {
                     assertContains(entry.matcher.match(text, Entry.PAUSED, emptySet()), index, "${entry.id}: $text")

@@ -1,4 +1,4 @@
-{"title": "Greek gods", "category": "Name 5", "subcategory": "History", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "God", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Greek gods", "category": "Name 5", "subcategory": "Pick one yourself", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "God", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Aeolus", "accept": ["Aeolus god"]},
 {"answer": "Aether", "accept": ["Aether god"]},
 {"answer": "Aglaia", "accept": ["Aglaia god"]},

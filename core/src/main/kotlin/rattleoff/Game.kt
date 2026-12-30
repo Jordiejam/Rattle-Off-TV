@@ -28,13 +28,14 @@ enum class Outcome {
     @SerialName("used") USED,
 }
 
-class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet())
+/** [note] says why, if there's more to it than the outcome. */
+class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet(), val note: String? = null)
 
-/** How a quiz is to be played. [target] is how many to name, or null for all of them. In hot [potato], neither that nor [timed] matters. */
+/** How a quiz is to be played. [target] is how many to name, or null for all of them. In hot [potato], neither that nor [timed] matters. [hard] is for prompts that are dealt. */
 @Serializable
-data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false) {
+data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false, val hard: Boolean = false) {
     /** What scores are kept under. Whether it's timed doesn't matter, as only timed rounds are scored. */
-    val setup get() = Setup(target.takeUnless { potato }, obscure, clues, potato)
+    val setup get() = Setup(target.takeUnless { potato }, obscure, clues, potato, hard)
 }
 
 /** Whether someone's [used] answers at a quiz are [barred], and how many there are. */
@@ -241,7 +242,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     private fun barredFor(player: Player): Set<Int> {
         val quiz = selected?.takeIf { it.quiz.targets.isNotEmpty() && usedAnswers.noRepeats(player.name) } ?: return emptySet()
         val used = usedAnswers.used(player.name, quiz.id)
-        return quiz.quiz.slots.indices.filter { quiz.quiz.slots[it].answer in used }.toSet()
+        return if (used.isEmpty()) emptySet() else quiz.quiz.slots.indices.filter { quiz.nameOf(it) in used }.toSet()
     }
 
     /** From the next round on. */
@@ -261,13 +262,30 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     }
 
     fun select(quiz: LibraryQuiz) {
-        if (phase != Phase.LOBBY || tournament != null || selected === quiz) return
+        if (phase != Phase.LOBBY || tournament != null || selected?.id == quiz.id) return
         prepare(quiz, quiz.quiz.usualOptions())
     }
 
     private fun prepare(quiz: LibraryQuiz?, options: Options) {
         selected = quiz
         this.options = options
+        clearDraw()
+    }
+
+    /** Swaps the prompt that was dealt for another. */
+    fun dealAgain() {
+        if (isDealt && tournament == null) deal()
+    }
+
+    private fun deal() {
+        selected = selected?.deal(options)
+        clearDraw()
+    }
+
+    /** Puts a prompt that was dealt back, to choose how to play the next one. */
+    private fun undeal() {
+        val quiz = selected?.takeIf { it.isDealt } ?: return
+        selected = LibraryQuiz(quiz.dealer!!)
         clearDraw()
     }
 
@@ -299,8 +317,11 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         tournament.finishIfPlayed()
         val pick = tournament.next ?: return
         // Points need everyone to have had the same time.
-        if (selected !== pick.quiz || options.potato != pick.potato) prepare(pick.quiz, pick.quiz.quiz.usualOptions().copy(timed = true, potato = pick.potato))
+        if (selected?.id != pick.quiz.id || options.potato != pick.potato) prepare(pick.quiz, pick.quiz.quiz.usualOptions().copy(timed = true, potato = pick.potato))
     }
+
+    /** Whether there's a prompt waiting to be played or swapped. */
+    val isDealt get() = phase == Phase.LOBBY && selected?.isDealt == true
 
     private fun clearDraw() {
         asked = selected?.quiz?.takeIf { it.draw == null }?.slots.orEmpty()
@@ -317,7 +338,9 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     }
 
     fun choose(options: Options) {
-        if (phase == Phase.LOBBY && tournament == null && selected?.quiz?.allows(options) == true) this.options = options
+        if (phase != Phase.LOBBY || tournament != null || selected?.allows(options) != true) return
+        this.options = options
+        undeal()
     }
 
     /** The library no longer has this quiz as it was. If it's the same quiz [movedTo] another pack, a round of it carries on as that. */
@@ -335,6 +358,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         }
     }
 
+    /** Starts a round. If the quiz is one that's dealt, that comes first, for everyone to see what they've got. */
     fun start() {
         if (phase != Phase.LOBBY && phase != Phase.FINISHED) return
         if (teamHasCompany) return
@@ -342,6 +366,12 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (tournament != null && (phase == Phase.FINISHED || tournament?.next == null)) return
         if (isRetired) return backToLobby()
         if (selected == null || everyone.none { it.connected }) return
+        if (selected!!.dealer != null && !isDealt) {
+            if (phase == Phase.FINISHED) backToLobby()
+            deal()
+            // Nobody gets to turn one down in a tournament.
+            if (tournament == null) return
+        }
         everyone.removeAll { !it.connected }
         everyone.forEach { it.startRound(barredFor(it)) }
         drawFrom(selected!!)
@@ -384,7 +414,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         return judge(blanksFor(quiz, text, entry, player.found), taken = player.found, barred) { fresh ->
             player.fill(fresh, clock() - startedAt, options.target ?: asked.size)
             finishIfEveryoneIsDone()
-        }
+        }.explained(quiz, text, entry)
     }
 
     /** What to make of a guess that names [slots]. Those not [taken] yet go to [accept], unless they don't count. */
@@ -429,7 +459,13 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
             player.fill(fresh, clock() - startedAt, asked.size)
             potato.answer(fresh)
             nextTurn(potato)
-        }
+        }.explained(quiz, text, entry)
+    }
+
+    /** Says what was wrong with something they meant as an answer, if that's known. */
+    private fun GuessResult.explained(quiz: LibraryQuiz, text: String, entry: Entry): GuessResult {
+        if (outcome != Outcome.MISS || entry != Entry.ENTER) return this
+        return GuessResult(Outcome.WRONG, note = quiz.matcher.whyNot(text) ?: return this)
     }
 
     private fun nextTurn(potato: HotPotato) {
@@ -464,6 +500,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         deadline = null
         if (isRetired) selected = null
         isRetired = false
+        undeal()
         clearDraw()
         inTournament { }
     }
@@ -487,7 +524,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
             return
         }
         if (quiz.quiz.targets.isNotEmpty()) {
-            everyone.singleOrNull()?.let { player -> usedAnswers.add(player.name, quiz.id, player.found.map { quiz.quiz.slots[it].answer }) }
+            everyone.singleOrNull()?.let { player -> usedAnswers.add(player.name, quiz.id, player.found.map(quiz::nameOf)) }
         }
         // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
         if (!options.timed || isRetired) return

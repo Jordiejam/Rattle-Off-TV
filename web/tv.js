@@ -7,7 +7,7 @@ import { QuizShelf } from "./quiz-shelf.js";
 import { Remote } from "./remote.js";
 import { SettingsPicker, SoundControls } from "./settings.js";
 import { applyTheme, followButton, THEMES } from "./theme.js";
-import { $, colourOf, Countdown, countInText, el, guessReply, leaderboard, mostFor, pointsText, quizSections, recordText, scoreStrip, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
+import { $, colourOf, Countdown, countInText, el, guessReply, leaderboard, mostFor, pointsText, quizSections, recordText, scoreStrip, showDealt, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
 import { nextIn, pickNote, TvTournament } from "./tournament.js";
 
 const CONFIRM_MILLIS = 3000;
@@ -182,6 +182,7 @@ function render(previous, previousStage) {
   if (view === "tournament") tournament.show(state.tournament, players);
   if (moved) hideToast();
   if (view === "lobby") renderLobby();
+  if (view === "dealt") showDealt(shelf.find(state.selected), quiz, state.options);
   if (phase === "countdown") {
     if (moved) {
       board.reset(quiz);
@@ -212,6 +213,7 @@ function renderLobby() {
     : !state.selected ? "Pick a quiz"
     : state.options.potato && state.players.length > 1 ? "The most points wins"
     : state.options.potato ? (state.bests.length ? recordText(state.bests, quiz) : "No best score yet")
+    : shelf.find(state.selected)?.isDealt && !state.options.timed ? (state.options.hard ? "Two things at once" : "One thing at a time")
     : !state.options.timed ? "Not scored"
     : state.bests.length ? `Best: ${state.bests[0].score}/${quiz.slots.length} by ${state.bests[0].name}` : "No best score yet";
   if (shelf.instead === "leaderboard") openLeaderboard();
@@ -223,7 +225,9 @@ function renderLobby() {
 }
 
 function showSettings() {
-  settings.show(shelf.instead ? null : shelf.find(state?.selected), state?.options);
+  const selected = shelf.instead ? null : shelf.find(state?.selected);
+  settings.show(selected, state?.options);
+  $("play").classList.toggle("dealing", Boolean(selected?.isDealt));
 }
 
 /** Shrinks the players' names until everyone's fits, as the Update button can leave little room. */
@@ -303,6 +307,9 @@ function verdict(players, total) {
 
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
+$("go").onclick = () => connection.send("start");
+$("deal").onclick = () => connection.send("deal");
+$("undeal").onclick = () => connection.send("lobby");
 $("another").onclick = () => connection.send("lobby");
 $("themes").onclick = openThemes;
 $("tournament-open").onclick = () => connection.send("tournament");
@@ -331,6 +338,7 @@ $("update").onclick = () => {
 function focusFirst(phase) {
   if (phase === "finished") $(state.tournament ? "another" : "again").focus();
   if (phase === "tournament") tournament.focus();
+  if (phase === "dealt") $("go").focus();
   if (phase === "lobby") (shelf.firstButton() ?? $("back")).focus();
 }
 
@@ -344,12 +352,12 @@ window.goBack = () => {
     connection.send("endTournament");
     return true;
   }
-  if (state.phase === "lobby" && !running) {
+  if (viewOf(state) === "lobby") {
     if ($("back").hidden) return false;
     shelf.stepBack();
     return true;
   }
-  if (state.phase === "finished") {
+  if (state.phase === "finished" || viewOf(state) === "dealt") {
     connection.send("lobby");
   } else if (confirming) {
     hideToast();

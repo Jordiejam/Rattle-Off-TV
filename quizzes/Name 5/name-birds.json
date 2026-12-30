@@ -1,4 +1,4 @@
-{"title": "Birds", "category": "Name 5", "subcategory": "Animals", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Bird", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
+{"title": "Birds", "category": "Name 5", "subcategory": "Pick one yourself", "seconds": 60, "targets": [5, 10, 20], "answerLabel": "Bird", "source": "From Wikidata and Wikipedia, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Abbott's booby", "accept": ["Abbot's Booby", "Abbott's booby species", "Mascarene booby", "Papasula", "Papasula abbotti", "Papasula abbotti costelloi", "Papasula abbotti nelsoni", "Papasula abbottii", "Sula abbotti"]},
 {"answer": "Abdim's stork", "accept": ["Abdim's stork species", "Ciconia abdimii", "White-bellied Stork"]},
 {"answer": "Abyssinian ground hornbill", "accept": ["Abyssinian ground hornbill species", "Bucorvus abyssinicus", "Northern Ground Hornbill", "Phượng hoàng đất Abyssinia"]},

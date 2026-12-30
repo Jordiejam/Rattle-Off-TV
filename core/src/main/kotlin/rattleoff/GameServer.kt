@@ -162,7 +162,7 @@ class GameServer(
     private suspend fun add(text: String): AddReply = turn.withLock {
         try {
             val added = changingLibrary { library.add(text) }
-            AddReply(added.summary(), ignored = added.quizzes.flatMap { it.matcher.ambiguous })
+            AddReply(added.summary(), ignored = added.quizzes.flatMap { (it.matcher as AnswerMatcher).ambiguous })
         } catch (e: InvalidQuiz) {
             AddReply(problems = e.problems)
         }
@@ -299,7 +299,9 @@ class GameServer(
                 is Request.Control -> if (isTv || (player != null && player == game.host)) control(request)
             }
             // Ready before the first guess, without holding anyone up.
-            game.selected?.takeIf { it !== selected }?.let { scope.launch(Dispatchers.Default) { it.matcher } }
+            game.selected?.takeIf { it !== selected }?.let { quiz ->
+                scope.launch(Dispatchers.Default) { if (quiz.dealer != null) quiz.dealer.warmUp() else quiz.matcher }
+            }
             if (game.deadline != due) runTimer(scope)
             // A miss changes nothing for anyone else, and most keystrokes are misses.
             if (request !is Request.Guess && request !is Request.SetSound) this@GameServer.showState()
@@ -320,7 +322,7 @@ class GameServer(
             if (turn != null && turn.holder !== guesser) return
             val result = game.guess(guesser, request.text.take(MAX_GUESS), request.entry, request.clue)
             val answer = result.slots.firstOrNull()?.let { game.asked[it].answer }
-            val reply = Update.Guessed(request.text, request.entry, result.outcome, answer, result.slots, request.clue)
+            val reply = Update.Guessed(request.text, request.entry, result.outcome, answer, result.slots, request.clue, result.note)
             send(reply)
             // A team sharing one phone can follow along on the TV, and so can everyone in hot potato. In a race it would give answers away.
             if (game.phase == Phase.PLAYING && (game.players.size == 1 || turn != null)) screens.filter { it.isTv }.forEach { it.send(reply) }
@@ -332,6 +334,7 @@ class GameServer(
                 is Request.Select -> library[request.id]?.let(game::select)
                 is Request.Choose -> game.choose(request.options)
                 Request.Start -> game.start()
+                Request.Deal -> game.dealAgain()
                 Request.End -> game.end()
                 Request.Lobby -> game.backToLobby()
                 is Request.SetUpTournament -> game.setUpTournament(request.rules)

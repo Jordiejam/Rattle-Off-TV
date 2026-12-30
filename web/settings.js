@@ -17,15 +17,17 @@ export class SettingsPicker {
     if (summary !== this.summary) {
       this.summary = summary;
       this.targets = summary.targets.map((target) => el("button", { type: "button", textContent: target, ariaLabel: `Name ${target}`, onclick: () => this.change({ target }) }));
+      this.level = summary.isDealt ? new Switch("Level", (hard) => this.change({ hard })) : null;
       const count = this.targets.length ? option("Name", el("span", { className: "choices" }, ...this.targets)) : null;
       this.obscure = summary.hasObscure ? new Switch("Obscure", (obscure) => this.change({ obscure })) : null;
       this.clues = summary.hasClues ? new Switch("Clues", (clues) => this.change({ clues })) : null;
       this.timer = new Switch("Timer", (timed) => this.change({ timed }));
       this.count = count;
       this.potato = this.targets.length ? new Switch("Hot potato", (potato) => this.change({ potato })) : null;
-      this.holder.replaceChildren(...[this.potato?.node, count, this.obscure?.node, this.clues?.node, this.timer.node].filter(Boolean));
+      this.holder.replaceChildren(...[this.level?.node, this.potato?.node, count, this.obscure?.node, this.clues?.node, this.timer.node].filter(Boolean));
     }
     this.targets.forEach((button, index) => button.setAttribute("aria-pressed", summary.targets[index] === options.target));
+    this.level?.show(options.hard, "Hard", "Easy");
     this.obscure?.show(options.obscure);
     this.clues?.show(options.clues);
     this.potato?.show(options.potato);
@@ -53,12 +55,12 @@ export class Switch {
     this.node.onclick = () => choose(!this.on);
   }
 
-  /** `detail` is written instead of "On", and phones show it beside the switch. */
-  show(on, detail = null) {
+  /** `detail` is written instead of "On", and `offDetail` instead of "Off". Phones show them beside the switch. */
+  show(on, detail = null, offDetail = null) {
     this.on = on;
-    this.value.classList.toggle("detail", on && detail !== null);
+    this.value.classList.toggle("detail", (on ? detail : offDetail) !== null);
     this.node.setAttribute("aria-checked", on);
-    this.value.textContent = on ? detail ?? "On" : "Off";
+    this.value.textContent = on ? detail ?? "On" : offDetail ?? "Off";
   }
 }
 
