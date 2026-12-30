@@ -13,6 +13,7 @@ button { font-size: 1.9rem; }
 .join:has(.chips li:nth-child(5)) #qr { width: 15rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.3em; overflow: hidden; }
 .chips li { background: var(--colour); color: var(--on-colour); font-weight: 800; border-radius: 2rem; padding: 0.13em 0.63em; }
+#tournament-open { flex: none; align-self: start; font-size: 1.7rem; }
 .version { margin-top: auto; display: flex; align-items: center; gap: 1.2rem; }
 .version button { flex: none; }
 .version p { font-size: 1.3rem; }
@@ -139,3 +140,21 @@ button { font-size: 1.9rem; }
 .said h4 { color: var(--quiet); font-size: 1.5rem; font-weight: 400; margin-bottom: 0.4rem; }
 .said ul { display: flex; flex-wrap: wrap; gap: 0.6rem; height: 6.6rem; overflow: hidden; }
 .said li { height: 3rem; line-height: 3rem; font-size: 1.7rem; font-weight: 700; padding: 0 1rem; background: var(--raised); border-radius: var(--radius); }
+
+.tournament { display: flex; flex-direction: column; gap: 1.2rem; }
+.tournament header { display: flex; align-items: baseline; gap: 3rem; }
+.tournament h2 { flex: 1; min-width: 0; font-size: 3.6rem; }
+.tournament header strong { color: var(--strong); }
+#tournament-note:empty { display: none; }
+.tournament-body { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; }
+#tournament-people, #tournament-lineup { min-height: 0; overflow: hidden; }
+#tournament-people .racer { font-size: 2.2rem; }
+#tournament-people.crowded .racer { font-size: 1.7rem; padding-block: 0.25em; }
+#tournament-people .score { margin-left: auto; }
+/* While people choose there's nothing on the right, so what they've vetoed has room. */
+.tournament:is([data-stage="veto"], [data-stage="pick"]) .tournament-body { grid-template-columns: minmax(0, 1fr); }
+.tournament:is([data-stage="veto"], [data-stage="pick"]) .tournament-side { display: none; }
+.tournament-side { min-height: 0; display: flex; flex-direction: column; gap: 1.2rem; }
+#tournament-rules { padding: 1.4rem 1.6rem; gap: 3rem; }
+.lineup li { font-size: 1.6rem; }
+.lineup strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

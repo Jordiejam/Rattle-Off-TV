@@ -49,6 +49,17 @@ When picking a quiz, a tick marks those that someone who has joined has played b
 
 Whoever is in charge of the game can remove people from the leaderboard on their phone.
 
+## Tournaments
+
+Once two people have joined, "Start a tournament" appears on the TV and the host's phone. Choose whether everyone picks one, two or three quizzes, and how points work:
+
+- **By place:** each quiz gives 10 points for first, then 8, 6, 5, 4, 3, 2 and 1, so they all count the same.
+- **By answers:** each quiz is out of 100, for the share of its answers you got. In hot potato, the best score gets 100 and the rest are measured against it.
+
+Either way, scoring nothing gets nothing. Everyone vetoes a subcategory on their phone, then picks quizzes from what's left. The "Name 5" ones can be picked as hot potato. They're played in a random order, always with a timer, and between equal totals whoever won more quizzes is ahead.
+
+If someone leaves, they keep their points and their quizzes still get played, and they can come back under the same name. Anyone else can join partway. Closing the app on the TV ends the tournament.
+
 ## Settings
 
 Once you've picked a quiz, you can turn its timer on or off on the TV or the host's phone. Rounds without a timer end when everyone has finished or given up, and their scores aren't kept.

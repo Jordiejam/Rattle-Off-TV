@@ -17,6 +17,7 @@
       <img id="qr" alt="QR code to join">
       <p>Scan to join, or go to <strong id="address"></strong></p>
       <ul id="lobby-players" class="chips"></ul>
+      <button id="tournament-open" hidden>Start a tournament</button>
       <div class="version">
         <button id="update" hidden></button>
         <p id="version" class="quiet"></p>
@@ -44,6 +45,26 @@
         <button id="start" class="primary">Start</button>
       </div>
     </section>
+  </main>
+
+  <main id="tournament" data-view="tournament" class="tournament" hidden>
+    <header>
+      <h2 id="tournament-title"></h2>
+      <p class="quiet">Join at <strong id="tournament-address"></strong></p>
+    </header>
+    <p id="tournament-note" class="quiet"></p>
+    <div class="tournament-body">
+      <ol id="tournament-people"></ol>
+      <div class="tournament-side">
+        <div id="tournament-rules" class="settings card"></div>
+        <p id="tournament-points" class="quiet"></p>
+        <ol id="tournament-lineup" class="lineup"></ol>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="tournament-go"></button>
+      <button id="tournament-end" class="link"></button>
+    </div>
   </main>
 
   <main data-view="countdown" class="countdown" hidden>

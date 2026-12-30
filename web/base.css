@@ -190,3 +190,9 @@ ol, ul { list-style: none; padding: 0; }
 .hearts { display: inline-flex; gap: 0.15em; vertical-align: -0.12em; }
 .hearts svg { width: 1em; height: 1em; fill: var(--missed); stroke: var(--missed); stroke-width: 2; }
 .hearts .gone { fill: none; stroke: var(--quiet); }
+
+/* A tournament's quizzes, in the order they're played. */
+.lineup li { display: grid; padding: 0.35em 0.7em; margin-bottom: 0.35em; background: var(--raised); border: 0.12em solid transparent; border-radius: 0.5em; line-height: 1.25; }
+.lineup .next { border-color: var(--accent); background: var(--chosen); }
+.lineup .played { opacity: 0.6; }
+.lineup .quiet { font-size: 0.8em; }

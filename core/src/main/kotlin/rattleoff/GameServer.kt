@@ -278,14 +278,19 @@ class GameServer(
 
         private fun handle(request: Request, scope: CoroutineScope) {
             val due = game.deadline
+            val selected = game.selected
             when (request) {
                 is Request.Join -> join(request)
                 is Request.Guess -> guess(request)
                 Request.GiveUp -> player?.let(game::giveUp)
                 is Request.NoRepeats -> player?.let { game.setNoRepeats(it, request.on) }
                 Request.ResetUsed -> player?.let(game::resetUsed)
-                is Request.Control -> if (isTv || (player != null && player == game.host)) control(request, scope)
+                is Request.Veto -> player?.let { vetoer -> request.group.takeIf { group -> library.all().any { it.group == group } }?.let { game.veto(vetoer, it) } }
+                is Request.Pick -> player?.let { picker -> library[request.id]?.let { game.pick(picker, it, request.potato) } }
+                is Request.Control -> if (isTv || (player != null && player == game.host)) control(request)
             }
+            // Ready before the first guess, without holding anyone up.
+            game.selected?.takeIf { it !== selected }?.let { scope.launch(Dispatchers.Default) { it.matcher } }
             if (game.deadline != due) runTimer(scope)
             // A miss changes nothing for anyone else, and most keystrokes are misses.
             if (request !is Request.Guess && request !is Request.SetSound) this@GameServer.showState()
@@ -311,17 +316,16 @@ class GameServer(
             if (result.outcome == Outcome.FOUND || game.phase != Phase.PLAYING || game.deadline != due) this@GameServer.showState()
         }
 
-        private fun control(request: Request.Control, scope: CoroutineScope) {
+        private fun control(request: Request.Control) {
             when (request) {
-                is Request.Select -> library[request.id]?.let { quiz ->
-                    game.select(quiz)
-                    // Ready before the first guess, without holding anyone up.
-                    scope.launch(Dispatchers.Default) { quiz.matcher }
-                }
+                is Request.Select -> library[request.id]?.let(game::select)
                 is Request.Choose -> game.choose(request.options)
                 Request.Start -> game.start()
                 Request.End -> game.end()
                 Request.Lobby -> game.backToLobby()
+                is Request.SetUpTournament -> game.setUpTournament(request.rules)
+                is Request.Advance -> game.advanceTournament(request.from)
+                Request.EndTournament -> game.endTournament()
                 is Request.SetSound -> {
                     settings.sound = request.sound
                     screens.forEach { it.send(Update.Sound(settings.sound)) }

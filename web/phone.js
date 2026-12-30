@@ -6,7 +6,8 @@ import { joinAs, keepPlayer, memory } from "./player.js";
 import { hearts, PotatoTurn, secondsText } from "./potato.js";
 import { SettingsPicker, SoundControls, Switch } from "./settings.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, byCategory, colourOf, Countdown, countInText, el, leaderboard, mostFor, placeOf, pointsText, quizSections, showOnly, showRecord, tableSection, winsTable } from "./ui.js";
+import { $, byCategory, colourOf, Countdown, countInText, el, leaderboard, mostFor, placeOf, pointsText, quizSections, showOnly, showRecord, tableSection, viewOf, winsTable } from "./ui.js";
+import { nextIn, PhoneTournament, pickNote } from "./tournament.js";
 
 followDevice();
 
@@ -70,6 +71,8 @@ const updates = {
           ...group.map((q) => el("option", { value: q.id }))))));
     $("quiz").value = state?.selected ?? "";
     quizList.fill(categories);
+    tournament.stock(quizzes);
+    if (state && me !== null) render(viewOf(state), state.tournament?.stage);
     markPlayed();
   },
   quiz(update) {
@@ -83,7 +86,7 @@ const updates = {
     const previous = state;
     state = update;
     guessBox.found = state.found;
-    render(previous?.phase);
+    render(previous && viewOf(previous), previous?.tournament?.stage);
     // Anything typed while waiting goes in now.
     if (myTurn() && previous?.potato?.turn !== state.potato.turn) guessBox.guess("paused");
   },
@@ -96,6 +99,7 @@ noRepeats.node.querySelector(".label").append(el("small", { textContent: "Answer
 const resetUsed = el("button", { type: "button", className: "option" });
 resetUsed.onclick = () => confirm("Let yourself use all of this quiz’s answers again?") && connection.send("resetUsed");
 $("repeats").append(noRepeats.node, resetUsed);
+const tournament = new PhoneTournament((type, data) => connection.send(type, data));
 const settings = new SettingsPicker($("settings"), (options) => connection.send("options", { options }));
 
 function join() {
@@ -126,16 +130,23 @@ function showRegulars() {
   }));
 }
 
-function render(previous) {
+function render(previous, previousStage) {
   const { phase } = state;
-  const moved = phase !== previous;
+  const view = viewOf(state);
+  const moved = view !== previous || (view === "tournament" && state.tournament.stage !== previousStage);
   applyTint(tintOf(categories, placeOf(categories, state.selected).category));
-  showOnly(phase === "playing" || phase === "finished" ? "round" : phase);
-  if (phase === "lobby") renderLobby();
-  if (phase === "lobby" || phase === "finished") renderScores();
+  showOnly(view === "playing" || view === "finished" ? "round" : view);
+  if (view === "tournament") {
+    const find = (wanted) => state.players.find((player) => player.id === wanted);
+    tournament.show(state.tournament, state.players, find(me), find(state.hostId));
+    if (moved) scrollTo(0, 0);
+  }
+  if (view === "lobby") renderLobby();
+  if (view === "lobby" || phase === "finished") renderScores();
   if (phase === "countdown") {
     if (moved) board.reset(quiz);
     $("countdown-title").textContent = quiz.title;
+    $("countdown-note").textContent = state.tournament ? pickNote(state.tournament, nextIn(state.tournament)) : "";
     countdown.set(state.remaining, countInText);
   }
   if (phase === "playing" || phase === "finished") renderRound(phase === "finished");
@@ -166,6 +177,7 @@ function renderLobby() {
   $("chosen").textContent = selected?.title ?? "Pick a quiz";
   settings.show(selected, state.options);
   $("start").disabled = !state.selected;
+  $("tournament-open").hidden = state.players.length < 2;
   renderRepeats(state.repeats);
 }
 
@@ -231,6 +243,9 @@ function renderRound(finished) {
     showRecord($("record"), quiz, state);
     $("racers").replaceChildren(...leaderboard(state.players, { total, finished }));
     $("host-after").hidden = !isHost;
+    $("again").hidden = Boolean(state.tournament);
+    $("another").textContent = !state.tournament ? "Another quiz" : nextIn(state.tournament) ? "Standings" : "Final standings";
+    $("another").classList.toggle("primary", Boolean(state.tournament));
   }
   if (!passing) board.show(state, me);
   guessBox.showPicking(quiz.pickClue && !finished && !mine.done);
@@ -271,6 +286,7 @@ $("quiz").onchange = () => connection.send("select", { id: $("quiz").value });
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");
+$("tournament-open").onclick = () => connection.send("tournament");
 /* Laptops: a real keyboard, and room to show more. */
 
 focusWhenTyping(() => (state?.phase === "playing" ? $("guess") : null));

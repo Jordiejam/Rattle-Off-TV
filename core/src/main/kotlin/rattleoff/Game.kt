@@ -118,6 +118,10 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     var potato: HotPotato? = null
         private set
 
+    /** While there is one, it decides which quizzes are played. */
+    var tournament: Tournament? = null
+        private set
+
     /** What to find this round, by blank: all of the selected quiz, or what was drawn from it. Empty until there's a draw. */
     var asked: List<Slot> = emptyList()
         private set
@@ -167,8 +171,9 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         val cleanName = name.trim().take(MAX_NAME).trim().ifEmpty { "Player" }
         val player = everyone.find { it.token == token }
             ?: everyone.find { samePerson(it.name, cleanName) }?.also { if (it.connected) return null }
-            ?: Player(nextId++, usualSpelling(cleanName), rarestColour()).also { everyone += it }
+            ?: Player(nextId++, usualSpelling(cleanName), tournament?.find(cleanName)?.colour ?: rarestColour()).also { everyone += it }
         player.connections++
+        tournament?.enter(player)
         return player
     }
 
@@ -176,6 +181,9 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
 
     /** Two people only share a colour once they've all been taken. */
     private fun rarestColour() = (0 until COLOURS).minBy { colour -> everyone.count { it.colour == colour } }
+
+    /** Tournament points for the round just played. */
+    fun earnedBy(player: Player) = if (phase == Phase.FINISHED) tournament?.earned?.get(player.name) else null
 
     /** The selected quiz's answers that [player] has used before, if they can't repeat them. */
     private fun barredFor(player: Player): Set<Int> {
@@ -201,10 +209,45 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     }
 
     fun select(quiz: LibraryQuiz) {
-        if (phase != Phase.LOBBY || selected === quiz) return
+        if (phase != Phase.LOBBY || tournament != null || selected === quiz) return
+        prepare(quiz, quiz.quiz.usualOptions())
+    }
+
+    private fun prepare(quiz: LibraryQuiz?, options: Options) {
         selected = quiz
-        options = quiz.quiz.usualOptions()
+        this.options = options
         clearDraw()
+    }
+
+    /** Opens the settings for a tournament, or changes them. */
+    fun setUpTournament(rules: TournamentRules) {
+        if (phase != Phase.LOBBY) return
+        val current = tournament?.takeIf { it.stage != Stage.OVER }
+        if (current == null) tournament = Tournament(rules) else current.change(rules)
+    }
+
+    /** Moves the tournament on [from] a stage, which stops a late press from skipping the one after. */
+    fun advanceTournament(from: Stage) = inTournament { if (it.stage == from) it.advance(players) }
+
+    fun veto(player: Player, group: Group) = inTournament { it.veto(player, group) }
+
+    fun pick(player: Player, quiz: LibraryQuiz, potato: Boolean) = inTournament { it.pick(player, quiz, potato) }
+
+    fun endTournament() {
+        if (phase != Phase.LOBBY || tournament == null) return
+        tournament = null
+        prepare(null, options)
+    }
+
+    /** Between rounds, makes a change and then gets the next quiz ready. */
+    private fun inTournament(change: (Tournament) -> Unit) {
+        val tournament = tournament ?: return
+        if (phase != Phase.LOBBY) return
+        change(tournament)
+        tournament.finishIfPlayed()
+        val pick = tournament.next ?: return
+        // Points need everyone to have had the same time.
+        if (selected !== pick.quiz || options.potato != pick.potato) prepare(pick.quiz, pick.quiz.quiz.usualOptions().copy(timed = true, potato = pick.potato))
     }
 
     private fun clearDraw() {
@@ -222,12 +265,17 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     }
 
     fun choose(options: Options) {
-        if (phase == Phase.LOBBY && selected?.quiz?.allows(options) == true) this.options = options
+        if (phase == Phase.LOBBY && tournament == null && selected?.quiz?.allows(options) == true) this.options = options
     }
 
     /** The library no longer has this quiz as it was. If it's the same quiz [movedTo] another pack, a round of it carries on as that. */
     fun retire(quizId: String, movedTo: LibraryQuiz?) {
-        if (selected?.id != quizId) return
+        tournament?.retire(quizId, movedTo)
+        if (selected?.id == quizId) retireSelected(movedTo)
+        inTournament { }
+    }
+
+    private fun retireSelected(movedTo: LibraryQuiz?) {
         when {
             phase == Phase.LOBBY -> selected = null
             movedTo != null -> selected = movedTo
@@ -237,6 +285,8 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
 
     fun start() {
         if (phase != Phase.LOBBY && phase != Phase.FINISHED) return
+        // The next quiz is only known once they're back at the standings.
+        if (tournament != null && (phase == Phase.FINISHED || tournament?.next == null)) return
         if (isRetired) return backToLobby()
         if (selected == null || everyone.none { it.connected }) return
         everyone.removeAll { !it.connected }
@@ -362,6 +412,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (isRetired) selected = null
         isRetired = false
         clearDraw()
+        inTournament { }
     }
 
     /** Dropped players still count: a locked phone shouldn't end the round for its owner. */
@@ -373,6 +424,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         phase = Phase.FINISHED
         deadline = null
         val quiz = selected!!
+        tournament?.score(ranked.map { Result(it.name, scoreOf(it), potato?.points(ranked.first()) ?: options.target ?: asked.size) })
         potato?.let { game ->
             if (isRetired) return
             val results = game.ranked.map { Record(it.name, game.points(it), it.lastFoundAt) }

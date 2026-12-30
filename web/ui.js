@@ -34,6 +34,9 @@ export function placeOf(categories, id) {
   return { category: null, subcategory: null };
 }
 
+/** What a screen should be showing. Between a tournament's quizzes, it takes the lobby's place. */
+export const viewOf = ({ phase, tournament }) => (phase === "lobby" && tournament ? "tournament" : phase);
+
 export function clockText(millis) {
   const seconds = Math.ceil(millis / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -74,7 +77,7 @@ export function leaderboard(players, { total, finished = false } = {}) {
     const row = placeRow({
       place: index + 1,
       name: player.name,
-      note: finished ? "" : !player.connected ? "reconnecting" : player.done ? "done" : "",
+      note: finished ? (player.earned === null || player.earned === undefined ? "" : `+${player.earned}`) : !player.connected ? "reconnecting" : player.done ? "done" : "",
       score: total ? player.score : "",
       colour: colourOf(player),
       progress: total ? player.score / total : 0,

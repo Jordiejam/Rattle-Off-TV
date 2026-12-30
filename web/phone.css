@@ -85,6 +85,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: 0.7rem; }
 
 #results { display: grid; gap: 0.8rem; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.actions [hidden] + button { grid-column: 1 / -1; }
 
 .list-board { display: grid; gap: 0.35rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
 .list-board.has-hints { grid-template-columns: 1fr; }
@@ -121,3 +122,16 @@ section { display: grid; gap: 0.7rem; }
 #said ul { display: flex; flex-wrap: wrap; align-content: start; gap: 0.4rem; height: 9rem; overflow-y: auto; }
 #said h3 { font-size: 0.95rem; font-weight: 400; }
 #said li { padding: 0.2em 0.7em; background: var(--raised); border-radius: var(--radius); font-weight: 600; }
+
+#tournament-people .score { margin-left: auto; }
+#tournament-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.choice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; text-align: left; }
+.choice .quiet { flex: none; max-width: 50%; font-weight: 400; font-size: 0.95rem; }
+.choice[aria-pressed="true"] { border-color: var(--accent); background: var(--chosen); }
+.pick .label { overflow-wrap: anywhere; }
+.pick .choices { flex: none; }
+.pick.mine .label { color: var(--found); }
+.pick.taken .label { opacity: 0.4; }
+#tournament-host { display: grid; gap: 0.7rem; }
+/* With a line-up this long, Start has to stay in reach. */
+#tournament:is([data-stage="play"], [data-stage="over"], [data-stage="setup"]) #tournament-host { position: sticky; bottom: 0; background: var(--ground); padding: 0.7rem 0; }

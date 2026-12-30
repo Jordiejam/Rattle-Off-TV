@@ -48,6 +48,7 @@
           <div id="repeats" hidden></div>
         </div>
         <button id="start" class="primary">Start</button>
+        <button id="tournament-open" hidden>Start a tournament</button>
       </div>
       <div class="card">
         <div id="sound"></div>
@@ -57,9 +58,28 @@
     </div>
   </main>
 
+  <main id="tournament" data-view="tournament" hidden>
+    <header class="greeting">
+      <h1 id="tournament-title"></h1>
+      <button class="leave link">Leave</button>
+      <p id="tournament-note" class="quiet" role="status"></p>
+    </header>
+    <div id="tournament-rules" class="card"></div>
+    <p id="tournament-points" class="quiet"></p>
+    <input id="tournament-find" type="search" placeholder="Find a quiz" aria-label="Find a quiz" autocomplete="off" spellcheck="false">
+    <div id="tournament-choices"></div>
+    <ol id="tournament-people"></ol>
+    <ol id="tournament-lineup" class="lineup"></ol>
+    <div id="tournament-host">
+      <button id="tournament-go"></button>
+      <button id="tournament-end" class="link"></button>
+    </div>
+  </main>
+
   <main data-view="countdown" class="countdown" hidden>
     <h2 id="countdown-title"></h2>
     <p id="countdown-number" class="big"></p>
+    <p id="countdown-note" class="quiet"></p>
   </main>
 
   <main data-view="round" hidden>

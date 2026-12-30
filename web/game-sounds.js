@@ -46,6 +46,7 @@ export class GameSounds {
         const result = complete ? "all-found" : state.newRecord ? "new-record" : "round-complete";
         this.player.play(result, 0, state.timedOut ? 1.1 : 0);
       }
+      if (phase === "lobby" && state.tournament?.stage === "over") this.player.play("all-found");
       return;
     }
     if (phase === "lobby") {

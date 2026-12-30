@@ -358,4 +358,27 @@ class GameServerTest {
         from("http://192.168.1.5:8080").await<Update.State>()
         assertEquals(CloseReason.Codes.VIOLATED_POLICY, from("http://example.com").closeReason.await()?.knownReason)
     }
+
+    @Test
+    fun `picks for a tournament stay secret until everyone has made theirs`() = serverTest {
+        val tv = screen("/screen?tv")
+        val ann = screen()
+        ann.send("""{"type":"join","name":"Ann"}""")
+        ann.await<Update.Joined>()
+        val bob = screen()
+        bob.send("""{"type":"join","name":"Bob"}""")
+        bob.await<Update.Joined>()
+        // Only someone in charge can open one.
+        bob.send("""{"type":"tournament"}""")
+        ann.send("""{"type":"tournament","rules":{"each":1,"points":"share"}}""")
+        ann.send("""{"type":"advance","from":"setup"}""")
+        ann.send("""{"type":"advance","from":"veto"}""")
+        ann.send("""{"type":"pick","id":"countries-asia"}""")
+        val waiting = tv.await<Update.State> { it.tournament?.taken?.isNotEmpty() == true }.tournament!!
+        assertEquals(TournamentRules(1, Points.SHARE), waiting.rules)
+        assertEquals(emptyList(), waiting.lineup)
+        bob.await<Update.State> { it.tournament?.stage == Stage.PICK }
+        bob.send("""{"type":"pick","id":"countries-europe"}""")
+        assertEquals(2, tv.await<Update.State> { it.tournament?.stage == Stage.PLAY }.tournament!!.lineup.size)
+    }
 }

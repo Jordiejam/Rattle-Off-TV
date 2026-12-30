@@ -7,7 +7,8 @@ import { QuizShelf } from "./quiz-shelf.js";
 import { Remote } from "./remote.js";
 import { SettingsPicker, SoundControls } from "./settings.js";
 import { applyTheme, followButton, THEMES } from "./theme.js";
-import { $, colourOf, Countdown, countInText, el, guessReply, leaderboard, mostFor, pointsText, quizSections, recordText, scoreStrip, showOnly, showRecord, tableSection, winsTable } from "./ui.js";
+import { $, colourOf, Countdown, countInText, el, guessReply, leaderboard, mostFor, pointsText, quizSections, recordText, scoreStrip, showOnly, showRecord, tableSection, viewOf, winsTable } from "./ui.js";
+import { nextIn, pickNote, TvTournament } from "./tournament.js";
 
 const CONFIRM_MILLIS = 3000;
 const SMALLEST_NAME = 0.58; // Of the usual size
@@ -73,7 +74,7 @@ const updates = {
     state = update;
     shelf.follow(state);
     sounds.update(previous, state, quiz?.slots.length);
-    render(previous?.phase);
+    render(previous && viewOf(previous), previous?.tournament?.stage);
     if (state.potato && state.phase === "playing") potato.show(previous, state);
     // Its settings and the note take room from the shelf, which mustn't hide the quiz they're for.
     if (state.selected !== previous?.selected) shelf.buttonFor(state.selected)?.scrollIntoView({ block: "nearest" });
@@ -84,6 +85,7 @@ const updates = {
 };
 
 const sound = new SoundControls($("sound"), (sound) => connection.send("sound", { sound }));
+const tournament = new TvTournament((type, data) => connection.send(type, data), () => window.goBack());
 const settings = new SettingsPicker($("settings"), (options) => connection.send("options", { options }));
 
 // The launcher belongs to this TV. Phones always follow the game.
@@ -168,29 +170,32 @@ function offerStart() {
 /** The TV's address can change between games, so it's looked up on every connection. */
 async function showAddress() {
   const address = await (await fetch("/join")).text();
-  $("address").textContent = address.replace("http://", "");
+  $("address").textContent = $("tournament-address").textContent = address.replace("http://", "");
   $("qr").src = `/join.svg?${encodeURIComponent(address)}`;
 }
 
-function render(previous) {
+function render(previous, previousStage) {
   const { phase, players } = state;
-  const moved = phase !== previous;
-  showOnly(phase === "playing" || phase === "finished" ? "round" : phase);
-  if (phase === "lobby") renderLobby();
+  const view = viewOf(state);
+  const moved = view !== previous || (view === "tournament" && state.tournament.stage !== previousStage);
+  showOnly(view === "playing" || view === "finished" ? "round" : view);
+  if (view === "tournament") tournament.show(state.tournament, players);
+  if (moved) hideToast();
+  if (view === "lobby") renderLobby();
   if (phase === "countdown") {
     if (moved) {
       board.reset(quiz);
       clearGuess();
     }
     $("countdown-title").textContent = quiz.title;
-    $("countdown-note").textContent = quiz.potato ? "Name one nobody’s said before your time runs out. The most points wins" : players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
+    $("countdown-note").textContent = state.tournament ? pickNote(state.tournament, nextIn(state.tournament)) : quiz.potato ? "Name one nobody’s said before your time runs out. The most points wins" : players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
     countdown.set(state.remaining, countInText);
   }
   if (phase === "playing" || phase === "finished") renderRound(phase === "finished");
   if (moved) {
     if (phase !== "countdown") countdown.set(null);
     if (phase !== "playing") clock.set(null);
-    focusFirst(phase);
+    focusFirst(view);
   }
 }
 
@@ -209,6 +214,7 @@ function renderLobby() {
     : !state.options.timed ? "Not scored"
     : state.bests.length ? `Best: ${state.bests[0].score}/${quiz.slots.length} by ${state.bests[0].name}` : "No best score yet";
   if (shelf.instead === "leaderboard") openLeaderboard();
+  $("tournament-open").hidden = state.players.length < 2;
   showSettings();
   shelf.mark();
   offerStart();
@@ -253,6 +259,9 @@ function renderRound(finished) {
   $("strip").replaceChildren(...scoreStrip(players, total));
   $("racers").replaceChildren(...leaderboard(players, { total, finished }));
   $("racers").hidden = solo;
+  $("again").hidden = Boolean(state.tournament);
+  $("another").textContent = !state.tournament ? "Pick another quiz" : nextIn(state.tournament) ? "Standings" : "Final standings";
+  $("another").classList.toggle("primary", Boolean(state.tournament));
   for (const id of ["verdict", "after", "record", "source"]) $(id).hidden = !finished;
   if (finished) {
     $("verdict").textContent = verdict(players, total);
@@ -295,6 +304,7 @@ $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
 $("another").onclick = () => connection.send("lobby");
 $("themes").onclick = openThemes;
+$("tournament-open").onclick = () => connection.send("tournament");
 $("leaderboard").onclick = () => {
   openLeaderboard();
   $("back").focus();
@@ -318,7 +328,8 @@ $("update").onclick = () => {
 };
 
 function focusFirst(phase) {
-  if (phase === "finished") $("again").focus();
+  if (phase === "finished") $(state.tournament ? "another" : "again").focus();
+  if (phase === "tournament") tournament.focus();
   if (phase === "lobby") (shelf.firstButton() ?? $("back")).focus();
 }
 
@@ -327,7 +338,12 @@ let confirming = null;
 /** Called by the TV app's Back button. Returns false when there's nowhere left to go but out. */
 window.goBack = () => {
   if (!state) return false;
-  if (state.phase === "lobby") {
+  const running = viewOf(state) === "tournament";
+  if (running && ["setup", "over"].includes(state.tournament.stage)) {
+    connection.send("endTournament");
+    return true;
+  }
+  if (state.phase === "lobby" && !running) {
     if ($("back").hidden) return false;
     shelf.stepBack();
     return true;
@@ -336,9 +352,9 @@ window.goBack = () => {
     connection.send("lobby");
   } else if (confirming) {
     hideToast();
-    connection.send("end");
+    connection.send(running ? "endTournament" : "end");
   } else {
-    $("toast").textContent = "Press back again to end the round";
+    $("toast").textContent = running ? "Press again to end the tournament" : "Press back again to end the round";
     $("toast").hidden = false;
     confirming = setTimeout(hideToast, CONFIRM_MILLIS);
   }

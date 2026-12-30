@@ -224,3 +224,63 @@ test("in hot potato an answer waits for its turn", async () => {
   await says(first, "#verdict", "You won with 2 points");
   await finish();
 });
+
+test("a tournament goes from vetoes to a champion", async () => {
+  const ann = await phone("Ann");
+  assert.equal(await tv.locator("#tournament-open").isVisible(), false);
+  const bob = await phone("Bob", "2");
+  await tv.click("#tournament-open");
+  await says(bob, "#tournament-note", "Ann is setting it up");
+  assert.equal(await bob.locator("#tournament-go").isVisible(), false);
+  await ann.click('#tournament-rules button:text-is("By answers")');
+  await tv.locator('#tournament-rules [aria-pressed="true"]', { hasText: "By answers" }).waitFor();
+  await tv.click("#tournament-go");
+  // What one person vetoes, another can't.
+  await ann.click('.choice:has-text("Books")');
+  await says(tv, "#tournament-people", "vetoed Books");
+  assert.equal(await bob.locator('.choice:has-text("Books")').isDisabled(), true);
+  await bob.click('.choice:has-text("Brands")');
+  await ann.fill("#tournament-find", "tests");
+  await ann.click('[aria-label="Hot potato: Long"]');
+  await says(ann, "#tournament-note", "Waiting for Bob");
+  await bob.fill("#tournament-find", "tests");
+  await bob.locator('.pick.taken', { hasText: "Long" }).waitFor();
+  assert.equal(await tv.locator("#tournament").getByText("Long").count(), 0);
+  await bob.click('[aria-label="Pick: Plain"]');
+  for (const last of [false, true]) {
+    await tv.locator("#tournament-lineup .next").waitFor();
+    const isPotato = (await tv.locator("#tournament-lineup .next").textContent()).includes("hot potato");
+    await tv.click("#tournament-go");
+    if (isPotato) {
+      await ann.locator("#potato").waitFor();
+      // Whoever starts, it goes in on Ann's turn, and Bob dropping out leaves her the winner.
+      if ((await ann.locator("#potato h2").textContent()) !== "Your turn!") await answer(bob, "bravo");
+      await answer(ann, "alpha");
+      await says(tv, "#potato .said", "Alpha");
+      await bob.click("#give-up");
+    } else {
+      await ann.locator("#guess").waitFor();
+      await answer(ann, "alpha");
+      await says(ann, "#count", "1 / 2");
+      await answer(bob, "zulu");
+      await ann.click("#give-up");
+      await bob.click("#give-up");
+      await says(tv, "#racers", "+50");
+    }
+    assert.equal(await tv.locator("#again").isVisible(), false);
+    await says(tv, "#another", last ? "Final standings" : "Standings");
+    await tv.click("#another");
+    if (last) break;
+    // Someone who leaves can come back to where they were.
+    await bob.click("#tournament .leave");
+    await says(tv, "#tournament-people", "away");
+    await bob.fill("#name", "Bob");
+    await bob.click("#join button.primary");
+    await bob.locator("#tournament-lineup .next").waitFor();
+  }
+  await says(tv, "#tournament-title", "Ann is the champion!");
+  await says(ann, "#tournament-note", "You finished with");
+  await tv.click("#tournament-end");
+  await tv.locator("#shelf").waitFor();
+  assert.deepEqual(errors, []);
+});

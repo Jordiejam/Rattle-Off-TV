@@ -23,6 +23,14 @@ sealed interface Request {
     @Serializable @SerialName("resetUsed")
     data object ResetUsed : Request
 
+    /** Rules a subcategory out of the tournament. */
+    @Serializable @SerialName("veto")
+    data class Veto(val group: Group) : Request
+
+    /** Puts a quiz in the tournament, or takes it back out. */
+    @Serializable @SerialName("pick")
+    data class Pick(val id: String, val potato: Boolean = false) : Request
+
     /** These need the controls: the TV, or the host's phone. */
     @Serializable
     sealed interface Control : Request
@@ -42,6 +50,17 @@ sealed interface Request {
 
     @Serializable @SerialName("lobby")
     data object Lobby : Control
+
+    /** Opens a tournament's settings, or changes them. */
+    @Serializable @SerialName("tournament")
+    data class SetUpTournament(val rules: TournamentRules = TournamentRules()) : Control
+
+    /** Moves the tournament on, whether or not everyone has finished. */
+    @Serializable @SerialName("advance")
+    data class Advance(val from: Stage) : Control
+
+    @Serializable @SerialName("endTournament")
+    data object EndTournament : Control
 
     @Serializable @SerialName("sound")
     data class SetSound(val sound: SoundSettings) : Control
@@ -124,6 +143,7 @@ sealed interface Update {
         /** Every answer and who got it, once the round is over. With a target, only those that someone named. */
         val reveal: List<Revealed>?,
         val potato: PotatoSummary?,
+        val tournament: TournamentSummary?,
     ) : Update
 }
 
@@ -152,7 +172,31 @@ data class AdditionSummary(val id: String, val title: String, val isPack: Boolea
 data class Blank(val hint: String?, val picture: String?, val x: Double?, val y: Double?, val shape: String?)
 
 @Serializable
-data class PlayerSummary(val id: Int, val name: String, val colour: Int, val score: Int, val connected: Boolean, val done: Boolean)
+data class PlayerSummary(val id: Int, val name: String, val colour: Int, val score: Int, val connected: Boolean, val done: Boolean,
+    /** Tournament points, once a round of one is over. */
+    val earned: Int?,
+)
+
+@Serializable
+data class TournamentSummary(
+    val stage: Stage,
+    val rules: TournamentRules,
+    /** The leader first. */
+    val entrants: List<EntrantSummary>,
+    /** In the order they'll be played. Kept back until everyone has picked. */
+    val lineup: List<PickSummary>,
+    /** The quizzes that can't be picked again, by id. */
+    val taken: Set<String>,
+    /** This player's own picks, by id, with whether each is hot potato. */
+    val mine: Map<String, Boolean>,
+)
+
+/** [ready] is whether they've finished vetoing or picking, whichever is going on. */
+@Serializable
+data class EntrantSummary(val name: String, val colour: Int, val connected: Boolean, val place: Int, val total: Int, val wins: Int, val veto: Group?, val picked: Int, val ready: Boolean)
+
+@Serializable
+data class PickSummary(val title: String, val by: String, val potato: Boolean, val played: Boolean, val winner: String?)
 
 /** Everyone hears what's said in hot potato, so there's nothing here to hide. */
 @Serializable
@@ -204,6 +248,17 @@ private const val MOST_BESTS = 8
 /** Plenty to fill the TV's two lines. Phones can scroll, so they get everything. */
 private const val MOST_SAID = 20
 
+private fun Tournament.summary(viewer: Player?, present: List<Player>) = TournamentSummary(
+    stage = stage,
+    rules = rules,
+    entrants = standings.map { entrant ->
+        EntrantSummary(entrant.name, entrant.colour, present.any { it.connected && samePerson(it.name, entrant.name) }, placeOf(entrant), entrant.total, entrant.wins, entrant.veto, picksBy(entrant.name).size, isReady(entrant))
+    },
+    lineup = if (stage == Stage.PICK) emptyList() else picks.map { PickSummary(it.quiz.quiz.title, it.by, it.potato, it.isPlayed, it.winner) },
+    taken = if (stage == Stage.PICK) picks.map { it.quiz.id }.toSet() else emptySet(),
+    mine = if (stage == Stage.PICK && viewer != null) picksBy(viewer.name).associate { it.quiz.id to it.potato } else emptyMap(),
+)
+
 /** The game as seen by one [viewer], or by the TV when null. */
 fun Game.stateFor(viewer: Player?): Update.State {
     val slots = asked
@@ -220,7 +275,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         remaining = remaining,
         selected = selected?.id,
         options = options,
-        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it)) },
+        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it), earnedBy(it)) },
         hostId = host?.id,
         bests = shownBests,
         firsts = quizScores?.firsts.orEmpty().take(MOST_BESTS),
@@ -242,5 +297,6 @@ fun Game.stateFor(viewer: Player?): Update.State {
         potato = potato?.let {
             PotatoSummary(it.turn, it.holder.id, it.next?.id, it.lives, it.said.size, it.said.toList().takeLast(if (viewer == null) MOST_SAID else it.said.size).reversed().map { slot -> slots[slot].answer })
         },
+        tournament = tournament?.summary(viewer, players),
     )
 }
