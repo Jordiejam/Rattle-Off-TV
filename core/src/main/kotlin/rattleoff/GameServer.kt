@@ -295,7 +295,7 @@ class GameServer(
                 Request.ResetUsed -> player?.let(game::resetUsed)
                 Request.MyRecords -> player?.let { send(Update.MyRecords(scores.personal(it.name).mapNotNull(::summaryOf))) }
                 is Request.Veto -> player?.let { vetoer -> request.group.takeIf { group -> library.all().any { it.group == group } }?.let { game.veto(vetoer, it) } }
-                is Request.Pick -> player?.let { picker -> library[request.id]?.let { game.pick(picker, it, request.potato) } }
+                is Request.Pick -> player?.let { picker -> library[request.id]?.let { game.pick(picker, it, request.way) } }
                 is Request.Control -> if (isTv || (player != null && player == game.host)) control(request)
             }
             // Ready before the first guess, without holding anyone up.

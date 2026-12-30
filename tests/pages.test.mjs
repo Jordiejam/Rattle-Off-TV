@@ -20,6 +20,7 @@ const QUIZZES = {
     { title: "Plain", category: "Tests", subcategory: "One", seconds: 60, slots: names("Alpha", "Bravo") },
     { title: "Clues", category: "Tests", subcategory: "Two", pickClue: true, slots: [{ answer: "Alpha", hint: "First" }, { answer: "Bravo", hint: "Second" }] },
     { title: "Long", category: "Tests", subcategory: "Two", targets: [2, 3], slots: names("Alpha", "Bravo", "Charlie", "Delta") },
+    { title: "Paged", category: "Tests", subcategory: "Two", slots: names(...Array.from({ length: 70 }, (_, index) => `Answer ${index + 1}`)) },
   ],
 };
 
@@ -166,6 +167,32 @@ test("playing alone, the TV follows what's typed", async () => {
   await finish();
 });
 
+test("left and right on the remote turn a long list's pages", async () => {
+  const ann = await phone("Ann");
+  await pickOnTv("Two", "Paged");
+  await start(ann);
+  await says(tv, ".page-label", "1–60 of 70");
+  await answer(ann, "Answer 65");
+  await says(tv, ".page-label", "61–70 of 70");
+  await tv.keyboard.press("ArrowLeft");
+  await says(tv, ".page-label", "1–60 of 70");
+  await answer(ann, "Answer 66");
+  await says(tv, "#round-count", "2 / 70");
+  await says(tv, ".page-label", "1–60 of 70");
+  await tv.keyboard.press("Escape");
+  await tv.keyboard.press("Escape");
+  await tv.locator("#again").waitFor();
+  await tv.keyboard.press("ArrowRight");
+  await says(tv, ".page-label", "61–70 of 70");
+  assert.equal(await focused(), "again");
+  await tv.waitForTimeout(7500);
+  await says(tv, ".page-label", "61–70 of 70");
+  if (process.env.SHOT) await tv.screenshot({ path: process.env.SHOT });
+  await tv.keyboard.press("ArrowDown");
+  assert.equal(await focused(), "another");
+  await finish();
+});
+
 test("in a race the TV keeps answers back, and the end says who won", async () => {
   const ann = await phone("Ann");
   const bob = await phone("Bob", "2");
@@ -179,6 +206,49 @@ test("in a race the TV keeps answers back, and the end says who won", async () =
   await says(tv, "#verdict", "Bob wins");
   await says(bob, "#verdict", "You won with 2");
   await says(ann, "#verdict", "You came 2nd with 0");
+  await finish();
+});
+
+/** Turns First to it on for the quiz that's picked. */
+async function turnOnFirstToIt() {
+  await tv.locator("#settings .option", { hasText: "First to it" }).click();
+  await tv.locator('#settings [aria-checked="true"]', { hasText: "First to it" }).waitFor();
+}
+
+test("in first to it answers go for everyone, and the TV shows them", async () => {
+  const ann = await phone("Ann");
+  await pickOnTv("One", "Plain");
+  assert.equal(await tv.locator("#settings .option", { hasText: "First to it" }).isVisible(), false);
+  const bob = await phone("Bob", "2");
+  await turnOnFirstToIt();
+  await start(ann, bob);
+  await answer(ann, "alpha");
+  for (const page of [tv, ann, bob]) await says(page, ".slot.claimed.found", "Alpha");
+  await says(tv, "#round-count", "1 of 2 gone");
+  await bob.locator("#guess").pressSequentially("alpha");
+  await says(bob, "#feedback", "Ann got that first");
+  assert.equal(await bob.inputValue("#guess"), "");
+  // With one left, Bob can't pass her.
+  await ann.locator('#guess[placeholder^="You’ve won"]:disabled').waitFor();
+  await says(tv, "#strip", "★");
+  await answer(bob, "bravo");
+  await says(tv, "#verdict", "Ann wins");
+  await says(bob, "#verdict", "You came 2nd with 1");
+  assert.equal(await tv.locator("#record").isVisible(), false);
+  await finish();
+});
+
+test("in first to it a clue someone else answers moves you on", async () => {
+  const ann = await phone("Ann");
+  const bob = await phone("Bob", "2");
+  await pickOnTv("Two", "Clues");
+  await turnOnFirstToIt();
+  await start(ann, bob);
+  await says(bob, "#picked-clue", "First");
+  await answer(ann, "alpha");
+  await says(bob, "#picked-clue", "Second");
+  await answer(bob, "bravo");
+  await says(tv, "#verdict", "Ann wins");
   await finish();
 });
 

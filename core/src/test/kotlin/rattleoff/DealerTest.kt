@@ -102,8 +102,8 @@ class DealerTest {
         game.setUpTournament(TournamentRules())
         game.advanceTournament(Stage.SETUP)
         game.advanceTournament(Stage.VETO)
-        game.pick(ann, sport, potato = false)
-        game.pick(bob, library["deal-tools"]!!, potato = true)
+        game.pick(ann, sport, Way.USUAL)
+        game.pick(bob, library["deal-tools"]!!, Way.POTATO)
         repeat(2) {
             val pick = game.tournament!!.next!!
             assertEquals(pick.quiz.id, game.selected!!.id)

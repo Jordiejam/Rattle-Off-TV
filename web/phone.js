@@ -195,7 +195,7 @@ function renderLobby() {
   markPlayed();
   const selected = library.find(({ id }) => id === state.selected);
   $("chosen").textContent = selected?.title ?? "Pick a quiz";
-  settings.show(selected, state.options);
+  settings.show(selected, state.options, state.players.length > 1);
   $("start").disabled = !state.selected || state.teamHasCompany;
   $("tournament-open").hidden = state.players.length < 2 || state.teamHasCompany;
   renderRepeats(state.repeats);
@@ -251,12 +251,12 @@ function renderRound(finished) {
   $("results").hidden = !finished;
   $("give-up").hidden = finished || mine.done;
   $("guess").disabled = mine.done;
-  $("guess").placeholder = passing && mine.done ? (me in state.potato.lives ? "Watch the TV" : "You’ll be in the next game") : passing && !myTurn() ? "Get one ready" : mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
+  $("guess").placeholder = passing && mine.done ? (me in state.potato.lives ? "Watch the TV" : "You’ll be in the next game") : passing && !myTurn() ? "Get one ready" : mine.hasWon ? "You’ve won! Waiting for the others" : mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
   $("count").replaceChildren(...(passing ? [pointsText(mine.score), hearts(state.potato.lives[me] ?? 0)] : [`${mine.score} / ${total}`]));
   $("potato").hidden = $("said").hidden = !passing;
   $("board").hidden = passing;
   if (passing) potato.show(state, me);
-  if (passing && mine.done) guessBox.clear();
+  if ((passing && mine.done) || mine.hasWon) guessBox.clear();
   $("clock").hidden = state.remaining === null;
   if (passing) clock.set(state.remaining, secondsText, 3000);
   else clock.set(state.remaining);
@@ -276,7 +276,8 @@ function renderRound(finished) {
     $("another").textContent = !state.tournament ? "Another quiz" : nextIn(state.tournament) ? "Standings" : "Final standings";
     $("another").classList.toggle("primary", Boolean(state.tournament));
   }
-  if (!passing) board.show(state, me);
+  // With one board between them, everyone sees who got what.
+  if (!passing) board.show(state, state.options.firstToIt ? null : me);
   guessBox.showPicking(quiz.pickClue && !finished && !mine.done);
 }
 

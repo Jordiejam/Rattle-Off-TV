@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Makes quizzes/Brands/zoomed-in-logos.json and its pictures, each one a close-up of part of a logo.
+ * Makes quizzes/Brands/zoomed-in-logos.json and its pictures, each one a close-up of part of a logo and the whole of it.
  * The drawings come from Simple Icons (https://github.com/simple-icons/simple-icons), which is CC0. The logos
  * themselves are trademarks of their owners. Run `npm install` in this folder first.
  */
@@ -10,6 +10,8 @@ import * as icons from "simple-icons";
 
 const WIDTH = 320;
 const HEIGHT = 240;
+/** What the whole-logo picture shows, as left, top, width and height: the drawing with room around it, at 4:3. */
+const WHOLE = [-6, -1.5, 36, 27];
 
 /**
  * Each brand's file in Simple Icons, its name, the left, top and width of the part shown (the whole drawing is 24 square),
@@ -289,11 +291,19 @@ const slots = [];
 for (const [index, [slug, answer, x, y, width, { fg, bg, accept = [] } = {}]] of LOGOS.entries()) {
   const icon = icons[`si${slug[0].toUpperCase()}${slug.slice(1)}`];
   const colour = fg ?? `#${icon.hex}`;
-  const svg = icon.svg.replace(/viewBox="[^"]*"/, `viewBox="${x} ${y} ${width} ${width * 0.75}" width="${WIDTH}" height="${HEIGHT}" fill="${colour}"`);
+  const back = bg ?? (isPale(colour) ? "#222" : "#fff");
+  const [left, top, across, down] = WHOLE;
+  if (x < left || y < top || x + width > left + across || y + width * 0.75 > top + down) throw new Error(`${answer}'s close-up goes past the edge`);
+  const close = icon.svg.replace(/viewBox="[^"]*"/, `viewBox="${x} ${y} ${width} ${width * 0.75}" width="${WIDTH}" height="${HEIGHT}" fill="${colour}"`);
   // Numbered, so that a file's name says nothing about what it shows.
-  const file = `${String(index + 1).padStart(3, "0")}.webp`;
-  await sharp(Buffer.from(svg)).flatten({ background: bg ?? (isPale(colour) ? "#222" : "#fff") }).webp({ quality: 85 }).toFile(new URL(file, pictures).pathname);
-  slots.push({ answer, ...(accept.length && { accept }), picture: `logos/${file}` });
+  const number = String(index + 1).padStart(3, "0");
+  await sharp(Buffer.from(close)).flatten({ background: back }).webp({ quality: 85 }).toFile(new URL(`${number}.webp`, pictures).pathname);
+  writeFileSync(new URL(`${number}-whole.svg`, pictures),
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WHOLE.join(" ")}" width="${WIDTH}" height="${HEIGHT}">` +
+    `<path fill="${back}" d="M${left} ${top}h${across}v${down}h-${across}z"/><path fill="${colour}" d="${icon.path}"/></svg>`);
+  const share = (value) => Math.round(value * 10000) / 10000;
+  const whole = { picture: `logos/${number}-whole.svg`, x: share((x - left) / across), y: share((y - top) / down), size: share(width / across) };
+  slots.push({ answer, ...(accept.length && { accept }), picture: `logos/${number}.webp`, whole });
 }
 
 writeFileSync(new URL("../quizzes/Brands/zoomed-in-logos.json", import.meta.url), JSON.stringify({

@@ -2,9 +2,13 @@ const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], Ar
 
 /** Remote control: arrows move to the nearest button, OK presses it, Back steps out. */
 export class Remote {
-  /** `onMove` is called when a different button gets the focus, and `onBack` for Escape. */
-  constructor({ onMove, onBack }) {
+  /**
+   * `onMove` is called when a different button gets the focus, and `onBack` for Escape.
+   * `turnPage` is given 1 for right or -1 for left, and returns whether it used the press.
+   */
+  constructor({ onMove, onBack, turnPage }) {
     this.onMove = onMove;
+    this.turnPage = turnPage;
     addEventListener("keydown", (event) => {
       if (event.key === "Escape") onBack();
       if (!DIRECTIONS[event.key]) return;
@@ -14,6 +18,7 @@ export class Remote {
   }
 
   move([dx, dy]) {
+    if (dx && this.turnPage(dx)) return this.onMove();
     const buttons = [...document.querySelectorAll("button:enabled")].filter((button) => button.offsetParent);
     const current = document.activeElement;
     if (!buttons.includes(current)) return buttons[0]?.focus();

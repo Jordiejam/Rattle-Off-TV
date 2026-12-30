@@ -31,11 +31,24 @@ enum class Outcome {
 /** [note] says why, if there's more to it than the outcome. */
 class GuessResult(val outcome: Outcome, val slots: Set<Int> = emptySet(), val note: String? = null)
 
-/** How a quiz is to be played. [target] is how many to name, or null for all of them. In hot [potato], neither that nor [timed] matters. [hard] is for prompts that are dealt. */
+/** What kind of contest a round is. */
 @Serializable
-data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false, val hard: Boolean = false) {
+enum class Way {
+    /** Everyone fills in a board of their own. */
+    @SerialName("usual") USUAL,
+    @SerialName("potato") POTATO,
+
+    /** They share one board, and an answer is gone once someone has got it. */
+    @SerialName("firstToIt") FIRST_TO_IT,
+}
+
+/** How a quiz is to be played. [target] is how many to name, or null for all of them. In hot [potato], neither that nor [timed] matters. [hard] is for prompts that are dealt. [firstToIt] needs company, so it's turned off for anyone who starts alone. */
+@Serializable
+data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false, val hard: Boolean = false, val firstToIt: Boolean = false) {
     /** What scores are kept under. Whether it's timed doesn't matter, as only timed rounds are scored. */
     val setup get() = Setup(target.takeUnless { potato }, obscure, clues, potato, hard)
+
+    val way get() = if (potato) Way.POTATO else if (firstToIt) Way.FIRST_TO_IT else Way.USUAL
 }
 
 /** Whether someone's [used] answers at a quiz are [barred], and how many there are. */
@@ -45,12 +58,18 @@ data class Repeats(val barred: Boolean, val used: Int)
 /** Naming a few from a long list isn't timed unless someone asks for it. */
 fun Quiz.usualOptions() = Options(targets.firstOrNull(), timed = targets.isEmpty())
 
+/** Points in a tournament need everyone to have had the same time. */
+fun Quiz.tournamentOptions(way: Way) = usualOptions().copy(timed = true, potato = way == Way.POTATO, firstToIt = way == Way.FIRST_TO_IT)
+
 /** Every answer gets the same time, however many are wanted. */
 fun Quiz.secondsFor(target: Int?) = if (target == null) seconds else seconds * target / targets.first()
 
 fun Quiz.allows(options: Options) =
     (if (targets.isEmpty()) options.target == null else options.target in targets) &&
-        (hasObscure || !options.obscure) && (hasClues || options.clues) && (targets.isNotEmpty() || !options.potato)
+        (hasObscure || !options.obscure) && (hasClues || options.clues) && options.way in ways
+
+/** Hot potato already stops anyone repeating an answer from a long list. */
+val Quiz.ways get() = listOf(Way.USUAL, if (targets.isEmpty()) Way.FIRST_TO_IT else Way.POTATO)
 
 /** Someone on a phone, and their progress in the current round. */
 class Player(val id: Int, val name: String, val colour: Int) {
@@ -72,6 +91,10 @@ class Player(val id: Int, val name: String, val colour: Int) {
     var done = false
         private set
 
+    /** Nobody can catch them, so what's left is for the others. */
+    var hasWon = false
+        private set
+
     /** What they can't name this round, having used it before. */
     var barred: Set<Int> = emptySet()
         private set
@@ -80,6 +103,7 @@ class Player(val id: Int, val name: String, val colour: Int) {
         this.barred = barred
         foundAt.clear()
         done = false
+        hasWon = false
     }
 
     fun fill(slots: Set<Int>, millis: Long, total: Int) {
@@ -88,6 +112,11 @@ class Player(val id: Int, val name: String, val colour: Int) {
     }
 
     fun giveUp() {
+        done = true
+    }
+
+    fun lockIn() {
+        hasWon = true
         done = true
     }
 }
@@ -160,6 +189,9 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         val potato = potato ?: return players.sortedWith(compareByDescending<Player> { it.score }.thenBy { it.lastFoundAt })
         return if (phase == Phase.FINISHED) (potato.ranked + players).distinct() else players
     }
+
+    /** Every answer that someone has got this round. */
+    val taken: Set<Int> get() = everyone.flatMap { it.found }.toSet()
 
     fun scoreOf(player: Player) = potato?.points(player) ?: player.score
 
@@ -291,7 +323,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
 
     fun veto(player: Player, group: Group) = inTournament { it.veto(player, group) }
 
-    fun pick(player: Player, quiz: LibraryQuiz, potato: Boolean) = inTournament { it.pick(player, quiz, potato) }
+    fun pick(player: Player, quiz: LibraryQuiz, way: Way) = inTournament { it.pick(player, quiz, way) }
 
     fun endTournament() {
         if (phase != Phase.LOBBY || tournament == null) return
@@ -306,8 +338,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         change(tournament)
         tournament.finishIfPlayed()
         val pick = tournament.next ?: return
-        // Points need everyone to have had the same time.
-        if (selected?.id != pick.quiz.id || options.potato != pick.potato) prepare(pick.quiz, pick.quiz.quiz.usualOptions().copy(timed = true, potato = pick.potato))
+        if (selected?.id != pick.quiz.id || options.way != pick.way) prepare(pick.quiz, pick.quiz.quiz.tournamentOptions(pick.way))
     }
 
     private fun clearDraw() {
@@ -357,6 +388,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
             clearDraw()
         }
         everyone.removeAll { !it.connected }
+        if (everyone.size == 1) options = options.copy(firstToIt = false)
         everyone.forEach { it.startRound(barredFor(it)) }
         drawFrom(selected!!)
         potato = if (options.potato) HotPotato(startingWith(potatoesStarted++), selected!!.quiz.slots, options.obscure) else null
@@ -395,10 +427,20 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         potato?.let { return guessInTurn(it, player, quiz, text, entry) }
         if (quiz.quiz.pickClue) return guessForClue(player, quiz, text, entry, clue)
         val barred = if (everyone.size == 1) player.barred else emptySet()
-        return judge(blanksFor(quiz, text, entry, player.found), taken = player.found, barred) { fresh ->
+        val gone = goneFor(player)
+        return judge(blanksFor(quiz, text, entry, gone), gone, barred) { fresh ->
             player.fill(fresh, clock() - startedAt, options.target ?: asked.size)
             finishIfEveryoneIsDone()
-        }.explained(quiz, text, entry)
+        }.creditedFor(player).explained(quiz, text, entry)
+    }
+
+    /** What [player] can't get any more. */
+    private fun goneFor(player: Player) = if (options.firstToIt) taken else player.found
+
+    /** Says who beat [player] to an answer, if someone did. */
+    private fun GuessResult.creditedFor(player: Player): GuessResult {
+        if (outcome != Outcome.ALREADY || slots.any { it in player.found }) return this
+        return GuessResult(outcome, slots, note = "${everyone.first { slots.first() in it.found }.name} got that first")
     }
 
     /** What to make of a guess that names [slots]. Those not [taken] yet go to [accept], unless they don't count. */
@@ -426,7 +468,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (entry != Entry.ENTER || clue == null || clue !in drawn.indices) return GuessResult(Outcome.MISS)
         val slots = quiz.matcher.match(text, entry, emptySet())
         return when {
-            clue in player.found -> GuessResult(Outcome.ALREADY, setOf(clue))
+            clue in goneFor(player) -> GuessResult(Outcome.ALREADY, setOf(clue)).creditedFor(player)
             drawn[clue] in slots -> {
                 player.fill(setOf(clue), clock() - startedAt, asked.size)
                 finishIfEveryoneIsDone()
@@ -491,7 +533,16 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
 
     /** Dropped players still count: a locked phone shouldn't end the round for its owner. */
     private fun finishIfEveryoneIsDone() {
-        if (everyone.all { it.done }) finish()
+        if (options.firstToIt) lockInWinner()
+        if (everyone.all { it.done } || (options.firstToIt && taken.size == asked.size)) finish()
+    }
+
+    /** The leader stops once the others couldn't pass them with everything that's left. Drawing level isn't enough, as the first to a score is ahead. */
+    private fun lockInWinner() {
+        val leader = ranked.first()
+        val left = asked.size - taken.size
+        val mostByOthers = (everyone - leader).maxOf { if (it.done) it.score else it.score + left }
+        if (!leader.done && leader.score > 0 && leader.score >= mostByOthers) leader.lockIn()
     }
 
     private fun teamPlaying() = everyone.singleOrNull()?.let(::teamOf)
@@ -500,7 +551,9 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         phase = Phase.FINISHED
         deadline = null
         val quiz = selected!!
-        tournament?.score(ranked.map { Result(it.name, scoreOf(it), potato?.points(ranked.first()) ?: options.target ?: asked.size) })
+        // When people take answers from each other, nobody could get them all.
+        val most = if (options.way == Way.USUAL) options.target ?: asked.size else scoreOf(ranked.first())
+        tournament?.score(ranked.map { Result(it.name, scoreOf(it), most) })
         potato?.let { game ->
             if (isRetired) return
             val results = game.ranked.map { Record(it.name, game.points(it), it.lastFoundAt) }
@@ -512,7 +565,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         }
         // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
         if (!options.timed || isRetired) return
-        isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.setup, teamPlaying())
+        isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.setup, teamPlaying(), options.firstToIt)
     }
 
     companion object {

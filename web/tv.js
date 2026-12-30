@@ -188,7 +188,7 @@ function render(previous, previousStage) {
       clearGuess();
     }
     $("countdown-title").textContent = quiz.title;
-    $("countdown-note").textContent = state.tournament ? pickNote(state.tournament, nextIn(state.tournament)) : quiz.potato ? "Name one nobody’s said before your time runs out. The most points wins" : players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
+    $("countdown-note").textContent = state.tournament ? pickNote(state.tournament, nextIn(state.tournament)) : quiz.potato ? "Name one nobody’s said before your time runs out. The most points wins" : state.options.firstToIt ? "Once someone gets an answer, it’s gone. The most answers wins" : players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
     countdown.set(state.remaining, countInText);
   }
   if (phase === "playing" || phase === "finished") renderRound(phase === "finished");
@@ -214,6 +214,7 @@ function renderLobby() {
     : state.options.potato ? (state.bests.length ? recordText(state.bests, quiz) : "No best score yet")
     : shelf.find(state.selected)?.isDealt && !state.options.timed ? (state.options.hard ? "Two things at once" : "One thing at a time")
     : !state.options.timed ? "Not scored"
+    : state.options.firstToIt && state.players.length > 1 ? "Get it first or it’s gone"
     : state.bests.length ? `Best: ${state.bests[0].score}/${quiz.slots.length} by ${state.bests[0].name}` : "No best score yet";
   if (shelf.instead === "leaderboard") openLeaderboard();
   $("tournament-open").hidden = state.players.length < 2 || state.teamHasCompany;
@@ -225,7 +226,7 @@ function renderLobby() {
 
 function showSettings() {
   const selected = shelf.instead ? null : shelf.find(state?.selected);
-  settings.show(selected, state?.options);
+  settings.show(selected, state?.options, state?.players.length > 1);
   $("play").classList.toggle("dealing", Boolean(selected?.isDealt));
 }
 
@@ -254,7 +255,7 @@ function renderRound(finished) {
   $("round-clock").hidden = state.remaining === null || passing;
   if (passing) clock.set(state.remaining, secondsText, 3000);
   else clock.set(state.remaining);
-  $("round-count").textContent = quiz.potato ? `${state.potato.saidCount} said` : solo ? `${players[0].score} / ${total}` : finished ? "" : `out of ${total}`;
+  $("round-count").textContent = quiz.potato ? `${state.potato.saidCount} said` : solo ? `${players[0].score} / ${total}` : finished ? "" : state.options.firstToIt ? `${Object.keys(state.found).length} of ${total} gone` : `out of ${total}`;
   $("side").hidden = !finished;
   $("strip").hidden = solo || finished || passing;
   $("guess").hidden = !solo || finished || passing;
@@ -371,4 +372,9 @@ function hideToast() {
   $("toast").hidden = true;
 }
 
-new Remote({ onMove: () => sounds.navigate(), onBack: () => window.goBack() });
+/** The buttons beside the results are stacked, so left and right are free for the board's pages. */
+function turnPage(step) {
+  return !$("round").hidden && !$("round-body").hidden && board.browse(step);
+}
+
+new Remote({ onMove: () => sounds.navigate(), onBack: () => window.goBack(), turnPage });

@@ -79,7 +79,8 @@ data class Quiz(
             if (map != null) add("A map quiz can't have a draw.")
             if (slots.any { !it.hasClue }) add("Every answer needs a hint or picture if only some are drawn.")
         }
-        val pictures = slots.mapNotNull { it.picture }
+        if (slots.any { it.whole != null && it.picture == null }) add("Only a close-up can have a whole picture.")
+        val pictures = slots.mapNotNull { it.picture } + slots.mapNotNull { it.whole?.picture }
         if (pictures.isNotEmpty() && (targets.isNotEmpty() || map != null)) add("A quiz with targets or a map can't have pictures.")
         pictures.filter { !Pictures.has(it) }.forEach { add("The app has no picture called \"$it\".") }
         slots.forEachIndexed { index, slot ->
@@ -99,6 +100,8 @@ data class Slot(
     val hint: String? = null,
     /** One of the app's own [Pictures] to show as a clue, such as "flags/fr.webp". */
     val picture: String? = null,
+    /** The whole of what [picture] is a close-up of, shown when the round ends. */
+    val whole: WholePicture? = null,
     /** Too well known to count in obscure mode. A quiz with none of these doesn't offer it. */
     val known: Boolean = false,
     val x: Double? = null,
@@ -108,6 +111,10 @@ data class Slot(
 ) {
     val hasClue get() = !hint.isNullOrBlank() || picture != null
 }
+
+/** A [picture], and the part of it the close-up showed: how far across and down it starts, and its size, as fractions of the whole. */
+@Serializable
+data class WholePicture(val picture: String, val x: Double, val y: Double, val size: Double)
 
 /** The backdrop for a map quiz. Slot positions use the same [width] by [height] coordinates. */
 @Serializable

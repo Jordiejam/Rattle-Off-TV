@@ -1,4 +1,6 @@
 /* The player page on a laptop. phone.html only loads this for wide screens with a mouse, so phones never see it. */
+/* Everything grows with the window, so a big screen isn't mostly empty space. */
+html { font-size: clamp(18px, min(1.4vw, 2.5vh), 28px); }
 .group { display: grid; gap: 1rem; min-height: 0; }
 .wide-only { display: block; }
 main { max-width: 40rem; padding: 2rem 2.5rem; }
@@ -52,8 +54,8 @@ section > h3 { font-size: 1rem; font-weight: 600; }
 #board { min-height: 0; overflow-y: auto; }
 /* Reads down each column, with as many columns as fit. */
 .list-board:not(.has-pictures) { display: block; columns: 13rem; column-gap: 0.5rem; }
-.list-board.has-hints:not(.has-pictures) { columns: 19rem; }
-.list-board.swaps-hints:not(.has-pictures) { columns: 26rem; }
+.list-board.has-hints:not(.has-pictures) { columns: 16rem; }
+.list-board.long-hints:not(.has-pictures) { columns: 26rem; }
 #board .list-board:not(.has-pictures, :has(> :nth-child(11))) { columns: auto; max-width: 40rem; margin: 0 auto; }
 .list-board:not(.has-pictures) .slot { break-inside: avoid; min-height: 2rem; margin-bottom: 0.3rem; padding-block: 0.2rem; }
 .list-board.has-pictures { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }

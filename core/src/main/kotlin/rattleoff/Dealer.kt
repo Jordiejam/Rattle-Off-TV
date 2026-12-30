@@ -15,7 +15,7 @@ abstract class Dealer(val title: String, val id: String) {
     fun deal(options: Options): TaggedList.Dealt {
         val target = options.target.takeUnless { options.potato } ?: LONG_ENOUGH
         val from = list
-        val prompt = from.deal(options.hard, target, recent.toSet())
+        val prompt = from.deal(options.hard, target, recent.toSet(), options.obscure)
         recent.addLast(prompt)
         if (recent.size > REMEMBERED) recent.removeFirst()
         moveOn()

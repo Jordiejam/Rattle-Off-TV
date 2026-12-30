@@ -1,6 +1,8 @@
 import { $, byCategory, colourOf, el, listed, pointsText } from "./ui.js";
 
 const POINTS = { place: "By place", share: "By answers" };
+/** What to call a quiz that isn't played the usual way. */
+const WAYS = { potato: "hot potato", firstToIt: "First to it" };
 const MOST_EACH = 3;
 const LINEUP_ON_TV = 6;
 
@@ -49,7 +51,7 @@ function lineupRows(tournament, most = Infinity) {
   const from = Math.max(0, Math.min((next ? lineup.indexOf(next) : lineup.length) - 1, lineup.length - most));
   return lineup.slice(from, from + most).map((pick) => el("li", { className: pick === next ? "next" : pick.played ? "played" : "" },
     el("strong", { textContent: pick.title }),
-    el("span", { className: "quiet", textContent: [`${pick.by}’s pick`, pick.potato && "hot potato", pick.played && (pick.winner ? `won by ${pick.winner}` : "nobody scored")].filter(Boolean).join(", ") })));
+    el("span", { className: "quiet", textContent: [`${pick.by}’s pick`, WAYS[pick.way], pick.played && (pick.winner ? `won by ${pick.winner}` : "nobody scored")].filter(Boolean).join(", ") })));
 }
 
 /** Everything both screens show the same way: headings, settings, and who's where. */
@@ -94,7 +96,7 @@ class TournamentScreen {
     this.points.forEach((button) => button.setAttribute("aria-pressed", button.value === rules.points));
     $("tournament-points").textContent = rules.points === "place"
       ? "Each quiz gives 10 points for first, then 8, 6, 5, 4, 3, 2 and 1. No answers, no points."
-      : "Each quiz is out of 100. Get half the answers and that’s 50 points. In hot potato, the best score gets 100.";
+      : "Each quiz is out of 100. Get half the answers and that’s 50 points. In hot potato and First to it, the best score gets 100.";
     const playing = stage === "play" || stage === "over";
     $("tournament-people").replaceChildren(...(playing ? standingRows(tournament) : stage === "setup" ? players.map((player) => row(player, "", "", 1)) : choosingRows(tournament)));
     $("tournament-people").classList.toggle("crowded", (playing || stage !== "setup" ? entrants : players).length > 6);
@@ -177,7 +179,7 @@ export class PhoneTournament extends TournamentScreen {
       setup: isHost ? "Everyone vetoes a category, then picks from what’s left." : `${host?.name ?? "The host"} is setting it up.`,
       veto: entrant?.veto ? `You’ve vetoed ${groupName(entrant.veto)}. Waiting for ${listed(waiting)}.` : "Nobody gets to pick from the one you choose.",
       pick: left > 0 ? `${left} left to pick. Tap one again to take it back.` : `You’re ready. Waiting for ${listed(waiting)}.`,
-      play: next ? `Next is ${next.title}${next.potato ? ", as hot potato" : ""}.${isHost ? "" : ` Waiting for ${host?.name ?? "the host"} to start.`}` : "",
+      play: next ? `Next is ${next.title}${WAYS[next.way] ? `, as ${WAYS[next.way]}` : ""}.${isHost ? "" : ` Waiting for ${host?.name ?? "the host"} to start.`}` : "",
       over: entrant ? `You finished with ${pointsText(entrant.total)}.` : "",
     }[stage];
     $("tournament-rules").hidden = stage !== "setup" || !isHost;
@@ -212,9 +214,9 @@ export class PhoneTournament extends TournamentScreen {
       const isTaken = taken.includes(quiz.id) && !isMine;
       node.classList.toggle("taken", isTaken);
       node.classList.toggle("mine", isMine);
-      for (const { button, potato } of buttons) {
+      for (const { button, way } of buttons) {
         button.disabled = isTaken || (!isMine && left <= 0);
-        button.setAttribute("aria-pressed", isMine && mine[quiz.id] === potato);
+        button.setAttribute("aria-pressed", isMine && mine[quiz.id] === way);
       }
     }
   }
@@ -236,10 +238,10 @@ export class PhoneTournament extends TournamentScreen {
     $("tournament-find").value = "";
   }
 
-  /** The "Name 5" quizzes can be played two ways, so those have a button for each. */
+  /** Each can be played two ways, with a button for either. */
   quizRow(quiz, group) {
-    const button = (textContent, potato) => ({ potato, button: el("button", { type: "button", textContent, ariaLabel: `${textContent}: ${quiz.title}`, onclick: () => this.send("pick", { id: quiz.id, potato }) }) });
-    const buttons = quiz.targets.length ? [button(`Name ${quiz.targets[0]}`, false), button("Hot potato", true)] : [button("Pick", false)];
+    const button = (textContent, way) => ({ way, button: el("button", { type: "button", textContent, ariaLabel: `${textContent}: ${quiz.title}`, onclick: () => this.send("pick", { id: quiz.id, way }) }) });
+    const buttons = quiz.targets.length ? [button(`Name ${quiz.targets[0]}`, "usual"), button("Hot potato", "potato")] : [button("Pick", "usual"), button("First to it", "firstToIt")];
     const node = el("div", { className: "option pick" }, el("span", { className: "label", textContent: quiz.title }), el("span", { className: "choices" }, ...buttons.map(({ button }) => button)));
     this.rows.push({ node, quiz, buttons, words: `${quiz.title} ${groupName(group)}`.toLowerCase() });
     return node;

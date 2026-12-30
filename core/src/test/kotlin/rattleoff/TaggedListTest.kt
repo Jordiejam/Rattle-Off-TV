@@ -18,15 +18,15 @@ class TaggedListTest {
         notAlone = listOf("colour"),
     )
     private val list = TaggedList(rules, """
-        name|other names|group|colour|africa|wikipedias|from
-        Platypus beetle|platypus|insect|red|?|3|wikidata
-        Platypus|duck-billed platypus|mammal|?|none|100|hand
-        Lion|king of beasts|mammal|?|yes|200|hand
-        Otter||mammal|?|yes|90|hand
-        Otter shrew||mammal|?|yes|10|hand
-        Bat||mammal|?|?|80|hand
-        Bongo antelope||mammal|red|yes|5|wikidata
-        Ladybird|ladybug|insect|red+yellow|yes|70|hand
+        name|other names|group|colour|africa|too known|wikipedias|from
+        Platypus beetle|platypus|insect|red|?|no|3|wikidata
+        Platypus|duck-billed platypus|mammal|?|none|no|100|hand
+        Lion|king of beasts|mammal|?|yes|yes|200|hand
+        Otter||mammal|?|yes|yes|90|hand
+        Otter shrew||mammal|?|yes|no|10|hand
+        Bat||mammal|?|?|no|80|hand
+        Bongo antelope||mammal|red|yes|no|5|wikidata
+        Ladybird|ladybug|insect|red+yellow|yes|no|70|hand
     """.trimIndent().replace('|', '\t'))
 
     private fun dealt(vararg tags: Int, letter: Char? = null) = list.quizFor(Prompt(tags.map(rules.tags::get), letter), listOf(5), 60)
@@ -72,6 +72,15 @@ class TaggedListTest {
     }
 
     @Test
+    fun `obscure mode allows for what's too well known`() {
+        val mammals = Prompt(listOf(rules.tags[0]))
+        assertEquals(setOf("Lion", "Otter"), dealt(0).quiz.slots.filter { it.known }.map { it.answer }.toSet())
+        assertTrue(list.isFair(mammals, 4, enough = 1.0))
+        assertTrue(list.isFair(mammals, 3, enough = 1.0, obscure = true))
+        assertTrue(!list.isFair(mammals, 4, enough = 1.0, obscure = true))
+    }
+
+    @Test
     fun `mid-word it only takes what's well known, and waits for longer names`() {
         assertEquals("Lion", dealt(0).name("lion", Entry.TYPING))
         assertNull(dealt(0).name("otter", Entry.TYPING))
@@ -83,12 +92,14 @@ class TaggedListTest {
     fun `every category has plenty to ask`() {
         for (rules in TaggedList.rules()) {
             val list = TaggedList.load(rules)
-            for (hard in listOf(false, true)) for (target in listOf(5, 10, 20)) {
+            for (hard in listOf(false, true)) for (target in listOf(5, 10, 20)) for (obscure in listOf(false, true)) {
                 val dealt = mutableSetOf<Prompt>()
-                repeat(30) { dealt += list.deal(hard, target, dealt) }
-                val fewest = if (target == 20) 4 else 10
-                assertTrue(dealt.size >= fewest, "${rules.title}, ${if (hard) "hard" else "easy"}, $target: only ${dealt.size}")
-                assertTrue(dealt.all { list.isFair(it, target, enough = 1.5) })
+                repeat(30) { dealt += list.deal(hard, target, dealt, obscure) }
+                // Naming 20 obscure ones is a lot to ask of the shorter lists.
+                val fewest = if (target < 20) 10 else if (obscure) 3 else 4
+                val which = "${rules.title}, ${if (hard) "hard" else "easy"}, $target${if (obscure) ", obscure" else ""}"
+                assertTrue(dealt.size >= fewest, "$which: only ${dealt.size}")
+                assertTrue(dealt.all { list.isFair(it, target, enough = 1.5, obscure) }, which)
             }
         }
     }

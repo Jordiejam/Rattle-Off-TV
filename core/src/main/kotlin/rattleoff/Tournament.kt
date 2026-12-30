@@ -20,7 +20,7 @@ enum class Points {
     /** Set points for each finishing place, so every quiz counts the same. */
     @SerialName("place") PLACE,
 
-    /** Out of 100: how much of the quiz they got, or in hot potato, how close they came to the best score. */
+    /** Out of 100: how much of the quiz they got, or in hot potato and first to it, how close they came to the best score. */
     @SerialName("share") SHARE,
 }
 
@@ -51,7 +51,7 @@ class Tournament(rules: TournamentRules) {
             internal set
     }
 
-    class Pick(val by: String, val quiz: LibraryQuiz, val potato: Boolean) {
+    class Pick(val by: String, val quiz: LibraryQuiz, val way: Way) {
         /** Who came first. Null until it has been played, or if nobody scored. */
         var winner: String? = null
             internal set
@@ -124,15 +124,15 @@ class Tournament(rules: TournamentRules) {
         advanceIfReady()
     }
 
-    /** Picking the same one again takes it back, or changes whether it's hot potato. */
-    fun pick(player: Player, quiz: LibraryQuiz, potato: Boolean) {
+    /** Picking the same one again takes it back, or changes how it will be played. */
+    fun pick(player: Player, quiz: LibraryQuiz, way: Way) {
         val entrant = find(player.name) ?: return
-        if (stage != Stage.PICK || entered.any { it.veto == quiz.group } || (potato && quiz.quiz.targets.isEmpty())) return
+        if (stage != Stage.PICK || entered.any { it.veto == quiz.group } || way !in quiz.quiz.ways) return
         val before = picks.find { it.quiz === quiz }
         if (before != null && !samePerson(before.by, player.name)) return
         val others = picks.filter { it !== before }
         if (before == null && isReady(entrant)) return
-        picks = if (before?.potato == potato) others else others + Pick(entrant.name, quiz, potato)
+        picks = if (before?.way == way) others else others + Pick(entrant.name, quiz, way)
         advanceIfReady()
     }
 
@@ -163,7 +163,7 @@ class Tournament(rules: TournamentRules) {
     /** The library no longer has this quiz as it was, unless it's now [movedTo] another pack. */
     fun retire(quizId: String, movedTo: LibraryQuiz?) {
         picks = picks.mapNotNull { pick ->
-            if (pick.isPlayed || pick.quiz.id != quizId) pick else movedTo?.let { Pick(pick.by, it, pick.potato) }
+            if (pick.isPlayed || pick.quiz.id != quizId) pick else movedTo?.let { Pick(pick.by, it, pick.way) }
         }
     }
 

@@ -57,13 +57,14 @@ class Scores(private val file: File, oldBests: File? = null) {
     private data class Round(val quizId: String?, val at: Long?, val results: List<Result>, val target: Int? = null, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false, val hard: Boolean = false,
         /** Who was in the team, if it was one that played. Kept here so that the round still counts for them if the team goes. */
         val team: List<String>? = null,
+        val firstToIt: Boolean = false,
     ) {
-        constructor(quizId: String, at: Long?, results: List<Result>, setup: Setup, team: List<String>? = null) : this(quizId, at, results, setup.target, setup.obscure, setup.clues, setup.potato, setup.hard, team)
+        constructor(quizId: String, at: Long?, results: List<Result>, setup: Setup, team: List<String>?, firstToIt: Boolean) : this(quizId, at, results, setup.target, setup.obscure, setup.clues, setup.potato, setup.hard, team, firstToIt)
 
         val setup get() = Setup(target, obscure, clues, potato, hard)
 
-        /** In company, hot potato only lasts as long as the others do, so just the games played alone compare. */
-        val compares get() = !potato || results.size == 1
+        /** In company, hot potato only lasts as long as the others do, so just the games played alone compare. In first to it, the others take answers away. */
+        val compares get() = !firstToIt && (!potato || results.size == 1)
 
         val records get() = results.mapNotNull { result -> result.name?.let { Record(it, result.score, result.millis, team != null) } }
 
@@ -120,9 +121,9 @@ class Scores(private val file: File, oldBests: File? = null) {
             .mapNotNull { it.quizId }.toSet()
 
     /** Saves a round, given the winner first, and who was in the [team] if it was one. Returns true if that's a new best. A round where nobody scored isn't kept. */
-    fun add(quizId: String, results: List<Record>, setup: Setup = Setup(), team: Team? = null): Boolean {
+    fun add(quizId: String, results: List<Record>, setup: Setup = Setup(), team: Team? = null, firstToIt: Boolean = false): Boolean {
         val winner = results.firstOrNull()?.takeIf { it.score > 0 } ?: return false
-        val round = Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, setup, team?.members)
+        val round = Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, setup, team?.members, firstToIt)
         val isBest = round.compares && winner.beats(bests(quizId, setup).firstOrNull())
         rounds += round
         save()

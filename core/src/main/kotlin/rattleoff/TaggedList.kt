@@ -52,8 +52,8 @@ data class Prompt(val tags: List<Tag>, val letter: Char? = null) {
  * Some tags aren't known for the more obscure ones. Those are never guessed at.
  */
 class TaggedList(val rules: ListRules, text: String) {
-    /** [fits] and [unsure] have a bit for each of the rules' tags. */
-    class Item(val names: List<String>, val isWellKnown: Boolean, val fame: Int, internal val fits: Long, internal val unsure: Long) {
+    /** [fits] and [unsure] have a bit for each of the rules' tags. One that [isTooKnown] doesn't count in obscure mode. */
+    class Item(val names: List<String>, val isWellKnown: Boolean, val fame: Int, internal val isTooKnown: Boolean, internal val fits: Long, internal val unsure: Long) {
         val name get() = names.first()
         internal val letters by lazy { names.mapNotNullTo(mutableSetOf(), ::letterOf) }
     }
@@ -71,7 +71,7 @@ class TaggedList(val rules: ListRules, text: String) {
         val lines = text.lineSequence().filter { it.isNotEmpty() }.iterator()
         val columns = lines.next().split('\t')
         val places = rules.tags.map { columns.indexOf(it.column).also { at -> check(at >= 0) { "${rules.id} has no ${it.column}" } } }
-        val (others, wikipedias, from) = listOf("other names", "wikipedias", "from").map(columns::lastIndexOf)
+        val (others, tooKnown, wikipedias, from) = listOf("other names", "too known", "wikipedias", "from").map(columns::lastIndexOf)
         // Instruments have a column of their own called "from", for the part of the world.
         val used = places.distinct()
         items = lines.asSequence().map { line ->
@@ -84,7 +84,7 @@ class TaggedList(val rules: ListRules, text: String) {
                 if (tag.value in has) fits = fits or (1L shl index)
                 else if (UNKNOWN in has) unsure = unsure or (1L shl index)
             }
-            Item(listOf(cells[0]) + cells[others].split('|').filter { it.isNotEmpty() }, cells[from] == BY_HAND, cells[wikipedias].toIntOrNull() ?: 0, fits, unsure)
+            Item(listOf(cells[0]) + cells[others].split('|').filter { it.isNotEmpty() }, cells[from] == BY_HAND, cells[wikipedias].toIntOrNull() ?: 0, cells[tooKnown] == "yes", fits, unsure)
         }.sortedWith(compareByDescending<Item> { it.isWellKnown }.thenByDescending { it.fame }).toList()
         wellKnown = items.takeWhile { it.isWellKnown }
         val byKey = HashMap<String, List<Int>>(items.size * 3)
@@ -123,20 +123,21 @@ class TaggedList(val rules: ListRules, text: String) {
 
     private fun fittingCount(prompt: Prompt) = prompt.asked().let { asked -> wellKnown.count { it.fits(asked) } }
 
-    /** Whether there are plenty of well-known answers for naming [target], and few of those that nobody can be sure of. */
-    fun isFair(prompt: Prompt, target: Int, enough: Double = ENOUGH): Boolean {
+    /** Whether there are plenty of well-known answers for naming [target], even in obscure mode if that's on, and few of those that nobody can be sure of. */
+    fun isFair(prompt: Prompt, target: Int, enough: Double = ENOUGH, obscure: Boolean = false): Boolean {
         val asked = prompt.asked()
-        val fitting = wellKnown.count { it.fits(asked) }
-        return fitting - tooKnownOf(fitting) >= target * enough && wellKnown.count { it.isUnsure(asked) } <= fitting * MOST_UNSURE
+        val fitting = wellKnown.filter { it.fits(asked) }
+        val barred = if (obscure) fitting.count { it.isTooKnown } else 0
+        return fitting.size - barred >= target * enough && wellKnown.count { it.isUnsure(asked) } <= fitting.size * MOST_UNSURE
     }
 
     /** One tag, or two if [hard]. Each kind is as likely as any other, however many prompts it has. Rather than go back to one in [avoid], it settles for slightly fewer answers. */
-    fun deal(hard: Boolean, target: Int, avoid: Set<Prompt> = emptySet()): Prompt {
+    fun deal(hard: Boolean, target: Int, avoid: Set<Prompt> = emptySet(), obscure: Boolean = false): Prompt {
         val kinds = (if (hard) this.hard else easy).shuffled()
         for (enough in listOf(ENOUGH, JUST_ENOUGH)) {
-            for (kind in kinds) return kind.shuffled().firstOrNull { it !in avoid && isFair(it, target, enough) } ?: continue
+            for (kind in kinds) return kind.shuffled().firstOrNull { it !in avoid && isFair(it, target, enough, obscure) } ?: continue
         }
-        return kinds.flatten().shuffled().let { all -> all.firstOrNull { isFair(it, target) } ?: all.maxBy(::fittingCount) }
+        return kinds.flatten().shuffled().let { all -> all.firstOrNull { isFair(it, target, obscure = obscure) } ?: all.maxBy(::fittingCount) }
     }
 
     fun quizFor(prompt: Prompt, targets: List<Int>, seconds: Int) = Dealt(prompt, targets, seconds)
@@ -158,10 +159,7 @@ class TaggedList(val rules: ListRules, text: String) {
             answerLabel = rules.answerLabel,
             source = rules.source,
             targets = targets,
-            slots = run {
-                val tooKnown = tooKnownOf(fitting.count { items[it].isWellKnown })
-                fitting.mapIndexed { slot, item -> Slot(asAnswer(nameFor(items[item])), known = slot < tooKnown) }
-            },
+            slots = fitting.map { item -> Slot(asAnswer(nameFor(items[item])), known = items[item].isTooKnown) },
         )
 
         /** What the list calls the answer in a slot, which is the same whatever the prompt. */
@@ -239,9 +237,6 @@ class TaggedList(val rules: ListRules, text: String) {
         private const val SAFE_TYPOS = 8
         private const val NOT_FITTING = 100
         private val PLURALS = listOf("s", "es")
-
-        /** Obscure mode leaves out the best known tenth. */
-        private fun tooKnownOf(fitting: Int) = (fitting + 9) / 10
 
         /** The lists have everyday words in lower case. Something like "iPhone" is left alone. */
         private fun asAnswer(name: String) = if (name.getOrNull(1)?.isUpperCase() == true) name else name.replaceFirstChar { it.uppercase() }

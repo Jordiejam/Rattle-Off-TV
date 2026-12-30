@@ -61,15 +61,16 @@ export class GuessBox {
 
   /** How a guess went. */
   showReply(update) {
-    const { text, outcome } = update;
+    const { text, outcome, note } = update;
     const { input } = this;
     const entered = input.dataset.entry === "enter";
+    const beaten = outcome === "already" && note; // Someone else got it first
     if (outcome === "miss" && !entered) return;
     $("feedback").textContent = guessReply(update, this.quiz.potato);
     $("feedback").className = outcome;
     if (outcome === "miss" || outcome === "wrong") {
       input.select();
-    } else if ((["found", "known", "used"].includes(outcome) || entered) && input.value.startsWith(text)) {
+    } else if ((["found", "known", "used"].includes(outcome) || entered || beaten) && input.value.startsWith(text)) {
       // Keep anything typed since the guess was sent.
       input.value = input.value.slice(text.length).trimStart();
       clearTimeout(this.pause);

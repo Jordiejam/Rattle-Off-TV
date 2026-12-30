@@ -1,4 +1,4 @@
-{"title": "Periodic table", "category": "Science", "seconds": 900, "answerLabel": "Element", "hintLabel": "Symbol", "source": "The 118 elements in order of atomic number, from Wikidata, December 2026.", "slots": [
+{"title": "Periodic table", "category": "Science", "seconds": 240, "draw": 20, "answerLabel": "Element", "hintLabel": "Symbol", "source": "The 118 elements in order of atomic number, from Wikidata, December 2026.", "slots": [
 {"answer": "Hydrogen", "hint": "H"},
 {"answer": "Helium", "hint": "He"},
 {"answer": "Lithium", "hint": "Li"},

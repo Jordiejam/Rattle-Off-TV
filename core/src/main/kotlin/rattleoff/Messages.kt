@@ -38,7 +38,7 @@ sealed interface Request {
 
     /** Puts a quiz in the tournament, or takes it back out. */
     @Serializable @SerialName("pick")
-    data class Pick(val id: String, val potato: Boolean = false) : Request
+    data class Pick(val id: String, val way: Way = Way.USUAL) : Request
 
     /** These need the controls: the TV, or the host's phone. */
     @Serializable
@@ -151,9 +151,9 @@ sealed interface Update {
         /** There's a team and someone else here, so nothing can start. */
         val teamHasCompany: Boolean,
         val timedOut: Boolean,
-        /** The answers this screen may show so far, by blank. With a target, blanks fill up in the order things are named. */
+        /** The answers this screen may show so far, by blank. With a target, blanks fill up in the order things are named. In first to it, that's everything taken. */
         val found: Map<Int, String>,
-        /** During a race, which players have filled each blank. Only the TV gets this, and never with the answer. */
+        /** During a race, which players have filled each blank. Only the TV gets this, and never with the answer, except in first to it, where everyone sees both. */
         val claimed: Map<Int, List<Int>>,
         /** Every answer and who got it, once the round is over. With a target, only those that someone named. */
         val reveal: List<Revealed>?,
@@ -190,6 +190,8 @@ data class Blank(val hint: String?, val picture: String?, val x: Double?, val y:
 
 @Serializable
 data class PlayerSummary(val id: Int, val name: String, val colour: Int, val score: Int, val connected: Boolean, val done: Boolean,
+    /** In first to it, nobody can catch them any more. */
+    val hasWon: Boolean,
     /** Tournament points, once a round of one is over. */
     val earned: Int?,
     /** Who is in it, if this is a team. */
@@ -206,8 +208,8 @@ data class TournamentSummary(
     val lineup: List<PickSummary>,
     /** The quizzes that can't be picked again, by id. */
     val taken: Set<String>,
-    /** This player's own picks, by id, with whether each is hot potato. */
-    val mine: Map<String, Boolean>,
+    /** This player's own picks, by id, with how each will be played. */
+    val mine: Map<String, Way>,
 )
 
 /** [ready] is whether they've finished vetoing or picking, whichever is going on. */
@@ -215,7 +217,7 @@ data class TournamentSummary(
 data class EntrantSummary(val name: String, val colour: Int, val connected: Boolean, val place: Int, val total: Int, val wins: Int, val veto: Group?, val picked: Int, val ready: Boolean)
 
 @Serializable
-data class PickSummary(val title: String, val by: String, val potato: Boolean, val played: Boolean, val winner: String?)
+data class PickSummary(val title: String, val by: String, val way: Way, val played: Boolean, val winner: String?)
 
 /** Someone's bests at a quiz played one way, out of [most], which is null in hot potato. */
 @Serializable
@@ -235,7 +237,10 @@ data class PotatoSummary(
 )
 
 @Serializable
-data class Revealed(val answer: String, val foundBy: List<Int>)
+data class Revealed(val answer: String, val foundBy: List<Int>,
+    /** With its picture's data, ready to zoom out to. */
+    val whole: WholePicture?,
+)
 
 fun LibraryQuiz.summary() = QuizSummary(id, quiz.title, quiz.category, subcategory, quiz.difficulty, quiz.seconds, quiz.draw ?: quiz.slots.size, quiz.draw?.let { quiz.slots.size }, quiz.map != null, quiz.targets, quiz.hasObscure || dealer != null, quiz.hasClues, dealer != null)
 
@@ -288,9 +293,9 @@ private fun Tournament.summary(viewer: Player?, present: List<Player>) = Tournam
     entrants = standings.map { entrant ->
         EntrantSummary(entrant.name, entrant.colour, present.any { it.connected && samePerson(it.name, entrant.name) }, placeOf(entrant), entrant.total, entrant.wins, entrant.veto, picksBy(entrant.name).size, isReady(entrant))
     },
-    lineup = if (stage == Stage.PICK) emptyList() else picks.map { PickSummary(it.quiz.quiz.title, it.by, it.potato, it.isPlayed, it.winner) },
+    lineup = if (stage == Stage.PICK) emptyList() else picks.map { PickSummary(it.quiz.quiz.title, it.by, it.way, it.isPlayed, it.winner) },
     taken = if (stage == Stage.PICK) picks.map { it.quiz.id }.toSet() else emptySet(),
-    mine = if (stage == Stage.PICK && viewer != null) picksBy(viewer.name).associate { it.quiz.id to it.potato } else emptyMap(),
+    mine = if (stage == Stage.PICK && viewer != null) picksBy(viewer.name).associate { it.quiz.id to it.way } else emptyMap(),
 )
 
 /** The game as seen by one [viewer], or by the TV when null. */
@@ -309,7 +314,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         remaining = remaining,
         selected = selected?.id,
         options = options,
-        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it), earnedBy(it), teamOf(it)?.members) },
+        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it), it.hasWon, earnedBy(it), teamOf(it)?.members) },
         hostId = host?.id,
         bests = shownBests,
         firsts = quizScores?.firsts.orEmpty().take(MOST_BESTS),
@@ -319,15 +324,17 @@ fun Game.stateFor(viewer: Player?): Update.State {
         newRecord = isNewRecord,
         teamHasCompany = teamHasCompany,
         timedOut = phase == Phase.FINISHED && timedOut,
-        found = if (!inRound || visible == null || potato != null) emptyMap()
+        found = if (!inRound || potato != null) emptyMap()
+        else if (options.firstToIt) taken.associateWith { slots[it].answer }
+        else if (visible == null) emptyMap()
         else if (target == null) visible.found.associateWith { slots[it].answer }
         else visible.found.withIndex().associate { (blank, slot) -> blank to slots[slot].answer },
-        claimed = if (phase == Phase.PLAYING && viewer == null && players.size > 1 && potato == null) {
+        claimed = if (phase == Phase.PLAYING && (viewer == null || options.firstToIt) && players.size > 1 && potato == null) {
             (0 until (target ?: slots.size)).associateWith(whoFilled).filterValues { it.isNotEmpty() }
         } else emptyMap(),
         reveal = if (phase == Phase.FINISHED) {
             val shown = if (target == null && potato == null) slots.indices else ranked.flatMap { it.found }.distinct()
-            shown.map { Revealed(slots[it].answer, finders(it)) }
+            shown.map { Revealed(slots[it].answer, finders(it), slots[it].whole?.let { whole -> whole.copy(picture = Pictures.dataUrl(whole.picture)) }) }
         } else null,
         potato = potato?.let {
             PotatoSummary(it.turn, it.holder.id, it.next?.id, it.lives, it.said.size, it.said.toList().takeLast(if (viewer == null) MOST_SAID else it.said.size).reversed().map { slot -> slots[slot].answer })

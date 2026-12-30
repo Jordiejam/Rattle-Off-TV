@@ -14,7 +14,9 @@ For Android TV and Google TV, including Chromecast with Google TV.
 
 Rattle Off is in alpha, so expect changes and the odd bug. When there's a new version, an **Update** button appears on the TV's first screen. The first time, Android asks you to allow Rattle Off to install apps. Version 1 doesn't have the button, so update that one through Downloader.
 
-Playing alone, the TV shows what's being typed and how each guess went, so a team can share one phone. In a race, guesses stay on the phones.
+Playing alone, the TV shows what's being typed and how each guess went, so a team can share one phone. In a race, guesses stay on the phones, unless it's First to it.
+
+When a list is too long for one screen, left and right on the remote turn its pages, during a round and in the results. The TV also goes to each new answer by itself, but waits 10 seconds after you turn a page.
 
 **On a laptop**, go to the address on the TV. The page spreads out to fill the window, with everyone's scores at the side. Whoever is in charge gets a list of quizzes to search: press `/`, type part of a name, then press Enter to pick the top one and Enter again to start. In a round, whatever you type goes in the answer box, Esc clears it, and up and down move between clues.
 
@@ -62,9 +64,9 @@ A team plays alone, so nothing can start while someone else has joined too, and 
 Once two people have joined, "Start a tournament" appears on the TV and the host's phone. Choose whether everyone picks one, two or three quizzes, and how points work:
 
 - **By place:** each quiz gives 10 points for first, then 8, 6, 5, 4, 3, 2 and 1, so they all count the same.
-- **By answers:** each quiz is out of 100, for the share of its answers you got. In hot potato, the best score gets 100 and the rest are measured against it.
+- **By answers:** each quiz is out of 100, for the share of its answers you got. In hot potato and First to it, the best score gets 100 and the rest are measured against it.
 
-Either way, scoring nothing gets nothing. Everyone vetoes a subcategory on their phone, then picks quizzes from what's left. The "Name 5" ones can be picked as hot potato. They're played in a random order, always with a timer, and between equal totals whoever won more quizzes is ahead.
+Either way, scoring nothing gets nothing. Everyone vetoes a subcategory on their phone, then picks quizzes from what's left. The "Name 5" ones can be picked as hot potato, and the rest as First to it. They're played in a random order, always with a timer, and between equal totals whoever won more quizzes is ahead.
 
 If someone leaves, they keep their points and their quizzes still get played, and they can come back under the same name. Anyone else can join partway. Closing the app on the TV ends the tournament.
 
@@ -77,6 +79,8 @@ The first ten "Name 5" categories, such as animals or food and drink, deal a new
 In the rest of the "Name 5" quizzes, under "Pick one yourself", you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. When you play alone, answers you've used in earlier rounds alone don't count. On your phone, you can turn that off with "No repeats", or reset it to make the quiz's whole list available again.
 
 **Hot potato** is another way to play the "Name 5" lists. Take turns to name one that nobody has said yet, and a right answer passes the potato on. You get 15 seconds a turn for the first five times round, 10 for the next five, then 5. Run out and you lose one of your two lives and 2 points. Answers score 2, or 1 if they're well known, and nobody goes below 0. It ends when one player is left, and the most points wins. You can type an answer while you wait, and phones list everything said so far. Alone, you play until you're out, and the TV keeps your best score. Wrong or repeated answers only cost time. In company it counts towards wins.
+
+**First to it** is another way to race, for quizzes that want every answer. Once someone gets an answer it's gone for everyone else, and every screen shows it in their colour. A name that fits several answers takes all that are left. The round ends when they've all gone, time runs out or everyone has given up, and the most answers wins. Once nobody could catch the leader, they've won and can't take any more, and the others play on for what's left. The setting appears when two or more people have joined. It counts towards wins, but not best scores.
 
 If a quiz shows clues beside its blanks, you can turn them off for a harder round, which has its own best scores. Fill-in-the-blanks quizzes always show theirs. That means any quiz with `__` in a `hint`.
 
@@ -148,6 +152,7 @@ And for each answer in `slots`:
 | `accept` | Other names for it. A surname that several people share fills them all. Anything else that fits two answers doesn't count, unless players pick a clue, when it counts for the one picked, or every clue is a picture, when it fills them all |
 | `hint` | A clue to show beside the blank |
 | `picture` | A clue that comes with the app, such as `flags/fr.webp` |
+| `whole` | If `picture` is a close-up, the uncropped one to zoom out to when the round ends: its `picture`, and where the close-up sat in it as `x`, `y` and `size` fractions |
 | `known` | `true` if it's too well known for obscure mode. With `targets`, marking some offers that mode. Which ones is up to you |
 | `x`, `y` | Where it is on the map |
 | `shape` | An area of the map to colour in, as an SVG path. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside |

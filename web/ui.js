@@ -80,7 +80,7 @@ export function leaderboard(players, { total, finished = false } = {}) {
     const row = placeRow({
       place: index + 1,
       name: player.name,
-      note: finished ? (player.earned === null || player.earned === undefined ? "" : `+${player.earned}`) : !player.connected ? "reconnecting" : player.done ? "done" : "",
+      note: finished ? (player.earned === null || player.earned === undefined ? "" : `+${player.earned}`) : !player.connected ? "reconnecting" : player.hasWon ? "has won" : player.done ? "done" : "",
       score: total ? player.score : "",
       colour: colourOf(player),
       progress: total ? player.score / total : 0,
@@ -154,7 +154,7 @@ export function quizSections(quiz, state, most) {
 export function scoreStrip(players, total) {
   return players.map((player) => {
     const chip = el("li", { className: player.connected ? "" : "away" },
-      el("span", { textContent: player.name }), el("strong", { textContent: player.score }), player.done ? "✓" : null);
+      el("span", { textContent: player.name }), el("strong", { textContent: player.score }), player.hasWon ? "★" : player.done ? "✓" : null);
     chip.style.setProperty("--colour", colourOf(player));
     chip.style.setProperty("--progress", player.score / total);
     return chip;
@@ -166,7 +166,7 @@ export const mostFor = (quiz, results) => (quiz.potato ? Math.max(1, ...results.
 
 /** Whether a round beat the best score or what that is, for as long as it was one that could. */
 export function showRecord(node, quiz, { players, options, newRecord, bests }) {
-  node.hidden = quiz.potato ? players.length > 1 : !options.timed;
+  node.hidden = quiz.potato ? players.length > 1 : !options.timed || options.firstToIt;
   node.textContent = newRecord ? "New best score on this TV!" : recordText(bests, quiz);
 }
 

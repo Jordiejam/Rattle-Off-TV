@@ -49,11 +49,68 @@ class Board {
   }
 }
 
-const ROOMY_HINT = 30; // In letters: any longer and there's no room beside it, so the answer takes its place
+const SHORT_HINT = 14; // In letters
+const ROOMY_HINT = 30; // Any longer and it has to shrink to fit an answer beside it
 
 const longest = (texts) => Math.max(...texts.map((text) => text?.length ?? 0));
 
 const hasPictures = (quiz) => quiz.slots.some((slot) => slot.picture);
+
+const ZOOM_DELAY_MILLIS = 800;
+const ZOOM_MILLIS = 2500;
+
+/**
+ * Swaps a close-up for the whole picture, seen at first from where the close-up was, then zooms out.
+ * Both are 4:3. Zooming an inner drawing's view works in every browser and stays sharp.
+ */
+function zoomOut(closeUp, { picture, x, y, size }) {
+  const view = shape("svg", { width: 4, height: 3 });
+  view.append(shape("image", { href: picture, width: 4, height: 3 }));
+  const whole = shape("svg", { class: "picture", viewBox: "0 0 4 3" });
+  whole.append(view);
+  closeUp.replaceWith(whole);
+  /** `left` is how much of the way there's still to go, from 1 to 0. */
+  const look = (left) => {
+    // Sizes shrink by the same proportion each moment, which looks like a steady pull back.
+    const shown = size ** left;
+    const along = size === 1 ? 0 : (1 - shown) / (1 - size);
+    view.setAttribute("viewBox", [x * 4 * along, y * 3 * along, 4 * shown, 3 * shown].join(" "));
+  };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return look(0);
+  look(1);
+  let start = null;
+  const step = (now) => {
+    start ??= now + ZOOM_DELAY_MILLIS;
+    const done = Math.min(1, Math.max(0, (now - start) / ZOOM_MILLIS));
+    look(1 - done * done * (3 - 2 * done));
+    if (done < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const TEXT_SIZES = [1, 0.9, 0.8, 0.7, 0.6, 0.5]; // Of the board's text, biggest first
+
+/** Makes a row's answer, and any long clue beside it, as big as there's space for, on one line or two, rather than cutting them short. */
+function fitInto(item) {
+  const { paddingTop, paddingBottom } = getComputedStyle(item);
+  const height = item.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+  fit(item.querySelector(".answer"), height);
+  const clue = item.querySelector(".long-hints .hint span");
+  if (clue) fit(clue, height);
+}
+
+function fit(text, height) {
+  // Letters in some fonts are taller than their line, so a little over is fine.
+  const isCut = () => text.scrollHeight > text.clientHeight + parseFloat(getComputedStyle(text).fontSize) / 4;
+  const fits = () => text.scrollWidth <= text.clientWidth && text.offsetHeight <= height && !isCut();
+  TEXT_SIZES.some((size) => {
+    text.style.setProperty("--fit", size);
+    return [false, true].some((wraps) => {
+      text.classList.toggle("wraps", wraps);
+      return fits();
+    });
+  });
+}
 
 class ListBoard extends Board {
   constructor(quiz) {
@@ -62,16 +119,41 @@ class ListBoard extends Board {
       el("li", { className: "slot" },
         el("span", { className: "number", textContent: index + 1 }),
         slot.picture ? el("img", { className: "picture", src: slot.picture, alt: "" }) : null,
-        slot.hint ? el("span", { className: "hint", textContent: slot.hint }) : null,
+        slot.hint ? el("span", { className: "hint" }, el("span", { textContent: slot.hint })) : null,
         el("span", { className: "answer" })));
     this.node = el("ol", { className: "list-board" + (quiz.hintLabel ? " has-hints" : "") + (hasPictures(quiz) ? " has-pictures" : "") }, ...this.items);
-    this.node.classList.toggle("swaps-hints", longest(quiz.slots.map((slot) => slot.hint)) > ROOMY_HINT);
+    const longestHint = longest(quiz.slots.map((slot) => slot.hint));
+    this.hasLongHints = longestHint > this.roomyHint;
+    this.node.classList.toggle("long-hints", this.hasLongHints);
+    // Short clues all get the same width, which lines the answers up.
+    if (longestHint <= SHORT_HINT) this.node.style.setProperty("--clue", `calc(${longestHint}ch + 0.8em)`);
+  }
+
+  get roomyHint() {
+    return ROOMY_HINT;
+  }
+
+  showReveal(reveal, viewerId) {
+    if (this.revealed) return;
+    super.showReveal(reveal, viewerId);
+    reveal.forEach(({ whole }, slot) => whole && zoomOut(this.items[slot].querySelector(".picture"), whole));
   }
 
   draw(slot, answer, look) {
     const item = this.items[slot];
+    const height = item.offsetHeight;
     item.classList.add(look);
     item.querySelector(".answer").replaceChildren(answer);
+    if (this.hasLongHints) this.fitBoth(item, height);
+  }
+
+  /** Fits a long clue and its answer into a row without changing its height. */
+  fitBoth(item, height) {
+    item.style.height = `${height}px`;
+    fitInto(item);
+    // Only held while measuring, so that the row can still grow if the phone is turned.
+    item.style.height = "";
+    item.style.minHeight = `${height}px`;
   }
 
   /** Marks the clue being answered. */
@@ -96,10 +178,13 @@ class ListBoard extends Board {
 const TV_ROWS = 15;
 const SNUG_ROWS = 17; // Only when it saves turning a page
 const LONG_HINT = 7; // In letters: "$2.94bn" is fine beside an answer, an actor's name needs room
+const TV_ROOMY_HINT = 18; // The results leave less width than a phone has
 const LONG_ANSWER = 26;
 const PICTURE_ROWS = 4;
 const PICTURE_COLUMNS = 5;
 const PAGE_MILLIS = 7000;
+const BROWSE_MILLIS = 10000; // How long a page picked with the remote stays put during a round
+const BIG_ROWS = 12; // With no more than this, there's height for bigger text
 
 /** A list that never scrolls: it fits the TV, turning pages when there's too much to read at once. */
 class PagedListBoard extends ListBoard {
@@ -119,8 +204,11 @@ class PagedListBoard extends ListBoard {
     const rows = hasPictures(this.quiz) ? PICTURE_ROWS : total > TV_ROWS * columnsAllowed && total <= SNUG_ROWS * columnsAllowed ? SNUG_ROWS : TV_ROWS;
     this.pageSize = Math.min(total, rows * columnsAllowed);
     const columns = hasPictures(this.quiz) ? columnsAllowed : Math.max(total > 6 ? 2 : 1, Math.ceil(this.pageSize / rows));
-    this.list.style.setProperty("--rows", Math.ceil(this.pageSize / columns));
+    const rowsShown = Math.ceil(this.pageSize / columns);
+    this.list.style.setProperty("--rows", rowsShown);
     this.list.style.setProperty("--columns", columns);
+    this.list.classList.toggle("big", !hasPictures(this.quiz) && rowsShown <= BIG_ROWS && longest(this.quiz.slots.map((slot) => slot.hint)) <= SHORT_HINT);
+    this.list.classList.toggle("narrow", columns > 2);
     this.pages = Math.ceil(total / this.pageSize);
     this.pageLabel.hidden = this.pages === 1;
     this.turnTo(0);
@@ -131,25 +219,44 @@ class PagedListBoard extends ListBoard {
     this.items.forEach((item, index) => (item.hidden = Math.floor(index / this.pageSize) !== page));
     const first = page * this.pageSize + 1;
     this.fitText();
-    this.pageLabel.textContent = `${first}–${Math.min(first + this.pageSize - 1, this.items.length)} of ${this.items.length}`;
+    this.pageLabel.textContent = `‹ ${first}–${Math.min(first + this.pageSize - 1, this.items.length)} of ${this.items.length} ›`;
+  }
+
+  /** Turns on or back by hand. The results then stop turning by themselves. Returns whether there's a page to turn to. */
+  browse(step) {
+    if (this.pages === 1) return false;
+    clearInterval(this.turning);
+    this.browsedAt = performance.now();
+    this.turnTo((this.page + step + this.pages) % this.pages);
+    return true;
+  }
+
+  /** Goes to the page `slot` is on, unless someone has just turned to another. */
+  follow(slot) {
+    if (performance.now() - this.browsedAt < BROWSE_MILLIS) return;
+    this.turnTo(Math.floor(slot / this.pageSize));
   }
 
   flash(slot) {
-    this.turnTo(Math.floor(slot / this.pageSize));
+    this.follow(slot);
     super.flash(slot);
   }
 
   pick(slot) {
     super.pick(slot);
-    if (slot !== null) this.turnTo(Math.floor(slot / this.pageSize));
+    if (slot !== null) this.follow(slot);
   }
 
-  /** Long names shrink onto two lines rather than being cut short. */
+  get roomyHint() {
+    return TV_ROOMY_HINT;
+  }
+
+  /** Rows here are sized by the grid, so there's only the text to fit. */
+  fitBoth() {}
+
   fitText() {
     for (const item of this.items) {
-      const answer = item.querySelector(".answer");
-      if (answer.scrollWidth > answer.clientWidth) answer.classList.add("tight");
-      if (answer.offsetHeight > item.clientHeight || answer.scrollHeight > answer.clientHeight + 1 || answer.scrollWidth > answer.clientWidth) answer.classList.add("tighter");
+      if (!item.hidden && item.querySelector(".answer").textContent) fitInto(item);
     }
   }
 
@@ -425,6 +532,11 @@ export class BoardHolder {
   /** Which clue is being answered, or null, in a quiz where players pick one. */
   pick(slot) {
     this.board.pick(slot);
+  }
+
+  /** Turns `step` pages. Returns false when there's only one. */
+  browse(step) {
+    return this.board?.browse?.(step) ?? false;
   }
 
   /** The blank that `node` is part of, or -1. */
