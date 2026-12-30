@@ -145,7 +145,7 @@ And for each answer in `slots`:
 | Field | What it does |
 |---|---|
 | `answer` | The answer |
-| `accept` | Other names for it. One that fits two answers doesn't count, unless players pick a clue, when it counts for the one picked, or every clue is a picture, when it fills them all |
+| `accept` | Other names for it. A surname that several people share fills them all. Anything else that fits two answers doesn't count, unless players pick a clue, when it counts for the one picked, or every clue is a picture, when it fills them all |
 | `hint` | A clue to show beside the blank |
 | `picture` | A clue that comes with the app, such as `flags/fr.webp` |
 | `known` | `true` if it's too well known for obscure mode. With `targets`, marking some offers that mode. Which ones is up to you |

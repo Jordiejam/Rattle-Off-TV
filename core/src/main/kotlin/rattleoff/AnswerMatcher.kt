@@ -31,7 +31,10 @@ interface Matcher {
 class AnswerMatcher(quiz: Quiz) : Matcher {
     private val slotsByKey: Map<String, Set<Int>>
 
-    /** Accepted spellings ignored because they would fit more than one answer. There are none if players pick a clue, as that settles which, or in a picture quiz. */
+    /**
+     * Accepted spellings ignored because they would fit more than one answer. A surname that several people share isn't one of them, as it fills them all.
+     * There are none if players pick a clue, as that settles which, or in a picture quiz.
+     */
     val ambiguous: Set<String>
 
     init {
@@ -42,7 +45,7 @@ class AnswerMatcher(quiz: Quiz) : Matcher {
             .flatMap { slot -> slot.accept.map { Spelling(it, keyOf(it), keyOf(slot.answer)) } }
             .filter { it.key.isNotEmpty() && it.key != it.answerKey }
         val (clear, unclear) = spellings.groupBy { it.key }.values.partition { same ->
-            shareable || (same.first().key !in answers && same.distinctBy { it.answerKey }.size == 1)
+            shareable || (same.first().key !in answers && (same.distinctBy { it.answerKey }.size == 1 || same.all { it.isEnding }))
         }
         slotsByKey = answers.mapValues { it.value.toSet() } +
             clear.associate { same ->
@@ -75,7 +78,11 @@ class AnswerMatcher(quiz: Quiz) : Matcher {
         return near.filter { it.typos == best }.map { it.slots }.distinct().singleOrNull() ?: emptySet()
     }
 
-    private class Spelling(val text: String, val key: String, val answerKey: String)
+    private class Spelling(val text: String, val key: String, val answerKey: String) {
+        /** How the answer ends, as a surname does. */
+        val isEnding get() = answerKey.endsWith(key)
+    }
+
     private class Candidate(val slots: Set<Int>, val typos: Int)
 
     companion object {

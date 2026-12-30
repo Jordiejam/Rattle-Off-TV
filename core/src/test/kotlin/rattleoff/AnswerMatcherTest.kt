@@ -35,6 +35,15 @@ class AnswerMatcherTest {
     }
 
     @Test
+    fun `a surname fills everyone who shares it`() {
+        val matcher = matcher(Slot("Karl Malone", listOf("Malone")), Slot("Moses Malone", listOf("Malone")), Slot("Bob Cousy", listOf("Cousy")))
+        assertEquals(emptySet(), matcher.ambiguous)
+        assertEquals(setOf(0, 1), matcher.typing("malone"))
+        assertEquals(setOf(0, 1), matcher.enter("mallone"))
+        assertEquals(setOf(1), matcher.typing("moses malone"))
+    }
+
+    @Test
     fun `an answer beats another answer's spelling`() {
         val matcher = matcher(Slot("Congo"), Slot("DR Congo", listOf("Congo")))
         assertEquals(setOf(0), matcher.enter("congo"))

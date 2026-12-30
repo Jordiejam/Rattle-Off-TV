@@ -20,7 +20,7 @@ data class Pack(val name: String, val quizzes: List<Quiz>) {
     companion object {
         /**
          * Makes a pack named after [folder] from the quiz files in it. Stricter than adding one to a TV:
-         * a short name that fits two answers is a mistake to fix here, not something to quietly ignore.
+         * a short name that fits two answers, other than a shared surname, is a mistake to fix here, not something to quietly ignore.
          */
         fun fromFolder(folder: File): Pack {
             val files = folder.listFiles { file -> file.extension == "json" }.orEmpty().sorted()

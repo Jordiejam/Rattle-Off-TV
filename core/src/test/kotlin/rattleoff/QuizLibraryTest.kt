@@ -128,8 +128,8 @@ class QuizLibraryTest {
         val made = Pack.fromFolder(beatles)
         assertEquals("Beatles", made.name)
         assertEquals(made, QuizFormat.pack(QuizFormat.write(made)))
-        beatles.resolve("b.json").writeText("""{"title": "Kids", "slots": [{"answer": "A Lennon", "accept": ["Lennon"]}, {"answer": "B Lennon", "accept": ["Lennon"]}]}""")
-        assertContains(assertFailsWith<InvalidQuiz> { Pack.fromFolder(beatles) }.problems.single(), "Lennon")
+        beatles.resolve("b.json").writeText("""{"title": "Kids", "slots": [{"answer": "Sean Lennon", "accept": ["Beatle"]}, {"answer": "Zak Starkey", "accept": ["Beatle"]}]}""")
+        assertContains(assertFailsWith<InvalidQuiz> { Pack.fromFolder(beatles) }.problems.single(), "Beatle")
     }
 
     @Test

@@ -29,7 +29,7 @@ Rules:
 - Look the facts up in a reliable source if you can. Never guess: if you can't find something, make the list shorter.
 - Put the answers in ranked order if there is a ranking, otherwise alphabetical.
 - "accept" is for other names people would reasonably type: surnames, nicknames, abbreviations. Capitals, accents, punctuation and small typos are already handled.
-- Never accept a name that would fit two answers on the list.
+- If people on the list share a surname, accept it for each of them, and typing it will fill them all. Never accept any other name that would fit two answers.
 - "hint" must not give the answer away. Leave out "hint" and "hintLabel" if there is nothing useful to show.
 - Leave out "subcategory" if the category is narrow enough already.
 - "difficulty" is how hard it would be for most people to get most of the answers.
