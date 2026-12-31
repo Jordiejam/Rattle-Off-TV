@@ -8,7 +8,7 @@ import { showMyRecords } from "./records.js";
 import { SettingsPicker, SoundControls, Switch } from "./settings.js";
 import { TeamForm } from "./team-form.js";
 import { applyTheme, applyTint, followDevice, tintOf } from "./theme.js";
-import { $, byCategory, colourOf, Countdown, countInText, el, leaderboard, listed, mostFor, placeOf, placeRow, pointsText, quizSections, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
+import { $, betweenText, byCategory, colourOf, Countdown, countInText, el, leaderboard, listed, mostFor, placeOf, placeRow, pointsText, quizSections, runDetails, runVerdict, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
 import { nextIn, PhoneTournament, pickNote } from "./tournament.js";
 
 followDevice();
@@ -18,7 +18,8 @@ keepPlayer();
 const board = new BoardHolder($("board"));
 const guessBox = new GuessBox(board, {
   send: (guess) => connection.send("guess", guess),
-  mayGuess: () => !state?.potato || myTurn(),
+  // In an unlimited run the box stays open while waiting, or some phones would put the keyboard away.
+  mayGuess: () => (state?.run ? state.phase === "playing" && !myself()?.done : !state?.potato || myTurn()),
 });
 const clock = new Countdown($("clock"));
 const potato = new PotatoTurn($("potato"), $("said"));
@@ -154,7 +155,7 @@ function render(previous, previousStage) {
   const view = viewOf(state);
   const moved = view !== previous || (view === "tournament" && state.tournament.stage !== previousStage);
   applyTint(tintOf(categories, placeOf(categories, state.selected).category));
-  showOnly(view === "playing" || view === "finished" ? "round" : view);
+  showOnly(["playing", "between", "finished"].includes(view) ? "round" : view);
   if (view === "tournament") {
     const find = (wanted) => state.players.find((player) => player.id === wanted);
     tournament.show(state.tournament, state.players, find(me), find(state.hostId));
@@ -169,7 +170,7 @@ function render(previous, previousStage) {
     $("countdown-note").textContent = state.tournament ? pickNote(state.tournament, nextIn(state.tournament)) : "";
     countdown.set(state.remaining, countInText);
   }
-  if (phase === "playing" || phase === "finished") renderRound(phase === "finished");
+  if (["playing", "between", "finished"].includes(phase)) renderRound(phase === "finished");
   if (moved && phase === "playing") {
     guessBox.start();
     board.settle();
@@ -242,24 +243,33 @@ function removeButton(name) {
 
 function renderRound(finished) {
   const mine = state.players.find((player) => player.id === me);
-  const total = mostFor(quiz, state.players);
+  const between = state.phase === "between";
+  const wholeRun = finished ? state.run : null;
+  const total = wholeRun ? wholeRun.played : mostFor(quiz, state.players);
   const isHost = state.hostId === me;
   const passing = quiz.potato && !finished;
   $("round-title").hidden = !library.find(({ id }) => id === state.selected)?.isDealt;
-  $("round-title").textContent = quiz.title;
+  $("round-title").textContent = wholeRun ? "Prompts you played" : quiz.title;
   $("play-bar").hidden = finished;
   $("results").hidden = !finished;
-  $("give-up").hidden = finished || mine.done;
-  $("guess").disabled = mine.done;
-  $("guess").placeholder = passing && mine.done ? (me in state.potato.lives ? "Watch the TV" : "You’ll be in the next game") : passing && !myTurn() ? "Get one ready" : mine.hasWon ? "You’ve won! Waiting for the others" : mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
+  $("run-tools").hidden = finished || !state.run || !isHost;
+  $("skip-prompt").textContent = between ? "Next" : "Skip";
+  $("give-up").hidden = finished || mine.done || (state.run && (between || state.players.length === 1));
+  $("guess").disabled = mine.done && !state.run;
+  $("guess").placeholder = between ? "Next one coming up" : passing && mine.done ? (me in state.potato.lives ? "Watch the TV" : "You’ll be in the next game") : passing && !myTurn() ? "Get one ready" : mine.hasWon ? "You’ve won! Waiting for the others" : mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
   $("count").replaceChildren(...(passing ? [pointsText(mine.score), hearts(state.potato.lives[me] ?? 0)] : [`${mine.score} / ${total}`]));
   $("potato").hidden = $("said").hidden = !passing;
   $("board").hidden = passing;
   if (passing) potato.show(state, me);
   if ((passing && mine.done) || mine.hasWon) guessBox.clear();
-  $("clock").hidden = state.remaining === null;
+  if (between) {
+    guessBox.clear();
+    $("feedback").textContent = betweenText(state, quiz);
+    $("feedback").className = "found";
+  }
+  $("clock").hidden = state.remaining === null || between;
   if (passing) clock.set(state.remaining, secondsText, 3000);
-  else clock.set(state.remaining);
+  else clock.set(between ? null : state.remaining);
   $("scores").hidden = finished || state.players.length === 1;
   $("scores").querySelector("ol").replaceChildren(...leaderboard(state.players, { total }).map((row, index) => (passing ? withLives(row, state.players[index]) : row)));
   $("keys").hidden = finished || mine.done;
@@ -267,9 +277,11 @@ function renderRound(finished) {
   if (finished) {
     const place = state.players.indexOf(mine) + 1;
     const score = quiz.potato ? pointsText(mine.score) : mine.score;
-    $("verdict").textContent = state.players.length === 1 ? (quiz.potato ? score : quiz.target && mine.score === total ? `That’s ${total}!` : `${mine.score} of ${total}`)
+    $("verdict").textContent = wholeRun ? runVerdict(state) : state.players.length === 1 ? (quiz.potato ? score : quiz.target && mine.score === total ? `That’s ${total}!` : `${mine.score} of ${total}`)
       : place === 1 ? `You won with ${score}` : `You came ${ordinal(place)} with ${score}`;
-    showRecord($("record"), quiz, state);
+    $("record").hidden = false;
+    if (wholeRun) $("record").textContent = runDetails(state);
+    else showRecord($("record"), quiz, state);
     $("racers").replaceChildren(...leaderboard(state.players, { total, finished }));
     $("host-after").hidden = !isHost;
     $("again").hidden = Boolean(state.tournament) || state.teamHasCompany;
@@ -315,6 +327,10 @@ const myTurn = () => state?.phase === "playing" && state.potato?.holder === me;
 $("quiz").onchange = () => connection.send("select", { id: $("quiz").value });
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
+$("skip-prompt").onclick = () => connection.send("skip", { prompt: state.run.prompt });
+$("end-run").onclick = () => connection.send("end");
+// Tapping it shouldn't put the keyboard away.
+$("skip-prompt").onmousedown = (event) => event.preventDefault();
 $("another").onclick = () => connection.send("lobby");
 $("tournament-open").onclick = () => connection.send("tournament");
 /* Laptops: a real keyboard, and room to show more. */

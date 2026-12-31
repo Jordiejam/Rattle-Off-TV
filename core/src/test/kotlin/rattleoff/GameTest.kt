@@ -363,6 +363,27 @@ class GameTest {
     }
 
     @Test
+    fun `a map can light up some of its places, which need no clues`() {
+        join("Ann")
+        val quiz = LibraryQuiz("m", Quiz("M", draw = 2, map = QuizMap(100.0, 100.0), slots = animals.map { Slot(it, x = 1.0, y = 2.0) }))
+        assertEquals(emptyList(), quiz.quiz.problems())
+        game.select(quiz)
+        fun board() = quiz.board(game.options, game.asked)
+        assertEquals(true, board().lightsUp)
+        assertEquals(listOf(null, null), board().slots.map { it.x })
+        game.playAgain()
+        assertEquals(listOf<Double?>(1.0, 1.0), board().slots.map { it.x })
+    }
+
+    @Test
+    fun `a picture's credit has to be short`() {
+        fun problems(credit: String?) = Quiz("P", slots = listOf(Slot("France", picture = "flags/fr.webp", whole = WholePicture("flags/fr.webp", 0.0, 0.0, 0.5, credit)))).problems().size
+        assertEquals(0, problems(null))
+        assertEquals(0, problems("Jane Smith, CC BY 2.0"))
+        assertEquals(1, problems("a".repeat(101)))
+    }
+
+    @Test
     fun `picking a clue needs a hint for every answer`() {
         assertEquals(1, Quiz("W", pickClue = true, slots = listOf(Slot("Otters", hint = "2001"), Slot("Badgers"))).problems().size)
     }

@@ -170,6 +170,28 @@ export function showRecord(node, quiz, { players, options, newRecord, bests }) {
   node.textContent = newRecord ? "New best score on this TV!" : recordText(bests, quiz);
 }
 
+const promptsText = (count) => `${count} prompt${count === 1 ? "" : "s"}`;
+
+/** What to say between an unlimited run's prompts. */
+export function betweenText({ players, timedOut }, { target }) {
+  const [first] = players;
+  if (players.length === 1) return first.score >= target ? `Well done, that’s ${target}!` : timedOut ? `Time’s up! You got ${first.score} of ${target}` : `You got ${first.score} of ${target}`;
+  return !first.score ? "Nobody got any!" : first.score >= target ? `${first.name} got ${target} first!` : `${timedOut ? "Time’s up! " : ""}${first.name} wins with ${first.score}`;
+}
+
+/** How a whole unlimited run went, for one person or for everyone. */
+export function runVerdict({ players, run }) {
+  const [first, second] = players;
+  if (!run.played) return "No prompts finished";
+  if (!second) return `${first.score} of ${promptsText(run.played)} done`;
+  return !first.score ? "Nobody got any!" : first.score === second.score ? "It’s a draw" : `${first.name} wins`;
+}
+
+export function runDetails({ players, run }) {
+  const skipped = run.skipped ? `, ${run.skipped} skipped` : "";
+  return players.length > 1 ? `Prompts won, out of ${run.played}${skipped}` : `${run.named} answer${run.named === 1 ? "" : "s"}${skipped}`;
+}
+
 /** The countdown to a round. */
 export const countInText = (left) => Math.ceil(left / 1000) || "Go!";
 

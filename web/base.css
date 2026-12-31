@@ -129,6 +129,8 @@ ol, ul { list-style: none; padding: 0; }
 .slot .answer { flex: 1; font-weight: 700; min-width: 0; }
 /* The edge keeps white flags in view on a white page. */
 .picture { display: block; min-width: 0; min-height: 0; object-fit: contain; filter: drop-shadow(0 0 1px var(--quiet)); }
+/* Readable on any photo, light or dark, without drawing the eye. */
+.credit { fill: #fff; fill-opacity: 0.85; stroke: #000; stroke-opacity: 0.45; stroke-width: 0.18em; stroke-linejoin: round; paint-order: stroke; text-anchor: end; font-weight: 400; }
 .has-pictures .slot { position: relative; flex-direction: column; text-align: center; }
 .has-pictures .number { position: absolute; left: 0.5em; top: 0.3em; min-width: 0; }
 .slot.picked { background: var(--chosen); box-shadow: inset 0 0 0 0.12em var(--accent); }
@@ -146,13 +148,20 @@ ol, ul { list-style: none; padding: 0; }
 .map .area { fill: var(--raised); stroke: var(--quiet); stroke-width: 1.5; stroke-linejoin: round; }
 .map .area.found { fill: var(--found); fill-opacity: 0.5; }
 .map .area.missed { fill: var(--missed); fill-opacity: 0.35; }
+/* Borders help to place the ones that light up, among all those that don't. */
+.map.lit .land { stroke: var(--quiet); stroke-width: 1; stroke-linejoin: round; }
+.map.lit :is(.area, circle):not(.found, .missed, .claimed) { fill: var(--accent); }
+.first-to-it .map.lit :is(.area, circle):not(.found, .missed, .claimed) { fill: var(--text); }
+.map.lit .area.found { fill-opacity: 1; }
 .map text { font-weight: 700; fill: var(--found); paint-order: stroke; stroke: var(--ground); stroke-width: 0.23em; stroke-linejoin: round; }
 .map text.missed { fill: var(--missed); }
 /* In a race, colour means a player has it. So the ones nobody got stay blank, and names are plain. */
 .map .claimed, .map .claimed.found { fill: var(--claim); fill-opacity: 1; }
 .map.race .area.missed { fill: var(--raised); fill-opacity: 1; }
 .map.race circle.missed { fill: var(--ground); }
-.map.race text.found { fill: var(--text); }
+/* Unless it lights up, when blank would mean it wasn't asked for. */
+.map.lit.race .area.missed { fill: var(--missed); fill-opacity: 0.35; }
+.map.race text.found, .map.lit text.found { fill: var(--text); }
 /* A picture keeps its own pale colours in every theme. So its spaces stay clear unless a player has them, and names are printed in black. */
 .map .space:not(.claimed) { fill: var(--accent); fill-opacity: 0; }
 .map.printed text, .map.printed text.found { fill: #111; stroke: none; }

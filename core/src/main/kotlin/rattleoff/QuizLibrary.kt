@@ -25,7 +25,7 @@ class LibraryQuiz(
     /** What the answer in a slot is remembered as. */
     fun nameOf(slot: Int) = dealt?.listNameOf(slot) ?: quiz.slots[slot].answer
 
-    fun allows(options: Options) = if (dealer == null) !options.hard && quiz.allows(options) else options.target in quiz.targets && options.clues
+    fun allows(options: Options) = if (dealer == null) !options.hard && !options.unlimited && quiz.allows(options) else options.target in quiz.targets && options.clues
 
     val subcategory = quiz.subcategory?.trim()?.ifEmpty { null }
 }

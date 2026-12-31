@@ -7,7 +7,7 @@ import { QuizShelf } from "./quiz-shelf.js";
 import { Remote } from "./remote.js";
 import { SettingsPicker, SoundControls } from "./settings.js";
 import { applyTheme, followButton, THEMES } from "./theme.js";
-import { $, colourOf, Countdown, countInText, el, guessReply, leaderboard, mostFor, pointsText, quizSections, recordText, scoreStrip, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
+import { $, betweenText, colourOf, Countdown, countInText, el, guessReply, leaderboard, mostFor, pointsText, quizSections, recordText, runDetails, runVerdict, scoreStrip, showOnly, showRecord, tableSection, TEAMS_PLAY_ALONE, viewOf, winsTable } from "./ui.js";
 import { nextIn, pickNote, TvTournament } from "./tournament.js";
 
 const CONFIRM_MILLIS = 3000;
@@ -178,7 +178,7 @@ function render(previous, previousStage) {
   const { phase, players } = state;
   const view = viewOf(state);
   const moved = view !== previous || (view === "tournament" && state.tournament.stage !== previousStage);
-  showOnly(view === "playing" || view === "finished" ? "round" : view);
+  showOnly(["playing", "between", "finished"].includes(view) ? "round" : view);
   if (view === "tournament") tournament.show(state.tournament, players);
   if (moved) hideToast();
   if (view === "lobby") renderLobby();
@@ -191,7 +191,8 @@ function render(previous, previousStage) {
     $("countdown-note").textContent = state.tournament ? pickNote(state.tournament, nextIn(state.tournament)) : quiz.potato ? "Name one nobody’s said before your time runs out. The most points wins" : state.options.firstToIt ? "Once someone gets an answer, it’s gone. The most answers wins" : players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
     countdown.set(state.remaining, countInText);
   }
-  if (phase === "playing" || phase === "finished") renderRound(phase === "finished");
+  if (phase === "playing" && previous === "between") clearGuess();
+  if (["playing", "between", "finished"].includes(phase)) renderRound(phase === "finished");
   if (moved) {
     if (phase !== "countdown") countdown.set(null);
     if (phase !== "playing") clock.set(null);
@@ -243,22 +244,28 @@ document.fonts.addEventListener("loadingdone", fitNames);
 
 function renderRound(finished) {
   const { players } = state;
-  const total = mostFor(quiz, players);
+  const between = state.phase === "between";
+  const wholeRun = finished ? state.run : null;
+  const total = wholeRun ? wholeRun.played : mostFor(quiz, players);
   const solo = players.length === 1;
   $("round").dataset.shape = quiz.map && quiz.map.width / quiz.map.height < TALL_MAP ? "tall" : "wide";
   $("round").dataset.stage = finished ? "finished" : "playing";
   $("round").style.setProperty("--winner", colourOf(players[0]));
-  $("round-title").textContent = quiz.title;
+  $("round-title").textContent = wholeRun ? `Unlimited: ${shelf.find(state.selected)?.title}` : quiz.title;
   const passing = quiz.potato && !finished;
   $("potato").hidden = !passing;
   $("round-body").hidden = passing;
-  $("round-clock").hidden = state.remaining === null || passing;
+  $("round-clock").hidden = state.remaining === null || passing || between;
   if (passing) clock.set(state.remaining, secondsText, 3000);
-  else clock.set(state.remaining);
-  $("round-count").textContent = quiz.potato ? `${state.potato.saidCount} said` : solo ? `${players[0].score} / ${total}` : finished ? "" : state.options.firstToIt ? `${Object.keys(state.found).length} of ${total} gone` : `out of ${total}`;
+  else clock.set(between ? null : state.remaining);
+  $("round-count").textContent = quiz.potato ? `${state.potato.saidCount} said` : wholeRun ? "" : solo ? `${players[0].score} / ${total}` : finished ? "" : state.options.firstToIt ? `${Object.keys(state.found).length} of ${total} gone` : `out of ${total}`;
   $("side").hidden = !finished;
-  $("strip").hidden = solo || finished || passing;
-  $("guess").hidden = !solo || finished || passing;
+  $("strip").hidden = solo || finished || passing || between;
+  $("guess").hidden = !solo || finished || passing || between;
+  $("between").hidden = !between;
+  if (between) $("between").textContent = betweenText(state, quiz);
+  $("skip").hidden = finished || !state.run;
+  $("skip").textContent = between ? "Next" : "Skip";
   $("round").style.setProperty("--players", players.length);
   $("side").classList.toggle("crowded", players.length > 4);
   $("strip").replaceChildren(...scoreStrip(players, total));
@@ -269,9 +276,10 @@ function renderRound(finished) {
   $("another").classList.toggle("primary", Boolean(state.tournament));
   for (const id of ["verdict", "after", "record", "source"]) $(id).hidden = !finished;
   if (finished) {
-    $("verdict").textContent = verdict(players, total);
+    $("verdict").textContent = wholeRun ? runVerdict(state) : verdict(players, total);
     $("verdict").style.setProperty("--longest", Math.max(...$("verdict").textContent.split(" ").map((word) => word.length)));
-    showRecord($("record"), quiz, state);
+    if (wholeRun) $("record").textContent = runDetails(state);
+    else showRecord($("record"), quiz, state);
     $("source").textContent = quiz.source ?? "";
   }
   if (!passing) board.show(state, solo ? players[0].id : null);
@@ -307,6 +315,7 @@ function verdict(players, total) {
 
 $("start").onclick = () => connection.send("start");
 $("again").onclick = () => connection.send("start");
+$("skip").onclick = () => connection.send("skip", { prompt: state.run.prompt });
 $("another").onclick = () => connection.send("lobby");
 $("themes").onclick = openThemes;
 $("tournament-open").onclick = () => connection.send("tournament");
@@ -334,6 +343,7 @@ $("update").onclick = () => {
 
 function focusFirst(phase) {
   if (phase === "finished") $(state.tournament ? "another" : "again").focus();
+  if (state.run && phase === "playing") $("skip").focus();
   if (phase === "tournament") tournament.focus();
   if (phase === "lobby") (shelf.firstButton() ?? $("back")).focus();
 }
@@ -359,7 +369,7 @@ window.goBack = () => {
     hideToast();
     connection.send(running ? "endTournament" : "end");
   } else {
-    $("toast").textContent = running ? "Press again to end the tournament" : "Press back again to end the round";
+    $("toast").textContent = running ? "Press again to end the tournament" : state.run ? "Press back again to finish" : "Press back again to end the round";
     $("toast").hidden = false;
     confirming = setTimeout(hideToast, CONFIRM_MILLIS);
   }

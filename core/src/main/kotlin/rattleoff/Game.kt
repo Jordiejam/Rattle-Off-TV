@@ -9,6 +9,9 @@ enum class Phase {
     @SerialName("lobby") LOBBY,
     @SerialName("countdown") COUNTDOWN,
     @SerialName("playing") PLAYING,
+
+    /** A moment to see how a prompt went, before an unlimited run goes on to the next. */
+    @SerialName("between") BETWEEN,
     @SerialName("finished") FINISHED,
 }
 
@@ -42,9 +45,9 @@ enum class Way {
     @SerialName("firstToIt") FIRST_TO_IT,
 }
 
-/** How a quiz is to be played. [target] is how many to name, or null for all of them. In hot [potato], neither that nor [timed] matters. [hard] is for prompts that are dealt. [firstToIt] needs company, so it's turned off for anyone who starts alone. */
+/** How a quiz is to be played. [target] is how many to name, or null for all of them. In hot [potato], neither that nor [timed] matters. [hard] is for prompts that are dealt. [firstToIt] needs company, so it's turned off for anyone who starts alone. [unlimited] goes from one prompt to the next by itself, but not in hot potato. */
 @Serializable
-data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false, val hard: Boolean = false, val firstToIt: Boolean = false) {
+data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false, val hard: Boolean = false, val firstToIt: Boolean = false, val unlimited: Boolean = false) {
     /** What scores are kept under. Whether it's timed doesn't matter, as only timed rounds are scored. */
     val setup get() = Setup(target.takeUnless { potato }, obscure, clues, potato, hard)
 
@@ -121,6 +124,42 @@ class Player(val id: Int, val name: String, val colour: Int) {
     }
 }
 
+/** Prompts played one after another without going back to the lobby. */
+class Run {
+    /** Counts every prompt, so that a late press can't skip the one after. */
+    var prompt = 1
+        private set
+
+    /** A prompt that was played to the end, and the name of whoever won it. Alone, that takes getting everything asked for. */
+    class Played(val title: String, val winner: String?)
+
+    val played = mutableListOf<Played>()
+    var skipped = 0
+        private set
+
+    /** How many answers were given in the prompts that were [played]. */
+    var named = 0
+        private set
+
+    /** Goes by name, as anyone who drops out and comes back is a new player. */
+    fun winsOf(player: Player) = played.count { it.winner == player.name }
+
+    /** [ranked] has the best first. */
+    fun finishPrompt(title: String, ranked: List<Player>, target: Int) {
+        named += ranked.sumOf { it.score }
+        val best = ranked.first()
+        played += Played(title, best.name.takeIf { best.score >= if (ranked.size == 1) target else 1 })
+    }
+
+    fun skip() {
+        skipped++
+    }
+
+    fun moveOn() {
+        prompt++
+    }
+}
+
 /** Why someone couldn't join. */
 @Serializable
 enum class Refusal {
@@ -161,6 +200,10 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     var potato: HotPotato? = null
         private set
 
+    /** The current or last round, if it's part of an unlimited run. */
+    var run: Run? = null
+        private set
+
     /** While there is one, it decides which quizzes are played. */
     var tournament: Tournament? = null
         private set
@@ -186,6 +229,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
 
     /** The best first. During hot potato they stay in the order they take turns. */
     val ranked: List<Player> get() {
+        if (runIsOver) return players.sortedByDescending(::scoreOf)
         val potato = potato ?: return players.sortedWith(compareByDescending<Player> { it.score }.thenBy { it.lastFoundAt })
         return if (phase == Phase.FINISHED) (potato.ranked + players).distinct() else players
     }
@@ -193,7 +237,10 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     /** Every answer that someone has got this round. */
     val taken: Set<Int> get() = everyone.flatMap { it.found }.toSet()
 
-    fun scoreOf(player: Player) = potato?.points(player) ?: player.score
+    private val runIsOver get() = run != null && phase == Phase.FINISHED
+
+    /** At the end of an unlimited run, that's how many prompts they won. */
+    fun scoreOf(player: Player) = if (runIsOver) run!!.winsOf(player) else potato?.points(player) ?: player.score
 
     fun isDone(player: Player) = potato?.let { !it.isIn(player) } ?: player.done
 
@@ -229,7 +276,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         val cleanName = tidy(name).ifEmpty { "Player" }
         val returning = returning(cleanName, token)
         val others = everyone.filter { it !== returning }
-        val inRound = phase == Phase.COUNTDOWN || phase == Phase.PLAYING
+        val inRound = phase != Phase.LOBBY && phase != Phase.FINISHED
         return when {
             returning != null && returning.connected && returning.token != token -> Refusal.TAKEN
             teams.find(returning?.name ?: cleanName) != null ->
@@ -383,6 +430,13 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (tournament != null && (phase == Phase.FINISHED || tournament?.next == null)) return
         if (isRetired) return backToLobby()
         if (selected == null || everyone.none { it.connected }) return
+        run = if (options.unlimited && !options.potato && selected!!.dealer != null) Run() else null
+        setUpRound()
+        phase = Phase.COUNTDOWN
+        deadline = clock() + COUNTDOWN_MILLIS
+    }
+
+    private fun setUpRound() {
         if (selected!!.dealer != null) {
             selected = selected!!.deal(options)
             clearDraw()
@@ -394,8 +448,40 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         potato = if (options.potato) HotPotato(startingWith(potatoesStarted++), selected!!.quiz.slots, options.obscure) else null
         timedOut = false
         isNewRecord = false
-        phase = Phase.COUNTDOWN
-        deadline = clock() + COUNTDOWN_MILLIS
+    }
+
+    private fun play(from: Long) {
+        phase = Phase.PLAYING
+        startedAt = from
+        deadline = potato?.let { from + it.turnMillis } ?: if (options.timed) from + selected!!.quiz.secondsFor(options.target) * 1000L else null
+    }
+
+    /** Leaves out the countdown, as phones would put their keyboards away for it. */
+    private fun nextPrompt() {
+        // With nobody left, it would go on for ever.
+        if (everyone.none { it.connected }) return endRun()
+        run!!.moveOn()
+        setUpRound()
+        play(from = clock())
+    }
+
+    /** Gives up on an unlimited run's [prompt] for everyone, or cuts short the wait after it. */
+    fun skip(prompt: Int) {
+        val run = run?.takeIf { it.prompt == prompt } ?: return
+        if (phase == Phase.PLAYING) {
+            run.skip()
+            rememberUsed()
+        } else if (phase != Phase.BETWEEN) return
+        nextPrompt()
+    }
+
+    /** A prompt that was cut short doesn't count. */
+    private fun endRun() {
+        if (phase == Phase.PLAYING) rememberUsed()
+        phase = Phase.FINISHED
+        deadline = null
+        timedOut = false
+        isNewRecord = false
     }
 
     /** Someone else goes first each time. */
@@ -406,9 +492,9 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         val due = deadline ?: return
         if (clock() < due) return
         if (phase == Phase.COUNTDOWN) {
-            phase = Phase.PLAYING
-            startedAt = due
-            deadline = potato?.let { due + it.turnMillis } ?: if (options.timed) due + selected!!.quiz.secondsFor(options.target) * 1000L else null
+            play(from = due)
+        } else if (phase == Phase.BETWEEN) {
+            nextPrompt()
         } else if (potato != null) {
             potato!!.loseLife()
             timedOut = potato!!.isOver
@@ -514,15 +600,17 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     fun end() {
         when (phase) {
             Phase.COUNTDOWN -> backToLobby()
-            Phase.PLAYING -> finish()
+            Phase.PLAYING -> if (run != null) endRun() else finish()
+            Phase.BETWEEN -> endRun()
             else -> Unit
         }
     }
 
     fun backToLobby() {
-        if (phase == Phase.PLAYING) return
+        if (phase == Phase.PLAYING || phase == Phase.BETWEEN) return
         phase = Phase.LOBBY
         potato = null
+        run = null
         deadline = null
         if (isRetired) selected = null
         isRetired = false
@@ -548,9 +636,10 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     private fun teamPlaying() = everyone.singleOrNull()?.let(::teamOf)
 
     private fun finish() {
-        phase = Phase.FINISHED
-        deadline = null
+        phase = if (run != null) Phase.BETWEEN else Phase.FINISHED
+        deadline = if (run != null) clock() + (if (timedOut) LONG_BREAK_MILLIS else BREAK_MILLIS) else null
         val quiz = selected!!
+        run?.finishPrompt(quiz.quiz.title, ranked, options.target!!)
         // When people take answers from each other, nobody could get them all.
         val most = if (options.way == Way.USUAL) options.target ?: asked.size else scoreOf(ranked.first())
         tournament?.score(ranked.map { Result(it.name, scoreOf(it), most) })
@@ -560,18 +649,25 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
             isNewRecord = scores.add(quiz.id, results, options.setup, teamPlaying())
             return
         }
-        if (quiz.quiz.targets.isNotEmpty()) {
-            everyone.singleOrNull()?.let { player -> usedAnswers.add(player.name, quiz.id, player.found.map(quiz::nameOf)) }
-        }
+        rememberUsed()
         // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
         if (!options.timed || isRetired) return
         isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.setup, teamPlaying(), options.firstToIt)
+    }
+
+    /** Only matters to someone playing alone. */
+    private fun rememberUsed() {
+        val quiz = selected?.takeIf { it.quiz.targets.isNotEmpty() } ?: return
+        everyone.singleOrNull()?.let { player -> usedAnswers.add(player.name, quiz.id, player.found.map(quiz::nameOf)) }
     }
 
     companion object {
         /** How many the pages have to give out. */
         const val COLOURS = 8
         const val COUNTDOWN_MILLIS = 3_000L
+        /** Between an unlimited run's prompts, with longer to look when time ran out. */
+        const val BREAK_MILLIS = 3_000L
+        const val LONG_BREAK_MILLIS = 5_000L
         const val MAX_NAME = 16
     }
 }

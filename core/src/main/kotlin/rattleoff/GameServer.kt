@@ -212,11 +212,19 @@ class GameServer(
             while (true) {
                 delay(turn.withLock { game.remaining } ?: break)
                 turn.withLock {
+                    val selected = game.selected
                     game.tick()
+                    getReady(selected, scope)
                     showState()
                 }
             }
         }
+    }
+
+    /** Loads what a quiz needs if it isn't the one [before], so it's ready for the first guess without holding anyone up. */
+    private fun getReady(before: LibraryQuiz?, scope: CoroutineScope) {
+        val quiz = game.selected?.takeIf { it !== before } ?: return
+        scope.launch(Dispatchers.Default) { if (quiz.dealer != null) quiz.dealer.warmUp() else quiz.matcher }
     }
 
     /** One connected TV or phone. */
@@ -298,10 +306,7 @@ class GameServer(
                 is Request.Pick -> player?.let { picker -> library[request.id]?.let { game.pick(picker, it, request.way) } }
                 is Request.Control -> if (isTv || (player != null && player == game.host)) control(request)
             }
-            // Ready before the first guess, without holding anyone up.
-            game.selected?.takeIf { it !== selected }?.let { quiz ->
-                scope.launch(Dispatchers.Default) { if (quiz.dealer != null) quiz.dealer.warmUp() else quiz.matcher }
-            }
+            getReady(selected, scope)
             if (game.deadline != due) runTimer(scope)
             // A miss changes nothing for anyone else, and most keystrokes are misses.
             if (request !is Request.Guess && request !is Request.SetSound) this@GameServer.showState()
@@ -334,6 +339,7 @@ class GameServer(
                 is Request.Select -> library[request.id]?.let(game::select)
                 is Request.Choose -> game.choose(request.options)
                 Request.Start -> game.start()
+                is Request.Skip -> game.skip(request.prompt)
                 Request.End -> game.end()
                 Request.Lobby -> game.backToLobby()
                 is Request.SetUpTournament -> game.setUpTournament(request.rules)

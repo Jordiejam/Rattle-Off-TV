@@ -40,9 +40,9 @@ export class GameSounds {
     }
     if (moved) {
       if (phase === "playing") this.player.play("go");
-      if (phase === "finished") {
+      if (phase === "between" || phase === "finished") {
         if (state.timedOut) this.player.play("times-up");
-        const complete = total > 0 && players.some(player => player.score === total);
+        const complete = total > 0 && !(state.run && phase === "finished") && players.some(player => player.score === total);
         const result = complete ? "all-found" : state.newRecord ? "new-record" : "round-complete";
         this.player.play(result, 0, state.timedOut ? 1.1 : 0);
       }

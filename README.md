@@ -74,7 +74,7 @@ If someone leaves, they keep their points and their quizzes still get played, an
 
 Once you've picked a quiz, you can turn its timer on or off on the TV or the host's phone. Rounds without a timer end when everyone has finished or given up, and their scores aren't kept.
 
-The first ten "Name 5" categories, such as animals or food and drink, deal a new prompt every round: "Name 5 mammals beginning with B". Easy asks for one thing and hard for two at once. "Play again" goes straight on to the next. If an answer doesn't count, it says why, or that it isn't on the list. Each level has its own best scores. In a tournament they're always easy.
+The first ten "Name 5" categories, such as animals or food and drink, deal a new prompt every round: "Name 5 mammals beginning with B". Easy asks for one thing and hard for two at once. "Play again" goes straight on to the next. With "Unlimited" on, they roll on by themselves: when everyone has finished or time runs out, you see how it went for a moment, and then the next one starts. "Skip" on the TV or the host's phone moves on early. To stop, press "Finish" on the host's phone, or Back twice on the TV. Skipped prompts, and the one you stop on, aren't scored. If an answer doesn't count, it says why, or that it isn't on the list. Each level has its own best scores. In a tournament they're always easy.
 
 In the rest of the "Name 5" quizzes, under "Pick one yourself", you name any 5, 10 or 20 of a long list. Their timer starts off, and each size has its own best scores. "Obscure" turns down the best-known answers. When you play alone, answers you've used in earlier rounds alone don't count. On your phone, you can turn that off with "No repeats", or reset it to make the quiz's whole list available again.
 
@@ -152,12 +152,12 @@ And for each answer in `slots`:
 | `accept` | Other names for it. A surname that several people share fills them all. Anything else that fits two answers doesn't count, unless players pick a clue, when it counts for the one picked, or every clue is a picture, when it fills them all |
 | `hint` | A clue to show beside the blank |
 | `picture` | A clue that comes with the app, such as `flags/fr.webp` |
-| `whole` | If `picture` is a close-up, the uncropped one to zoom out to when the round ends: its `picture`, and where the close-up sat in it as `x`, `y` and `size` fractions |
+| `whole` | If `picture` is a close-up, the uncropped one to zoom out to when the round ends: its `picture`, and where the close-up sat in it as `x`, `y` and `size` fractions. Its `credit`, such as `Jane Smith, CC BY 2.0`, shows small in the corner once it has zoomed out |
 | `known` | `true` if it's too well known for obscure mode. With `targets`, marking some offers that mode. Which ones is up to you |
 | `x`, `y` | Where it is on the map |
 | `shape` | An area of the map to colour in, as an SVG path. If that's a plain box, written like `M0,0H100V50H0Z`, its name shrinks or turns sideways to fit inside |
 
-Some things don't go together. Only one of `targets`, `draw` and `map` can be used at a time. `pickClue` works with `draw`, but not with `targets` or a `map`. Pictures don't work with `targets` or a `map`. With `pickClue` or `draw`, every answer needs a `hint` or `picture`.
+Some things don't go together. `targets` can't be used with `draw` or a `map`. With a `map` and a `draw`, only the places drawn light up, so put every place in `land` too. `pickClue` works with `draw`, but not with `targets` or a `map`. Pictures don't work with `targets` or a `map`. With `pickClue`, or `draw` without a `map`, every answer needs a `hint` or `picture`.
 
 Changing the difficulty, or moving a quiz to another category, keeps its best scores.
 
@@ -171,7 +171,7 @@ A `map` has a `width` and `height`, which every position uses. The rest is optio
 - **`art`:** a picture that keeps its own colours in every theme, such as a game board. It's a list of `{"color": "#cfe6d3", "path": "…"}`, each an SVG path, from back to front. Names are printed on it in black, so make it pale.
 - **`ink`:** a light colour for the names, if the art is dark.
 
-`tools/make-country-maps.mjs` draws the country maps, and `tools/make-flags.mjs` makes the flags quiz. `tools/make-logos.mjs` makes the zoomed-in logos quiz.
+`tools/make-country-maps.mjs` draws the country maps, including the light-up world map, and `tools/make-flags.mjs` makes the flags quiz. `tools/make-logos.mjs` makes the zoomed-in logos quiz, and `tools/make-photos.mjs` the zoomed-in photos quiz.
 
 ## How it fits together
 

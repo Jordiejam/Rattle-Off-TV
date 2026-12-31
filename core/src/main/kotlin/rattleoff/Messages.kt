@@ -54,6 +54,10 @@ sealed interface Request {
     @Serializable @SerialName("start")
     data object Start : Control
 
+    /** Goes on to an unlimited run's next prompt, if it's still on this one. */
+    @Serializable @SerialName("skip")
+    data class Skip(val prompt: Int) : Control
+
     @Serializable @SerialName("end")
     data object End : Control
 
@@ -119,6 +123,8 @@ sealed interface Update {
         val hintLabel: String?,
         val source: String?,
         val map: QuizMap?,
+        /** Whether it's a map that lights up the places to name, out of all those on it. */
+        val lightsUp: Boolean,
         val target: Int?,
         /** In hot potato there are no blanks, as nobody knows how many will be named. */
         val potato: Boolean,
@@ -155,9 +161,10 @@ sealed interface Update {
         val found: Map<Int, String>,
         /** During a race, which players have filled each blank. Only the TV gets this, and never with the answer, except in first to it, where everyone sees both. */
         val claimed: Map<Int, List<Int>>,
-        /** Every answer and who got it, once the round is over. With a target, only those that someone named. */
+        /** Every answer and who got it, once the round is over. With a target, only those that someone named. After an unlimited run, its prompts and who won them. */
         val reveal: List<Revealed>?,
         val potato: PotatoSummary?,
+        val run: RunSummary?,
         val tournament: TournamentSummary?,
     ) : Update
 }
@@ -223,6 +230,10 @@ data class PickSummary(val title: String, val by: String, val way: Way, val play
 @Serializable
 data class RecordSummary(val title: String, val setup: Setup, val most: Int?, val own: Record?, val tries: Int, val teams: List<Record>)
 
+/** How an unlimited run is going. */
+@Serializable
+data class RunSummary(val prompt: Int, val played: Int, val skipped: Int, val named: Int)
+
 /** Everyone hears what's said in hot potato, so there's nothing here to hide. */
 @Serializable
 data class PotatoSummary(
@@ -274,6 +285,7 @@ fun LibraryQuiz.board(options: Options, asked: List<Slot>) = with(quiz) {
         hintLabel = hintLabel.takeIf { target == null && options.clues },
         source = source,
         map = map,
+        lightsUp = map != null && draw != null,
         target = target,
         potato = options.potato,
         pickClue = pickClue,
@@ -307,7 +319,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
     // The TV shows answers live only when there's nobody else to copy them.
     val visible = viewer ?: players.singleOrNull()
     val potato = potato
-    val inRound = phase == Phase.PLAYING || phase == Phase.FINISHED
+    val inRound = phase == Phase.PLAYING || phase == Phase.BETWEEN || phase == Phase.FINISHED
     val shownBests = bests.take(MOST_BESTS)
     return Update.State(
         phase = phase,
@@ -323,7 +335,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         repeats = viewer?.let(::repeatsFor),
         newRecord = isNewRecord,
         teamHasCompany = teamHasCompany,
-        timedOut = phase == Phase.FINISHED && timedOut,
+        timedOut = (phase == Phase.BETWEEN || phase == Phase.FINISHED) && timedOut,
         found = if (!inRound || potato != null) emptyMap()
         else if (options.firstToIt) taken.associateWith { slots[it].answer }
         else if (visible == null) emptyMap()
@@ -332,13 +344,16 @@ fun Game.stateFor(viewer: Player?): Update.State {
         claimed = if (phase == Phase.PLAYING && (viewer == null || options.firstToIt) && players.size > 1 && potato == null) {
             (0 until (target ?: slots.size)).associateWith(whoFilled).filterValues { it.isNotEmpty() }
         } else emptyMap(),
-        reveal = if (phase == Phase.FINISHED) {
+        reveal = if (run != null && phase == Phase.FINISHED) {
+            run!!.played.map { prompt -> Revealed(prompt.title, players.filter { it.name == prompt.winner }.map { it.id }, null) }
+        } else if (phase == Phase.FINISHED || (phase == Phase.BETWEEN && players.size > 1)) {
             val shown = if (target == null && potato == null) slots.indices else ranked.flatMap { it.found }.distinct()
             shown.map { Revealed(slots[it].answer, finders(it), slots[it].whole?.let { whole -> whole.copy(picture = Pictures.dataUrl(whole.picture)) }) }
         } else null,
         potato = potato?.let {
             PotatoSummary(it.turn, it.holder.id, it.next?.id, it.lives, it.said.size, it.said.toList().takeLast(if (viewer == null) MOST_SAID else it.said.size).reversed().map { slot -> slots[slot].answer })
         },
+        run = run?.let { RunSummary(it.prompt, it.played.size, it.skipped, it.named) },
         tournament = tournament?.summary(viewer, players),
     )
 }

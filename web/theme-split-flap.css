@@ -109,7 +109,7 @@
 @keyframes flap { from { transform: perspective(20em) rotateX(-90deg); } }
 @media (prefers-reduced-motion: reduce) { :root[data-theme="split-flap"] .slot.found .answer { animation: none; } }
 :root[data-theme="split-flap"] .map .area { stroke: var(--edge); }
-:root[data-theme="split-flap"] .map:not(.race) .found:not(text) { fill: var(--accent); }
+:root[data-theme="split-flap"] .map:not(.race, .lit) .found:not(text) { fill: var(--accent); }
 
 /* Phone */
 :root[data-theme="split-flap"] body > main > .wordmark { font-size: 2rem; }

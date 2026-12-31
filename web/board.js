@@ -58,15 +58,18 @@ const hasPictures = (quiz) => quiz.slots.some((slot) => slot.picture);
 
 const ZOOM_DELAY_MILLIS = 800;
 const ZOOM_MILLIS = 2500;
+const CREDIT_SIZE = 22; // In a picture 400 wide
+const CREDIT_WIDTH = 380;
+const LETTER_WIDTH = 0.6; // Of the text's size, on the generous side
 
 /**
  * Swaps a close-up for the whole picture, seen at first from where the close-up was, then zooms out.
  * Both are 4:3. Zooming an inner drawing's view works in every browser and stays sharp.
  */
-function zoomOut(closeUp, { picture, x, y, size }) {
-  const view = shape("svg", { width: 4, height: 3 });
+function zoomOut(closeUp, { picture, x, y, size, credit }) {
+  const view = shape("svg", { width: 400, height: 300 });
   view.append(shape("image", { href: picture, width: 4, height: 3 }));
-  const whole = shape("svg", { class: "picture", viewBox: "0 0 4 3" });
+  const whole = shape("svg", { class: "picture", viewBox: "0 0 400 300" });
   whole.append(view);
   closeUp.replaceWith(whole);
   /** `left` is how much of the way there's still to go, from 1 to 0. */
@@ -76,16 +79,29 @@ function zoomOut(closeUp, { picture, x, y, size }) {
     const along = size === 1 ? 0 : (1 - shown) / (1 - size);
     view.setAttribute("viewBox", [x * 4 * along, y * 3 * along, 4 * shown, 3 * shown].join(" "));
   };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return look(0);
+  const finish = () => {
+    look(0);
+    if (credit) addCredit(whole, credit);
+  };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
   look(1);
   let start = null;
   const step = (now) => {
     start ??= now + ZOOM_DELAY_MILLIS;
     const done = Math.min(1, Math.max(0, (now - start) / ZOOM_MILLIS));
+    if (done === 1) return finish();
     look(1 - done * done * (3 - 2 * done));
-    if (done < 1) requestAnimationFrame(step);
+    requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+/** Small print in the bottom right corner. A long credit shrinks to fit rather than being cut short. */
+function addCredit(whole, credit) {
+  const size = Math.min(CREDIT_SIZE, CREDIT_WIDTH / (credit.length * LETTER_WIDTH));
+  const text = shape("text", { class: "credit", x: 390, y: 291, "font-size": size });
+  text.textContent = credit;
+  whole.append(text);
 }
 
 const TEXT_SIZES = [1, 0.9, 0.8, 0.7, 0.6, 0.5]; // Of the board's text, biggest first
@@ -298,12 +314,15 @@ class MapBoard extends Board {
   constructor(quiz) {
     super(quiz);
     this.outlines = [];
+    // With a map that lights up, nobody knows where yet, until the round starts.
+    const places = quiz.slots.filter((slot) => slot.x != null);
     const { width, height, paths, land, art = [], ink, insets = [] } = quiz.map;
     this.svg = shape("svg", { viewBox: `0 0 ${width} ${height}`, class: "map" });
     this.svg.style.setProperty("--map-width", width);
     this.svg.style.setProperty("--map-height", height);
     this.svg.classList.toggle("printed", art.length > 0);
     this.svg.classList.toggle("inked", Boolean(ink));
+    this.svg.classList.toggle("lit", quiz.lightsUp);
     if (ink) this.svg.style.setProperty("--ink", ink);
     if (land) this.svg.append(shape("path", { d: land, class: "land" }));
     this.svg.append(...art.map(({ color, path }) => shape("path", { d: path, fill: color })));
@@ -318,14 +337,16 @@ class MapBoard extends Board {
       line.style.stroke = THEMED[path.color] ?? path.color;
       this.svg.append(line);
     }
-    this.markers = quiz.slots.map((slot) =>
+    this.markers = places.map((slot) =>
       slot.shape ? shape("path", { d: slot.shape, class: art.length ? "space" : "area" }) : shape("circle", { cx: slot.x, cy: slot.y, r: DOT }));
-    this.dots = quiz.slots.filter((slot) => !slot.shape);
-    this.size = this.dots.length === quiz.slots.length ? DOT_LABEL : AREA_LABEL;
+    this.dots = places.filter((slot) => !slot.shape);
+    // Names shouldn't hide the places that are still lit either.
+    this.crowd = quiz.lightsUp ? places : this.dots;
+    this.size = !quiz.lightsUp && this.dots.length === places.length ? DOT_LABEL : AREA_LABEL;
     this.labels = shape("g", {});
     // Areas go underneath, or they'd hide the dots of tiny places inside them.
-    this.svg.append(...this.markers.filter((_, index) => quiz.slots[index].shape));
-    this.svg.append(...this.markers.filter((_, index) => !quiz.slots[index].shape), ...this.outlines, this.labels);
+    this.svg.append(...this.markers.filter((_, index) => places[index].shape));
+    this.svg.append(...this.markers.filter((_, index) => !places[index].shape), ...this.outlines, this.labels);
     this.boxes = [];
     // Broad strokes such as a river are fine to write over. Lines are better avoided.
     this.lines = paths.filter((path) => path.width < WIDE).flatMap((path) => alongPath(path.points));
@@ -355,7 +376,7 @@ class MapBoard extends Board {
   clearestSpot(slot, answer) {
     // Names in a zoomed-in box stay in it.
     const home = this.insets.find((box) => contains(box, { x: slot.x, y: slot.y, width: 0, height: 0 })) ?? { x: 0, y: 0, ...this.quiz.map };
-    const cheapest = (spots) => spots.reduce((best, spot) => (this.cost(spot, home) < this.cost(best, home) ? spot : best));
+    const cheapest = (spots) => spots.reduce((best, spot) => (this.cost(spot, home, slot) < this.cost(best, home, slot) ? spot : best));
     const tries = [];
     for (const [shrink, shares] of FALLBACKS) {
       const spot = cheapest(this.spotsAround(slot, answer, this.size * shrink, shares));
@@ -386,12 +407,12 @@ class MapBoard extends Board {
     });
   }
 
-  cost(spot, home) {
+  cost(spot, home, slot) {
     const outside = !contains(home, spot);
     const taken = [...this.boxes, ...this.insets.filter((box) => box !== home)];
     const labels = taken.reduce((sum, box) => sum + overlap(spot, box), 0);
     // Covering a dot is worst, but crowding one leaves no room for its own name later.
-    const dots = this.dots.reduce((sum, dot) => sum + overlap(spot, around(dot, DOT)) * 40 + overlap(spot, around(dot, this.size)), 0);
+    const dots = this.crowd.filter((dot) => dot !== slot || !dot.shape).reduce((sum, dot) => sum + overlap(spot, around(dot, DOT)) * 40 + overlap(spot, around(dot, this.size)), 0);
     const lines = this.lines.filter(([x, y]) =>
       x > spot.x && x < spot.x + spot.width && y > spot.y && y < spot.y + spot.height).length;
     return (outside ? 1e6 : 0) + labels * 20 + dots + lines * 60;
@@ -552,6 +573,7 @@ export class BoardHolder {
     }
     this.board.colours = new Map(state.players.map((player) => [player.id, colourOf(player)]));
     if (state.reveal) return this.board.showReveal(state.reveal, viewerId);
+    this.board.node.classList.toggle("first-to-it", state.options.firstToIt);
     this.board.showClaimed(state.claimed);
     this.board.showFound(state.found);
   }

@@ -76,10 +76,10 @@ data class Quiz(
         if (draw != null) {
             if (draw !in 1..minOf(slots.size - 1, SLOTS.last)) add("The draw must be at least 1, and fewer than there are answers.")
             if (targets.isNotEmpty()) add("A quiz with a draw can't have targets.")
-            if (map != null) add("A map quiz can't have a draw.")
-            if (slots.any { !it.hasClue }) add("Every answer needs a hint or picture if only some are drawn.")
+            if (map == null && slots.any { !it.hasClue }) add("Every answer needs a hint or picture if only some are drawn.")
         }
         if (slots.any { it.whole != null && it.picture == null }) add("Only a close-up can have a whole picture.")
+        if (slots.any { (it.whole?.credit?.length ?: 0) > MAX_TEXT }) add("A picture's credit is too long.")
         val pictures = slots.mapNotNull { it.picture } + slots.mapNotNull { it.whole?.picture }
         if (pictures.isNotEmpty() && (targets.isNotEmpty() || map != null)) add("A quiz with targets or a map can't have pictures.")
         pictures.filter { !Pictures.has(it) }.forEach { add("The app has no picture called \"$it\".") }
@@ -114,7 +114,14 @@ data class Slot(
 
 /** A [picture], and the part of it the close-up showed: how far across and down it starts, and its size, as fractions of the whole. */
 @Serializable
-data class WholePicture(val picture: String, val x: Double, val y: Double, val size: Double)
+data class WholePicture(
+    val picture: String,
+    val x: Double,
+    val y: Double,
+    val size: Double,
+    /** Who to thank for it, such as "Jane Smith, CC BY 2.0", in small print once it has zoomed out. */
+    val credit: String? = null,
+)
 
 /** The backdrop for a map quiz. Slot positions use the same [width] by [height] coordinates. */
 @Serializable

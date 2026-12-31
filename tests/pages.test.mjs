@@ -14,6 +14,8 @@ const HOME = `http://localhost:${PORT}`;
 const WAIT = 8000;
 
 const names = (...answers) => answers.map((answer) => ({ answer }));
+const CREDIT = "Jane Smith, CC BY 2.0";
+const closeUp = (answer, credit) => ({ answer, picture: "logos/001.webp", whole: { picture: "logos/001-whole.svg", x: 0.36, y: 0.08, size: 0.28, credit } });
 const QUIZZES = {
   name: "Tests",
   quizzes: [
@@ -21,6 +23,8 @@ const QUIZZES = {
     { title: "Clues", category: "Tests", subcategory: "Two", pickClue: true, slots: [{ answer: "Alpha", hint: "First" }, { answer: "Bravo", hint: "Second" }] },
     { title: "Long", category: "Tests", subcategory: "Two", targets: [2, 3], slots: names("Alpha", "Bravo", "Charlie", "Delta") },
     { title: "Paged", category: "Tests", subcategory: "Two", slots: names(...Array.from({ length: 70 }, (_, index) => `Answer ${index + 1}`)) },
+    { title: "Lit map", category: "Tests", subcategory: "Two", draw: 2, map: { width: 100, height: 100, land: "M0,0H90V90H0Z" }, slots: ["Alpha", "Bravo", "Charlie"].map((answer, index) => ({ answer, x: 20 + index * 25, y: 50, ...(index && { shape: `M${10 + index * 25},40h20v20h-20Z` }) })) },
+    { title: "Close-ups", category: "Tests", subcategory: "Two", slots: [closeUp("Alpha", CREDIT), closeUp("Bravo", "Long name ".repeat(9)), ...Array.from({ length: 18 }, (_, index) => closeUp(`Plain ${index + 1}`))] },
   ],
 };
 
@@ -193,6 +197,27 @@ test("left and right on the remote turn a long list's pages", async () => {
   await finish();
 });
 
+test("a picture's credit waits until it has zoomed out", async () => {
+  const ann = await phone("Ann");
+  await pickOnTv("Two", "Close-ups");
+  await start(ann);
+  assert.doesNotMatch(await tv.content(), /Jane Smith/);
+  await ann.click("#give-up");
+  await tv.locator("svg.picture").first().waitFor();
+  assert.equal(await tv.locator(".credit").count(), 0);
+  for (const page of [tv, ann]) {
+    await says(page, ".credit", CREDIT);
+    assert.equal(await page.locator(".credit").count(), 2);
+    for (const slot of [0, 1]) {
+      const picture = await page.locator("svg.picture").nth(slot).boundingBox();
+      const credit = await page.locator(".credit").nth(slot).boundingBox();
+      assert.ok(credit.x >= picture.x && credit.x + credit.width <= picture.x + picture.width, "It fits across the picture");
+    }
+  }
+  if (process.env.SHOT) await tv.screenshot({ path: process.env.SHOT });
+  await finish();
+});
+
 test("in a race the TV keeps answers back, and the end says who won", async () => {
   const ann = await phone("Ann");
   const bob = await phone("Bob", "2");
@@ -327,6 +352,29 @@ test("a category deals a new prompt every round", async () => {
   assert.deepEqual(errors, []);
 });
 
+test("unlimited prompts roll on by themselves until someone stops", async () => {
+  const ann = await phone("Ann");
+  await openOnTv("Name 5");
+  await tv.click('.quiz[data-key="deal-tools"]');
+  await tv.locator("#settings .option", { hasText: "Unlimited" }).click();
+  await tv.locator('#settings [aria-checked="true"]', { hasText: "Unlimited" }).waitFor();
+  await start(ann);
+  const title = () => tv.locator("#round-title").textContent();
+  const first = await title();
+  await ann.click("#skip-prompt");
+  await tv.waitForFunction((old) => document.getElementById("round-title").textContent !== old, first);
+  assert.equal(await tv.locator("#countdown-title").isVisible(), false);
+  assert.ok(await ann.evaluate(() => document.activeElement.id === "guess"));
+  const second = await title();
+  await tv.click("#skip");
+  await tv.waitForFunction((old) => document.getElementById("round-title").textContent !== old, second);
+  await ann.click("#end-run");
+  await says(ann, "#verdict", "No prompts finished");
+  await says(tv, "#record", "2 skipped");
+  await tv.click("#another");
+  assert.deepEqual(errors, []);
+});
+
 test("a team plays on one phone, and each member keeps the score", async () => {
   const page = await open("/?player=");
   await page.setViewportSize({ width: 390, height: 800 });
@@ -422,4 +470,16 @@ test("a tournament goes from vetoes to a champion", async () => {
   await tv.click("#tournament-end");
   await tv.locator("#shelf").waitFor();
   assert.deepEqual(errors, []);
+});
+
+test("a map lights up only the places that were drawn", async () => {
+  const ann = await phone("Ann");
+  await pickOnTv("Two", "Lit map");
+  await start(ann);
+  const lit = (page) => page.locator(".map.lit :is(.area, circle)");
+  assert.deepEqual([await lit(tv).count(), await lit(ann).count()], [2, 2]);
+  await ann.click("#give-up");
+  await tv.locator(".map text.missed").first().waitFor();
+  assert.equal(await tv.locator(".map text.missed").count(), 2);
+  await finish();
 });

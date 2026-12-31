@@ -60,7 +60,10 @@ button { font-size: 1.9rem; }
 /* With a level to set as well, the name goes on a line of its own. */
 #play.dealing { flex-wrap: wrap; row-gap: 0.6rem; }
 .dealing #picked-quiz { flex: 1 0 100%; display: flex; align-items: baseline; gap: 1.2rem; }
-.dealing #settings { flex: 1; justify-content: space-between; }
+.dealing #settings { flex: 1; justify-content: space-between; gap: 1rem; }
+.dealing .option { font-size: 1.55rem; white-space: nowrap; }
+.dealing .option .label { font-size: 1.3rem; }
+.dealing .choices button { font-size: 1.45rem; }
 .settings { display: flex; gap: 1.6rem; }
 .option { display: grid; justify-items: start; border-radius: 0.2em; font-size: 1.7rem; line-height: 1.2; }
 .option .label { color: var(--quiet); font-size: 1.45rem; font-weight: 400; }
@@ -92,6 +95,8 @@ button { font-size: 1.9rem; }
 
 /* Always takes up its line, so the board doesn't jump when typing starts. */
 .guess { display: flex; align-items: baseline; gap: 1.5rem; height: 3.4rem; font-size: 2.4rem; line-height: 3.4rem; white-space: nowrap; }
+#between { color: var(--found); font-weight: 800; }
+.round header button { align-self: center; min-width: 7rem; }
 .guess > * { overflow: hidden; text-overflow: ellipsis; }
 .guess strong { flex: none; max-width: 75%; }
 .guess .found { color: var(--found); }
