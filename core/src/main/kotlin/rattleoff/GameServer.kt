@@ -72,6 +72,8 @@ class GameServer(
     init {
         // An update may have built in some of the packs on this TV.
         changingLibrary { library.removeBuiltIn() }
+        // Built-in quizzes that became a draw. Packs don't need this, as adding the new version drops the old scores.
+        scores.dropWholeList(setOf("best-picture-winners", "european-capitals"))
     }
 
     private val engine by lazy { embeddedServer(CIO, port = port, host = "0.0.0.0") { configure() } }

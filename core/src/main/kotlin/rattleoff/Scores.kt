@@ -58,8 +58,10 @@ class Scores(private val file: File, oldBests: File? = null) {
         /** Who was in the team, if it was one that played. Kept here so that the round still counts for them if the team goes. */
         val team: List<String>? = null,
         val firstToIt: Boolean = false,
+        /** Whether only some of the quiz's answers were drawn. Not known, so false, for rounds from before this was kept. */
+        val drawn: Boolean = false,
     ) {
-        constructor(quizId: String, at: Long?, results: List<Result>, setup: Setup, team: List<String>?, firstToIt: Boolean) : this(quizId, at, results, setup.target, setup.obscure, setup.clues, setup.potato, setup.hard, team, firstToIt)
+        constructor(quizId: String, at: Long?, results: List<Result>, setup: Setup, team: List<String>?, firstToIt: Boolean, drawn: Boolean) : this(quizId, at, results, setup.target, setup.obscure, setup.clues, setup.potato, setup.hard, team, firstToIt, drawn)
 
         val setup get() = Setup(target, obscure, clues, potato, hard)
 
@@ -121,9 +123,9 @@ class Scores(private val file: File, oldBests: File? = null) {
             .mapNotNull { it.quizId }.toSet()
 
     /** Saves a round, given the winner first, and who was in the [team] if it was one. Returns true if that's a new best. A round where nobody scored isn't kept. */
-    fun add(quizId: String, results: List<Record>, setup: Setup = Setup(), team: Team? = null, firstToIt: Boolean = false): Boolean {
+    fun add(quizId: String, results: List<Record>, setup: Setup = Setup(), team: Team? = null, firstToIt: Boolean = false, drawn: Boolean = false): Boolean {
         val winner = results.firstOrNull()?.takeIf { it.score > 0 } ?: return false
-        val round = Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, setup, team?.members, firstToIt)
+        val round = Round(quizId, System.currentTimeMillis(), results.map { Result(it.name, it.score, it.millis) }, setup, team?.members, firstToIt, drawn)
         val isBest = round.compares && winner.beats(bests(quizId, setup).firstOrNull())
         rounds += round
         save()
@@ -134,6 +136,14 @@ class Scores(private val file: File, oldBests: File? = null) {
     fun moveQuiz(quizId: String, to: String?) {
         if (rounds.none { it.quizId == quizId }) return
         rounds.replaceAll { if (it.quizId == quizId) it.copy(quizId = to) else it }
+        save()
+    }
+
+    /** For quizzes that have changed from the whole list to a draw: a score out of the whole list could never be beaten. */
+    fun dropWholeList(quizIds: Set<String>) {
+        fun old(round: Round) = round.quizId in quizIds && !round.drawn
+        if (rounds.none(::old)) return
+        rounds.replaceAll { if (old(it)) it.copy(quizId = null) else it }
         save()
     }
 

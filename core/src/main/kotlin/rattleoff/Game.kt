@@ -668,13 +668,13 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         potato?.let { game ->
             if (isRetired) return
             val results = game.ranked.map { Record(it.name, game.points(it), it.lastFoundAt) }
-            isNewRecord = scores.add(quiz.id, results, options.setup, teamPlaying())
+            isNewRecord = scores.add(quiz.id, results, options.setup, teamPlaying(), drawn = quiz.quiz.draw != null)
             return
         }
         rememberUsed()
         // Taking your time isn't a contest, and wouldn't compare with a round against the clock.
         if (!options.timed || isRetired) return
-        isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.setup, teamPlaying(), options.firstToIt)
+        isNewRecord = scores.add(quiz.id, ranked.map { Record(it.name, it.score, it.lastFoundAt) }, options.setup, teamPlaying(), options.firstToIt, quiz.quiz.draw != null)
     }
 
     /** Only matters to someone playing alone. */

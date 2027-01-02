@@ -118,14 +118,22 @@ ol, ul { list-style: none; padding: 0; }
 
 .slot { display: flex; align-items: center; gap: 0.5em; background: var(--raised); border-radius: 0.35em; padding: 0 0.6em; min-width: 0; }
 .slot .number { color: var(--quiet); font-size: 0.75em; min-width: 1.6em; font-variant-numeric: tabular-nums; }
-/* The clue sits in a panel of its own, so it can't be mistaken for part of the answer. */
-.slot .hint { display: flex; align-items: center; align-self: stretch; min-width: min(var(--clue, 0px), 36%); padding: 0 0.4em; background: rgb(0 0 0 / 0.28); border-radius: 0.2em; color: var(--strong); font-weight: 500; font-variant-numeric: tabular-nums; }
-[data-mode="light"] .slot .hint { background: rgb(0 0 0 / 0.08); }
-:root .slot.claimed .hint { background: rgb(255 255 255 / 0.35); }
-/* A long clue has the row to itself until it's answered, then makes room. */
-.long-hints :is(.found, .missed) .hint { flex: 0 0 50%; font-size: 0.8em; line-height: 1.1; }
-.hint span { min-width: 0; }
-.long-hints :is(.hint span, .answer) { overflow: hidden; overflow-wrap: normal; font-size: calc(var(--fit, 1) * 1em); line-height: 1.1; }
+/* Clues are plain and answers are bold and coloured, so neither can be mistaken for the other. */
+.slot .hint { min-width: min(var(--clue, 0px), 36%); font-weight: 500; font-variant-numeric: tabular-nums; }
+.slot:is(.found, .missed):not(.claimed) .hint { color: var(--quiet); }
+/* Long clues get a column of their own beside the answers, the same width on every row whether or not it's answered. */
+.long-hints { --answers: 38%; }
+.long-hints .slot { position: relative; isolation: isolate; padding-inline: 0; }
+.long-hints .slot::after { content: ""; position: absolute; z-index: -1; inset: 0 0 0 auto; width: var(--answers); background: rgb(0 0 0 / 0.25); border-radius: inherit; border-start-start-radius: 0; border-end-start-radius: 0; }
+.long-hints .slot.picked::after { inset: 0.12em 0.12em 0.12em auto; }
+[data-mode="light"] .long-hints .slot::after { background: rgb(0 0 0 / 0.06); }
+/* A player's colour fills the whole row until there's an answer to set apart. */
+:root .long-hints .slot.claimed::after { background: none; }
+:root .long-hints .slot.claimed:is(.found, .missed)::after { background: rgb(255 255 255 / 0.35); }
+.long-hints .number { flex: none; width: 2.6em; text-align: right; }
+.long-hints .hint { flex: 1; min-width: 0; font-size: 0.85em; line-height: 1.15; }
+.long-hints .hint span { display: block; font-size: calc(var(--fit, 1) * 1em); }
+.long-hints .slot .answer { flex: 0 0 var(--answers); padding: 0 0.5em; overflow: hidden; overflow-wrap: normal; font-size: calc(var(--fit, 1) * 1em); line-height: 1.1; }
 .slot .answer { flex: 1; font-weight: 700; min-width: 0; }
 /* The edge keeps white flags in view on a white page. */
 .picture { display: block; min-width: 0; min-height: 0; object-fit: contain; filter: drop-shadow(0 0 1px var(--quiet)); }
@@ -210,7 +218,7 @@ ol, ul { list-style: none; padding: 0; }
 .map .callout.claimed:not(.found, .missed) .callout-label { fill: var(--claim); }
 .map.race .callout.found .callout-label { fill: var(--text); }
 
-.side-list .slot .hint { flex: none; min-width: 2.2em; background: none; padding: 0; color: var(--accent); font-weight: 800; }
+.side-list .slot .hint { flex: none; min-width: 2.2em; color: var(--accent); font-weight: 800; }
 .side-list .slot.found .hint { color: var(--found); }
 .side-list .slot.missed .hint { color: var(--missed); }
 .side-list .slot.claimed .hint { color: var(--on-colour); }

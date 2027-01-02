@@ -50,7 +50,6 @@ class Board {
 }
 
 const SHORT_HINT = 14; // In letters
-const ROOMY_HINT = 30; // Any longer and it has to shrink to fit an answer beside it
 
 const longest = (texts) => Math.max(...texts.map((text) => text?.length ?? 0));
 
@@ -106,12 +105,11 @@ function addCredit(whole, credit) {
 
 const TEXT_SIZES = [1, 0.9, 0.8, 0.7, 0.6, 0.5]; // Of the board's text, biggest first
 
-/** Makes a row's answer, and any long clue beside it, as big as there's space for, on one line or two, rather than cutting them short. */
-function fitInto(item) {
+/** Makes a row's answer as big as there's space for, on one line or two, rather than cutting it short. Does the same for a clue, if given. */
+function fitInto(item, clue = null) {
   const { paddingTop, paddingBottom } = getComputedStyle(item);
   const height = item.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
   fit(item.querySelector(".answer"), height);
-  const clue = item.querySelector(".long-hints .hint span");
   if (clue) fit(clue, height);
 }
 
@@ -139,14 +137,10 @@ class ListBoard extends Board {
         el("span", { className: "answer" })));
     this.node = el("ol", { className: "list-board" + (quiz.hintLabel ? " has-hints" : "") + (hasPictures(quiz) ? " has-pictures" : "") }, ...this.items);
     const longestHint = longest(quiz.slots.map((slot) => slot.hint));
-    this.hasLongHints = longestHint > this.roomyHint;
+    this.hasLongHints = longestHint > SHORT_HINT;
     this.node.classList.toggle("long-hints", this.hasLongHints);
     // Short clues all get the same width, which lines the answers up.
-    if (longestHint <= SHORT_HINT) this.node.style.setProperty("--clue", `calc(${longestHint}ch + 0.8em)`);
-  }
-
-  get roomyHint() {
-    return ROOMY_HINT;
+    if (!this.hasLongHints) this.node.style.setProperty("--clue", `calc(${longestHint}ch + 0.8em)`);
   }
 
   showReveal(reveal, viewerId) {
@@ -160,11 +154,11 @@ class ListBoard extends Board {
     const height = item.offsetHeight;
     item.classList.add(look);
     item.querySelector(".answer").replaceChildren(answer);
-    if (this.hasLongHints) this.fitBoth(item, height);
+    if (this.hasLongHints) this.fitAnswer(item, height);
   }
 
-  /** Fits a long clue and its answer into a row without changing its height. */
-  fitBoth(item, height) {
+  /** Fits an answer beside a long clue without changing the row's height. */
+  fitAnswer(item, height) {
     item.style.height = `${height}px`;
     fitInto(item);
     // Only held while measuring, so that the row can still grow if the phone is turned.
@@ -194,7 +188,6 @@ class ListBoard extends Board {
 const TV_ROWS = 15;
 const SNUG_ROWS = 17; // Only when it saves turning a page
 const LONG_HINT = 7; // In letters: "$2.94bn" is fine beside an answer, an actor's name needs room
-const TV_ROOMY_HINT = 18; // The results leave less width than a phone has
 const LONG_ANSWER = 26;
 const PICTURE_ROWS = 4;
 const PICTURE_COLUMNS = 5;
@@ -263,16 +256,14 @@ class PagedListBoard extends ListBoard {
     if (slot !== null) this.follow(slot);
   }
 
-  get roomyHint() {
-    return TV_ROOMY_HINT;
-  }
-
   /** Rows here are sized by the grid, so there's only the text to fit. */
-  fitBoth() {}
+  fitAnswer() {}
 
   fitText() {
     for (const item of this.items) {
-      if (!item.hidden && item.querySelector(".answer").textContent) fitInto(item);
+      // Long clues are fitted from the start, so they don't change size once answered.
+      const clue = item.querySelector(".long-hints .hint span");
+      if (!item.hidden && (clue || item.querySelector(".answer").textContent)) fitInto(item, clue);
     }
   }
 

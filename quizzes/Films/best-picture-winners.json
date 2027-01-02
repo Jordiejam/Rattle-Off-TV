@@ -1,4 +1,4 @@
-{"title": "Best Picture winners", "category": "Films", "difficulty": "hard", "seconds": 900, "answerLabel": "Film", "hintLabel": "Year", "source": "Oscar winners by year of release, from Wikipedia’s “Academy Award for Best Picture”, December 2026 (CC BY-SA).", "slots": [
+{"title": "Best Picture winners", "category": "Films", "difficulty": "hard", "seconds": 300, "draw": 20, "answerLabel": "Film", "hintLabel": "Year", "source": "Oscar winners by year of release, from Wikipedia’s “Academy Award for Best Picture”, December 2026 (CC BY-SA).", "slots": [
 {"answer": "Wings", "hint": "1927/28"},
 {"answer": "The Broadway Melody", "hint": "1928/29"},
 {"answer": "All Quiet on the Western Front", "accept": ["All Quiet"], "hint": "1929/30"},

@@ -325,6 +325,20 @@ class GameServerTest {
     }
 
     @Test
+    fun `whole list scores are dropped for built-in quizzes that now draw, and drawn ones are kept`() = serverTest {
+        Scores(dataDir.resolve("rounds.json")).run {
+            add("european-capitals", listOf(Record("Ann", 40, 1000)))
+            add("european-capitals", listOf(Record("Bob", 12, 1000)), drawn = true)
+            add("us-presidents", listOf(Record("Ann", 30, 1000)))
+        }
+        // Starts the server.
+        client.get("/")
+        val scores = Scores(dataDir.resolve("rounds.json"))
+        assertEquals(listOf("Bob"), scores.bests("european-capitals").map { it.name })
+        assertEquals(30, scores.bests("us-presidents").single().score)
+    }
+
+    @Test
     fun `quizzes that are now built in leave the packs people added, and keep their best scores`() = serverTest {
         val builtIn = QuizLibrary(dataDir.resolve("none"))["us-states"]!!.quiz
         val pack = QuizFormat.write(Pack("Old", listOf(builtIn, Quiz("Mine", slots = listOf(Slot("Ann"))))))
