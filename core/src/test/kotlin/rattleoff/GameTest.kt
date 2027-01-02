@@ -17,9 +17,11 @@ class GameTest {
     private val game = Game(scores, UsedAnswers(folder.resolve("used.json")), teams) { now }
     private val quiz = LibraryQuiz("abc", Quiz("ABC", seconds = 60, slots = listOf(Slot("Alpha"), Slot("Bravo"), Slot("Charlie"))))
 
+    /** Starts a round where everyone fills in a board of their own. */
     private fun playing(vararg names: String): List<Player> {
         val players = names.map { join(it) }
         game.select(quiz)
+        game.choose(game.options.copy(firstToIt = false))
         game.start()
         now += Game.COUNTDOWN_MILLIS
         game.tick()
@@ -90,6 +92,29 @@ class GameTest {
         listOf("alpha", "bravo", "charlie").forEach { ann.say(it) }
         assertEquals(Phase.PLAYING, game.phase)
         game.giveUp(bob)
+        assertEquals(Phase.FINISHED, game.phase)
+    }
+
+    @Test
+    fun `giving up is a vote that can be taken back, and doesn't stop anyone playing`() {
+        val (ann, bob) = playing("Ann", "Bob")
+        game.giveUp(ann)
+        assertEquals(Outcome.FOUND, ann.say("alpha"))
+        assertEquals(listOf(true, false), game.stateFor(null).players.map { it.givingUp })
+        game.giveUp(ann, on = false)
+        game.giveUp(bob)
+        assertEquals(Phase.PLAYING, game.phase)
+        game.giveUp(ann)
+        assertEquals(Phase.FINISHED, game.phase)
+        game.start()
+        assertFalse(ann.givingUp || bob.givingUp)
+    }
+
+    @Test
+    fun `finishing ends the round if everyone else wants to give up`() {
+        val (ann, bob) = playing("Ann", "Bob")
+        game.giveUp(bob)
+        listOf("alpha", "bravo", "charlie").forEach { ann.say(it) }
         assertEquals(Phase.FINISHED, game.phase)
     }
 
@@ -166,17 +191,17 @@ class GameTest {
     @Test
     fun `naming a few starts at the smallest target with no timer, and only takes what the quiz offers`() {
         game.select(long)
-        assertEquals(Options(2, timed = false), game.options)
+        assertEquals(Options(2, timed = false, firstToIt = true), game.options)
         game.choose(Options(3, timed = true))
         game.choose(Options(null, timed = true))
-        assertEquals(Options(2, timed = false), game.options)
+        assertEquals(Options(2, timed = false, firstToIt = true), game.options)
         game.choose(Options(4, timed = true))
         game.select(long)
         assertEquals(Options(4, timed = true), game.options)
         game.select(quiz)
-        assertEquals(Options(null, timed = true), game.options)
+        assertEquals(Options(null, timed = true, firstToIt = true), game.options)
         game.choose(Options(2, timed = true))
-        assertEquals(Options(null, timed = true), game.options)
+        assertEquals(Options(null, timed = true, firstToIt = true), game.options)
     }
 
     @Test
@@ -470,11 +495,10 @@ class GameTest {
         game.tick()
     }
 
-    /** Puts [chosen] on as first to it, and starts it. */
+    /** Puts [chosen] on as it comes, which is first to it, and starts it. */
     private fun firstToIt(chosen: LibraryQuiz, vararg names: String): List<Player> {
         val players = names.map { join(it) }
         game.select(chosen)
-        game.choose(game.options.copy(firstToIt = true))
         game.start()
         now += Game.COUNTDOWN_MILLIS
         game.tick()
@@ -542,38 +566,53 @@ class GameTest {
         assertEquals(Phase.FINISHED, game.phase)
     }
 
+    private val six = LibraryQuiz("six", Quiz("Six", seconds = 60, slots = listOf("Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot").map { Slot(it) }))
+
     @Test
-    fun `in first to it whoever can't be caught stops, and the others play on`() {
-        val six = LibraryQuiz("six", Quiz("Six", seconds = 60, slots = listOf("Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot").map { Slot(it) }))
+    fun `in first to it whoever can't be caught stops, and the others play on until one is left`() {
         val (ann, bob, cat) = firstToIt(six, "Ann", "Bob", "Cat")
         ann.say("alpha")
-        now += 1
         bob.say("bravo")
         ann.say("charlie")
-        // Bob could still get to 4.
-        assertFalse(ann.hasWon)
         ann.say("delta")
-        // Now he could only draw level, and she'd have got there first.
+        // Bob could still draw level.
+        assertFalse(ann.hasWon)
+        cat.say("echo")
         assertTrue(ann.hasWon)
-        assertEquals(Outcome.MISS, ann.say("echo"))
-        assertEquals(Outcome.FOUND, cat.say("echo"))
-        now += 1
-        bob.say("foxtrot")
+        assertEquals(Outcome.MISS, ann.say("foxtrot"))
+        assertEquals(Phase.PLAYING, game.phase)
+        game.giveUp(cat)
+        assertEquals(Phase.PLAYING, game.phase)
+        game.giveUp(bob)
         assertEquals(Phase.FINISHED, game.phase)
-        assertEquals(listOf(ann, bob, cat), game.ranked)
+        assertEquals(ann, game.ranked.first())
         game.start()
         assertFalse(ann.hasWon)
     }
 
     @Test
-    fun `in first to it someone who has given up can't catch the leader`() {
-        val (ann, bob, cat) = firstToIt(quiz, "Ann", "Bob", "Cat")
-        game.giveUp(bob)
+    fun `in first to it between two, half isn't enough, and the round ends once one has won`() {
+        val (ann) = firstToIt(six, "Ann", "Bob")
+        listOf("alpha", "bravo", "charlie").forEach { ann.say(it) }
         assertFalse(ann.hasWon)
-        ann.say("alpha")
-        assertFalse(ann.hasWon)
-        game.giveUp(cat)
+        assertEquals(Phase.PLAYING, game.phase)
+        ann.say("delta")
         assertTrue(ann.hasWon)
+        assertEquals(Phase.FINISHED, game.phase)
+    }
+
+    @Test
+    fun `in first to it someone who wants to give up can still catch the leader`() {
+        val (ann, bob, cat) = firstToIt(six, "Ann", "Bob", "Cat")
+        listOf("alpha", "bravo", "charlie").forEach { ann.say(it) }
+        game.giveUp(bob)
+        game.giveUp(cat)
+        assertFalse(ann.hasWon)
+        assertEquals(Outcome.FOUND, bob.say("delta"))
+        assertFalse(ann.hasWon)
+        assertEquals(Outcome.FOUND, cat.say("echo"))
+        assertTrue(ann.hasWon)
+        // The winner doesn't get a vote.
         assertEquals(Phase.FINISHED, game.phase)
     }
 
@@ -591,13 +630,86 @@ class GameTest {
     }
 
     @Test
-    fun `first to it needs company, and a quiz that wants every answer`() {
+    fun `first to it needs company`() {
         val (ann) = firstToIt(quiz, "Ann")
         assertFalse(game.options.firstToIt)
         val bob = join("Bob")
         ann.say("alpha")
         assertEquals(Outcome.FOUND, bob.say("alpha"))
-        assertFalse(Quiz("Long", seconds = 60, slots = quiz.quiz.slots, targets = listOf(2)).let { it.allows(it.usualOptions().copy(firstToIt = true)) })
+    }
+
+    @Test
+    fun `in first to it with a target, answers go for everyone but each still names their own`() {
+        val (ann, bob) = firstToIt(long, "Ann", "Bob")
+        assertTrue(game.options.firstToIt)
+        ann.say("letter q")
+        val late = game.guess(bob, "letter q", Entry.ENTER)
+        assertEquals(Outcome.ALREADY to "Ann got that first", late.outcome to late.note)
+        bob.say("letter c")
+        for (viewer in listOf(null, ann, bob)) {
+            val state = game.stateFor(viewer)
+            assertEquals(mapOf(0 to "letter q", 1 to "letter c"), state.found)
+            assertEquals(mapOf(0 to listOf(ann.id), 1 to listOf(bob.id)), state.claimed)
+        }
+        now += 1
+        bob.say("letter a")
+        // Ann can still get to hers.
+        assertTrue(bob.done)
+        assertEquals(Phase.PLAYING, game.phase)
+        now += 1
+        assertEquals(Outcome.FOUND, ann.say("letter b"))
+        assertEquals(Phase.FINISHED, game.phase)
+        assertEquals(listOf(bob, ann), game.ranked)
+    }
+
+    @Test
+    fun `in first to it with a target, the round ends if there's nothing left to name`() {
+        val few = LibraryQuiz("few", Quiz("Few", seconds = 60, targets = listOf(2), slots = listOf(Slot("Alpha"), Slot("Bravo"), Slot("Famous", known = true), Slot("Charlie"))))
+        val (ann, bob) = listOf("Ann", "Bob").map(::join)
+        game.select(few)
+        game.choose(game.options.copy(obscure = true))
+        game.start()
+        now += Game.COUNTDOWN_MILLIS
+        game.tick()
+        ann.say("alpha")
+        bob.say("bravo")
+        assertEquals(Outcome.KNOWN, bob.say("famous"))
+        assertEquals(Phase.PLAYING, game.phase)
+        ann.say("charlie")
+        assertEquals(Phase.FINISHED, game.phase)
+    }
+
+    @Test
+    fun `hot potato is never first to it, and the setting survives it`() {
+        join("Ann")
+        join("Bob")
+        game.select(long)
+        game.choose(game.options.copy(potato = true))
+        game.start()
+        assertFalse(game.options.firstToIt)
+        game.end()
+        assertTrue(game.options.firstToIt)
+    }
+
+    @Test
+    fun `first to it comes back when there's company again, unless it was turned off`() {
+        firstToIt(quiz, "Ann")
+        val bob = join("Bob")
+        game.end()
+        game.start()
+        assertTrue(game.options.firstToIt)
+        game.end()
+        game.leave(bob)
+        game.start()
+        assertFalse(game.options.firstToIt)
+        game.end()
+        assertTrue(game.options.firstToIt)
+        game.choose(game.options.copy(firstToIt = false))
+        join("Bob")
+        game.start()
+        game.end()
+        game.select(quiz)
+        assertFalse(game.options.firstToIt)
     }
 
     @Test

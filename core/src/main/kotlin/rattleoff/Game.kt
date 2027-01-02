@@ -41,11 +41,11 @@ enum class Way {
     @SerialName("usual") USUAL,
     @SerialName("potato") POTATO,
 
-    /** They share one board, and an answer is gone once someone has got it. */
+    /** They share one board, and an answer is gone once someone has got it. With a target, everyone still has to name that many. */
     @SerialName("firstToIt") FIRST_TO_IT,
 }
 
-/** How a quiz is to be played. [target] is how many to name, or null for all of them. In hot [potato], neither that nor [timed] matters. [hard] is for prompts that are dealt. [firstToIt] needs company, so it's turned off for anyone who starts alone. [unlimited] goes from one prompt to the next by itself, but not in hot potato. */
+/** How a quiz is to be played. [target] is how many to name, or null for all of them. In hot [potato], neither that nor [timed] matters. [hard] is for prompts that are dealt. [firstToIt] needs company, so it's turned off for anyone who starts alone, and means nothing in hot [potato]. [unlimited] goes from one prompt to the next by itself, but not in hot potato. */
 @Serializable
 data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = false, val clues: Boolean = true, val potato: Boolean = false, val hard: Boolean = false, val firstToIt: Boolean = false, val unlimited: Boolean = false) {
     /** What scores are kept under. Whether it's timed doesn't matter, as only timed rounds are scored. */
@@ -59,7 +59,7 @@ data class Options(val target: Int?, val timed: Boolean, val obscure: Boolean = 
 data class Repeats(val barred: Boolean, val used: Int)
 
 /** Naming a few from a long list isn't timed unless someone asks for it. */
-fun Quiz.usualOptions() = Options(targets.firstOrNull(), timed = targets.isEmpty())
+fun Quiz.usualOptions() = Options(targets.firstOrNull(), timed = targets.isEmpty(), firstToIt = true)
 
 /** Points in a tournament need everyone to have had the same time. */
 fun Quiz.tournamentOptions(way: Way) = usualOptions().copy(timed = true, potato = way == Way.POTATO, firstToIt = way == Way.FIRST_TO_IT)
@@ -69,9 +69,9 @@ fun Quiz.secondsFor(target: Int?) = if (target == null) seconds else seconds * t
 
 fun Quiz.allows(options: Options) =
     (if (targets.isEmpty()) options.target == null else options.target in targets) &&
-        (hasObscure || !options.obscure) && (hasClues || options.clues) && options.way in ways
+        (hasObscure || !options.obscure) && (hasClues || options.clues) && (targets.isNotEmpty() || !options.potato)
 
-/** Hot potato already stops anyone repeating an answer from a long list. */
+/** What a tournament offers. Hot potato already stops anyone repeating an answer from a long list. */
 val Quiz.ways get() = listOf(Way.USUAL, if (targets.isEmpty()) Way.FIRST_TO_IT else Way.POTATO)
 
 /** Someone on a phone, and their progress in the current round. */
@@ -94,6 +94,9 @@ class Player(val id: Int, val name: String, val colour: Int) {
     var done = false
         private set
 
+    /** They've voted to end the round. They can still play until everyone else agrees. */
+    var givingUp = false
+
     /** Nobody can catch them, so what's left is for the others. */
     var hasWon = false
         private set
@@ -106,16 +109,13 @@ class Player(val id: Int, val name: String, val colour: Int) {
         this.barred = barred
         foundAt.clear()
         done = false
+        givingUp = false
         hasWon = false
     }
 
     fun fill(slots: Set<Int>, millis: Long, total: Int) {
         slots.forEach { foundAt.putIfAbsent(it, millis) }
         if (score == total) done = true
-    }
-
-    fun giveUp() {
-        done = true
     }
 
     fun lockIn() {
@@ -187,6 +187,9 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         private set
     var options = Options(target = null, timed = true)
         private set
+
+    /** Whether it's first to it whenever there's company, as a round played alone turns that off in [options]. */
+    private var firstToItInCompany = false
     var timedOut = false
         private set
     var isNewRecord = false
@@ -235,7 +238,12 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     }
 
     /** Every answer that someone has got this round. */
-    val taken: Set<Int> get() = everyone.flatMap { it.found }.toSet()
+    val taken: Set<Int> get() = takenInOrder
+
+    private val takenInOrder = linkedSetOf<Int>()
+
+    /** Nobody can get any more, even if they still want some. */
+    private val allGone get() = asked.indices.all { it in taken || (options.obscure && asked[it].known) }
 
     private val runIsOver get() = run != null && phase == Phase.FINISHED
 
@@ -348,6 +356,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     private fun prepare(quiz: LibraryQuiz?, options: Options) {
         selected = quiz
         this.options = options
+        firstToItInCompany = options.firstToIt
         clearDraw()
     }
 
@@ -405,6 +414,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     fun choose(options: Options) {
         if (phase != Phase.LOBBY || tournament != null || selected?.allows(options) != true) return
         this.options = options
+        firstToItInCompany = options.firstToIt
     }
 
     /** The library no longer has this quiz as it was. If it's the same quiz [movedTo] another pack, a round of it carries on as that. */
@@ -437,12 +447,13 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     }
 
     private fun setUpRound() {
+        everyone.removeAll { !it.connected }
+        options = options.copy(firstToIt = firstToItInCompany && everyone.size > 1 && !options.potato)
         if (selected!!.dealer != null) {
-            selected = selected!!.deal(options)
+            selected = selected!!.deal(options, sharing = if (options.firstToIt) everyone.size else 1)
             clearDraw()
         }
-        everyone.removeAll { !it.connected }
-        if (everyone.size == 1) options = options.copy(firstToIt = false)
+        takenInOrder.clear()
         everyone.forEach { it.startRound(barredFor(it)) }
         drawFrom(selected!!)
         potato = if (options.potato) HotPotato(startingWith(potatoesStarted++), selected!!.quiz.slots, options.obscure) else null
@@ -515,9 +526,14 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         val barred = if (everyone.size == 1) player.barred else emptySet()
         val gone = goneFor(player)
         return judge(blanksFor(quiz, text, entry, gone), gone, barred) { fresh ->
-            player.fill(fresh, clock() - startedAt, options.target ?: asked.size)
+            fill(player, fresh, options.target ?: asked.size)
             finishIfEveryoneIsDone()
         }.creditedFor(player).explained(quiz, text, entry)
+    }
+
+    private fun fill(player: Player, fresh: Set<Int>, total: Int) {
+        player.fill(fresh, clock() - startedAt, total)
+        takenInOrder += fresh
     }
 
     /** What [player] can't get any more. */
@@ -556,7 +572,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         return when {
             clue in goneFor(player) -> GuessResult(Outcome.ALREADY, setOf(clue)).creditedFor(player)
             drawn[clue] in slots -> {
-                player.fill(setOf(clue), clock() - startedAt, asked.size)
+                fill(player, setOf(clue), asked.size)
                 finishIfEveryoneIsDone()
                 GuessResult(Outcome.FOUND, setOf(clue))
             }
@@ -568,7 +584,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     private fun guessInTurn(potato: HotPotato, player: Player, quiz: LibraryQuiz, text: String, entry: Entry): GuessResult {
         if (player !== potato.holder) return GuessResult(Outcome.MISS)
         return judge(quiz.matcher.match(text, entry, potato.said), taken = potato.said) { fresh ->
-            player.fill(fresh, clock() - startedAt, asked.size)
+            fill(player, fresh, asked.size)
             potato.answer(fresh)
             nextTurn(potato)
         }.explained(quiz, text, entry)
@@ -584,15 +600,17 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
         if (potato.isOver) finish() else deadline = clock() + potato.turnMillis
     }
 
-    fun giveUp(player: Player) {
+    /** A vote to end the round, which can be taken back. In hot potato, it drops them out. */
+    fun giveUp(player: Player, on: Boolean = true) {
         if (phase != Phase.PLAYING) return
         potato?.let {
+            if (!on) return
             val turn = it.turn
             it.drop(player)
             if (it.isOver) finish() else if (it.turn != turn) nextTurn(it)
             return
         }
-        player.giveUp()
+        player.givingUp = on
         finishIfEveryoneIsDone()
     }
 
@@ -609,6 +627,7 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
     fun backToLobby() {
         if (phase == Phase.PLAYING || phase == Phase.BETWEEN) return
         phase = Phase.LOBBY
+        options = options.copy(firstToIt = firstToItInCompany)
         potato = null
         run = null
         deadline = null
@@ -621,16 +640,19 @@ class Game(private val scores: Scores, private val usedAnswers: UsedAnswers, pri
 
     /** Dropped players still count: a locked phone shouldn't end the round for its owner. */
     private fun finishIfEveryoneIsDone() {
-        if (options.firstToIt) lockInWinner()
-        if (everyone.all { it.done } || (options.firstToIt && taken.size == asked.size)) finish()
+        // With a target, everyone gets to finish their own.
+        if (options.firstToIt && options.target == null) lockInWinner()
+        // Once someone has won, one person can't race alone for what's left.
+        val isDecided = everyone.any { it.hasWon } && everyone.count { !it.done } <= 1
+        if (everyone.all { it.done || it.givingUp } || isDecided || (options.firstToIt && allGone)) finish()
     }
 
-    /** The leader stops once the others couldn't pass them with everything that's left. Drawing level isn't enough, as the first to a score is ahead. */
+    /** The leader stops once nobody else could even draw level with everything that's left. */
     private fun lockInWinner() {
         val leader = ranked.first()
         val left = asked.size - taken.size
         val mostByOthers = (everyone - leader).maxOf { if (it.done) it.score else it.score + left }
-        if (!leader.done && leader.score > 0 && leader.score >= mostByOthers) leader.lockIn()
+        if (!leader.done && leader.score > mostByOthers) leader.lockIn()
     }
 
     private fun teamPlaying() = everyone.singleOrNull()?.let(::teamOf)

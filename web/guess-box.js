@@ -7,8 +7,8 @@ const PAUSE_MILLIS = 900;
  * In a quiz where players pick a clue, it keeps track of which one, and only enter counts.
  */
 export class GuessBox {
-  /** `send` is given each guess, unless `mayGuess()` says to hold on to it. */
-  constructor(board, { send, mayGuess }) {
+  /** `send` is given each guess, unless `mayGuess()` says to hold on to it. Nothing stays in the box unless `mayType()`. */
+  constructor(board, { send, mayGuess, mayType }) {
     this.board = board;
     this.send = send;
     this.mayGuess = mayGuess;
@@ -17,7 +17,8 @@ export class GuessBox {
     this.found = {};
     this.picked = null; // The clue being answered
     this.pause = null;
-    this.input.oninput = () => this.guess("typing");
+    // Turning the box off instead would put the keyboard away, and iPhones only bring it back with a tap.
+    this.input.oninput = () => (mayType() ? this.guess("typing") : this.clear());
     this.input.onkeydown = (event) => this.pressKey(event);
     $("guess-form").onsubmit = (event) => {
       event.preventDefault();

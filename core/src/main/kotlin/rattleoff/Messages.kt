@@ -21,8 +21,9 @@ sealed interface Request {
     @Serializable @SerialName("guess")
     data class Guess(val text: String, val entry: Entry, val clue: Int? = null) : Request
 
+    /** Votes to end the round, or takes that back. In hot potato, drops out. */
     @Serializable @SerialName("giveUp")
-    data object GiveUp : Request
+    data class GiveUp(val on: Boolean = true) : Request
 
     /** Whether answers this player has used before should be turned down, in quizzes with targets. */
     @Serializable @SerialName("noRepeats")
@@ -193,10 +194,12 @@ data class QuizSummary(
 data class AdditionSummary(val id: String, val title: String, val isPack: Boolean, val total: Int)
 
 @Serializable
-data class Blank(val hint: String?, val picture: String?, val x: Double?, val y: Double?, val shape: String?)
+data class Blank(val hint: String?, val picture: String?, val x: Double?, val y: Double?, val shape: String?, val callout: Callout? = null)
 
 @Serializable
 data class PlayerSummary(val id: Int, val name: String, val colour: Int, val score: Int, val connected: Boolean, val done: Boolean,
+    /** They've voted to end the round, but can still play. */
+    val givingUp: Boolean,
     /** In first to it, nobody can catch them any more. */
     val hasWon: Boolean,
     /** Tournament points, once a round of one is over. */
@@ -277,7 +280,7 @@ fun LibraryQuiz.board(options: Options, asked: List<Slot>) = with(quiz) {
     val target = options.target.takeUnless { options.potato }
     val unknown = if (options.potato) 0 else target ?: draw?.takeIf { asked.isEmpty() }
     val blanks = if (unknown != null) List(unknown) { Blank(null, null, null, null, null) }
-    else asked.map { Blank(it.hint.takeIf { options.clues }, it.picture?.let(Pictures::dataUrl), it.x, it.y, it.shape) }
+    else asked.map { Blank(it.hint.takeIf { options.clues }, it.picture?.let(Pictures::dataUrl), it.x, it.y, it.shape, it.callout) }
     Update.QuizBoard(
         title = titleFor(options.setup, asking),
         seconds = secondsFor(target),
@@ -318,6 +321,8 @@ fun Game.stateFor(viewer: Player?): Update.State {
     val whoFilled = { blank: Int -> if (target == null) finders(blank) else players.filter { it.score > blank }.map { it.id } }
     // The TV shows answers live only when there's nobody else to copy them.
     val visible = viewer ?: players.singleOrNull()
+    // Everything taken in first to it, by blank. With a target there's no blank for each answer, so they go in the order they're named.
+    val sharedBlanks = if (target == null) taken.associateWith { it } else taken.withIndex().associate { (blank, slot) -> blank to slot }
     val potato = potato
     val inRound = phase == Phase.PLAYING || phase == Phase.BETWEEN || phase == Phase.FINISHED
     val shownBests = bests.take(MOST_BESTS)
@@ -326,7 +331,7 @@ fun Game.stateFor(viewer: Player?): Update.State {
         remaining = remaining,
         selected = selected?.id,
         options = options,
-        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it), it.hasWon, earnedBy(it), teamOf(it)?.members) },
+        players = ranked.map { PlayerSummary(it.id, it.name, it.colour, scoreOf(it), it.connected, isDone(it), it.givingUp && !it.done, it.hasWon, earnedBy(it), teamOf(it)?.members) },
         hostId = host?.id,
         bests = shownBests,
         firsts = quizScores?.firsts.orEmpty().take(MOST_BESTS),
@@ -337,11 +342,12 @@ fun Game.stateFor(viewer: Player?): Update.State {
         teamHasCompany = teamHasCompany,
         timedOut = (phase == Phase.BETWEEN || phase == Phase.FINISHED) && timedOut,
         found = if (!inRound || potato != null) emptyMap()
-        else if (options.firstToIt) taken.associateWith { slots[it].answer }
+        else if (options.firstToIt) sharedBlanks.mapValues { (_, slot) -> slots[slot].answer }
         else if (visible == null) emptyMap()
         else if (target == null) visible.found.associateWith { slots[it].answer }
         else visible.found.withIndex().associate { (blank, slot) -> blank to slots[slot].answer },
-        claimed = if (phase == Phase.PLAYING && (viewer == null || options.firstToIt) && players.size > 1 && potato == null) {
+        claimed = if (phase == Phase.PLAYING && options.firstToIt) sharedBlanks.mapValues { (_, slot) -> finders(slot) }.filterValues { it.isNotEmpty() }
+        else if (phase == Phase.PLAYING && viewer == null && players.size > 1 && potato == null) {
             (0 until (target ?: slots.size)).associateWith(whoFilled).filterValues { it.isNotEmpty() }
         } else emptyMap(),
         reveal = if (run != null && phase == Phase.FINISHED) {

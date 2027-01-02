@@ -20,7 +20,7 @@ class LibraryQuiz(
     val asking get() = dealt?.text
 
     /** The same category with a new prompt, or the quiz itself if it always asks the same. */
-    fun deal(options: Options) = dealer?.deal(options)?.let { LibraryQuiz(id, it.quiz, dealer, it) } ?: this
+    fun deal(options: Options, sharing: Int = 1) = dealer?.deal(options, sharing)?.let { LibraryQuiz(id, it.quiz, dealer, it) } ?: this
 
     /** What the answer in a slot is remembered as. */
     fun nameOf(slot: Int) = dealt?.listNameOf(slot) ?: quiz.slots[slot].answer

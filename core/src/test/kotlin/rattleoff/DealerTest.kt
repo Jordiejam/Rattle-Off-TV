@@ -208,6 +208,26 @@ class DealerTest {
     }
 
     @Test
+    fun `an unlimited run in first to it deals enough for everyone, who can't use each other's`() {
+        val ann = join("Ann")
+        val bob = join("Bob")
+        game.select(sport)
+        game.choose(game.options.copy(unlimited = true))
+        game.start()
+        countdown()
+        repeat(3) {
+            assertTrue(game.options.firstToIt)
+            assertTrue(game.asked.size >= 15)
+            val taken = game.asked.first().answer
+            ann.nameNext(5)
+            assertEquals(Outcome.ALREADY, game.guess(bob, taken, Entry.ENTER).outcome)
+            game.asked.indices.filter { it !in ann.found }.take(5).forEach { assertEquals(Outcome.FOUND, game.guess(bob, game.asked[it].answer, Entry.ENTER).outcome) }
+            waitFor(Game.BREAK_MILLIS)
+        }
+        assertEquals(3, game.run!!.played.size)
+    }
+
+    @Test
     fun `an unlimited run stops once everyone has gone`() {
         val ann = join("Ann")
         startUnlimited(timed = true)

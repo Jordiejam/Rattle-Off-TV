@@ -129,6 +129,9 @@ button { font-size: 1.9rem; }
 
 .map-board { height: 100%; }
 .map { width: 100%; height: 100%; display: block; }
+.map-board.has-side-list { display: grid; grid-template-columns: minmax(0, 69fr) minmax(0, 31fr); gap: 1.4rem; align-items: stretch; }
+.side-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 0.4rem 0.6rem; min-height: 0; }
+.side-list .slot { font-size: 1.35rem; line-height: 1; padding: 0 0.55rem; }
 
 #toast { position: fixed; bottom: 3rem; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--ground); font-weight: 700; padding: 0.8rem 2rem; border-radius: 3rem; }
 

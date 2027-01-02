@@ -259,6 +259,7 @@ class GameServerTest {
         bob.send("""{"type":"join","name":"Bob"}""")
         val bobId = bob.await<Update.Joined>().id
         tv.send("""{"type":"select","id":"countries-south-america"}""")
+        tv.send("""{"type":"options","options":{"target":null,"timed":true,"firstToIt":false}}""")
         tv.send("""{"type":"start"}""")
         ann.await<Update.State> { it.phase == Phase.PLAYING }
         ann.send("""{"type":"guess","text":"brazil","entry":"enter"}""")

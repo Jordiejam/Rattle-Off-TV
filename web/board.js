@@ -316,16 +316,20 @@ class MapBoard extends Board {
     this.outlines = [];
     // With a map that lights up, nobody knows where yet, until the round starts.
     const places = quiz.slots.filter((slot) => slot.x != null);
-    const { width, height, paths, land, art = [], ink, insets = [] } = quiz.map;
+    const { width, height, paths, land, art = [], ink, insets = [], cells = [], sideList = false } = quiz.map;
     this.svg = shape("svg", { viewBox: `0 0 ${width} ${height}`, class: "map" });
     this.svg.style.setProperty("--map-width", width);
     this.svg.style.setProperty("--map-height", height);
-    this.svg.classList.toggle("printed", art.length > 0);
+    this.svg.classList.toggle("printed", art.length > 0 && !cells.length && !quiz.lightsUp);
     this.svg.classList.toggle("inked", Boolean(ink));
     this.svg.classList.toggle("lit", quiz.lightsUp);
     if (ink) this.svg.style.setProperty("--ink", ink);
     if (land) this.svg.append(shape("path", { d: land, class: "land" }));
-    this.svg.append(...art.map(({ color, path }) => shape("path", { d: path, fill: color })));
+    this.svg.append(...art.map(({ color, path, stroke, width: strokeWidth }) => shape("path", {
+      d: path,
+      fill: color,
+      ...(stroke ? { stroke, "stroke-width": strokeWidth ?? 1, "stroke-linecap": "round", "stroke-linejoin": "round" } : {}),
+    })));
     this.insets = insets.map((inset) => inset.box);
     for (const { box, from, land: zoomed } of insets) {
       this.svg.append(shape("rect", { ...box, class: "inset" }));
@@ -337,25 +341,86 @@ class MapBoard extends Board {
       line.style.stroke = THEMED[path.color] ?? path.color;
       this.svg.append(line);
     }
+    // Optional reference cells (e.g. the 118 periodic table boxes) with text drawn above markers.
+    this.cellLabels = [];
+    this.cellLabelLayer = shape("g", { class: "cell-labels" });
+    if (cells.length) {
+      for (const cell of cells) {
+        this.svg.append(shape("rect", { x: cell.x, y: cell.y, width: cell.width, height: cell.height, rx: 3, ry: 3, class: cell.dashed ? "cell bridge" : "cell" }));
+        const group = shape("g", { class: cell.dashed ? "cell-text bridge" : "cell-text" });
+        if (cell.sub) {
+          const sub = shape("text", { x: cell.x + 4, y: cell.y + 4, class: "cell-sub" });
+          sub.append(cell.sub);
+          group.append(sub);
+        }
+        const label = shape("text", { x: cell.x + cell.width / 2, y: cell.y + cell.height * (cell.sub ? 0.62 : 0.5), class: cell.dashed ? "cell-label bridge" : "cell-label" });
+        label.append(cell.label);
+        group.append(label);
+        this.cellLabelLayer.append(group);
+        this.cellLabels.push({ cell, group });
+      }
+    }
     this.markers = places.map((slot) =>
-      slot.shape ? shape("path", { d: slot.shape, class: art.length ? "space" : "area" }) : shape("circle", { cx: slot.x, cy: slot.y, r: DOT }));
+      slot.shape ? shape("path", { d: slot.shape, class: art.length && !cells.length && !quiz.lightsUp ? "space" : "area" }) : shape("circle", { cx: slot.x, cy: slot.y, r: DOT }));
+    this.markerCells = places.map((slot) =>
+      this.cellLabels.find(({ cell }) => slot.x >= cell.x && slot.x <= cell.x + cell.width && slot.y >= cell.y && slot.y <= cell.y + cell.height)?.group ?? null);
+    this.markerCells.forEach((group) => group?.classList.add("lit"));
     this.dots = places.filter((slot) => !slot.shape);
     // Names shouldn't hide the places that are still lit either.
     this.crowd = quiz.lightsUp ? places : this.dots;
     this.size = !quiz.lightsUp && this.dots.length === places.length ? DOT_LABEL : AREA_LABEL;
     this.labels = shape("g", {});
+    this.calloutLayer = shape("g", { class: "callouts" });
+    this.callouts = places.map((slot) => (slot.callout ? this.buildCallout(slot) : null));
+    this.callouts.forEach((entry) => entry && this.calloutLayer.append(entry.group));
     // Areas go underneath, or they'd hide the dots of tiny places inside them.
     this.svg.append(...this.markers.filter((_, index) => places[index].shape));
-    this.svg.append(...this.markers.filter((_, index) => !places[index].shape), ...this.outlines, this.labels);
+    this.svg.append(...this.markers.filter((_, index) => !places[index].shape), ...this.outlines, this.cellLabelLayer, this.labels, this.calloutLayer);
     this.boxes = [];
     // Broad strokes such as a river are fine to write over. Lines are better avoided.
     this.lines = paths.filter((path) => path.width < WIDE).flatMap((path) => alongPath(path.points));
-    this.node = el("div", { className: "map-board" }, this.svg);
+    this.sideList = sideList ? places.map((slot, index) => {
+      const row = el("li", { className: "slot" },
+        slot.hint ? el("span", { className: "hint", textContent: slot.hint }) : el("span", { className: "number", textContent: index + 1 }),
+        el("span", { className: "answer" }));
+      const cell = this.cellLabels.find(({ cell: c }) => slot.x >= c.x && slot.x <= c.x + c.width && slot.y >= c.y && slot.y <= c.y + c.height)?.cell;
+      if (cell?.sub && /^\d+$/.test(cell.sub)) row.style.order = cell.sub;
+      return row;
+    }) : null;
+    this.node = this.sideList
+      ? el("div", { className: "map-board has-side-list" }, this.svg, el("ol", { className: "side-list" }, ...this.sideList))
+      : el("div", { className: "map-board" }, this.svg);
+  }
+
+  buildCallout(slot) {
+    const { x: lx, y: ly, elbow, side } = slot.callout;
+    const left = side === "left";
+    const group = shape("g", { class: "callout lit" });
+    const line = shape("polyline", { points: `${slot.x},${slot.y} ${elbow},${ly} ${lx + (left ? 12 : -12)},${ly}`, class: "leader-line" });
+    const ring = shape("circle", { cx: slot.x, cy: slot.y, r: 5.5, class: "leader-ring" });
+    const dot = shape("circle", { cx: slot.x, cy: slot.y, r: 2.5, class: "leader-dot" });
+    const text = shape("text", { x: lx, y: ly, "text-anchor": left ? "end" : "start", class: "callout-label" });
+    text.append("?");
+    group.append(line, ring, dot, text);
+    return { group, text };
   }
 
   draw(slot, answer, look) {
     const isNew = !this.markers[slot].classList.contains("found");
     this.markers[slot].classList.add(look);
+    this.markerCells[slot]?.classList.add(look);
+    if (this.sideList) {
+      const row = this.sideList[slot];
+      row.classList.add(look);
+      row.querySelector(".answer").replaceChildren(answer);
+      return;
+    }
+    const callout = this.callouts[slot];
+    if (callout) {
+      callout.group.classList.add(look);
+      callout.text.textContent = answer;
+      return;
+    }
     if (!isNew) return;
     const box = boxOf(this.quiz.slots[slot].shape);
     const spot = box ? fitted(box, answer) : this.clearestSpot(this.quiz.slots[slot], answer);
@@ -423,6 +488,19 @@ class MapBoard extends Board {
     const marker = this.markers[slot];
     marker.style.setProperty("--claim", colours.length === 1 ? colours[0] : `url(#${this.stripes(colours)})`);
     marker.classList.add("claimed");
+    this.markerCells[slot]?.classList.add("claimed");
+    const callout = this.callouts[slot];
+    if (callout) {
+      callout.group.style.setProperty("--claim", colours[0]);
+      callout.group.classList.add("claimed");
+    }
+    const row = this.sideList?.[slot];
+    if (row) {
+      const share = 100 / colours.length;
+      const bands = colours.map((colour, index) => `${colour} ${index * share}% ${(index + 1) * share}%`);
+      row.style.background = `linear-gradient(100deg, ${bands.join(", ")})`;
+      row.classList.add("claimed");
+    }
   }
 
   stripes(colours) {
@@ -451,6 +529,7 @@ class MapBoard extends Board {
 
   flash(slot) {
     this.markers[slot].animate(this.quiz.slots[slot].shape ? [{ fillOpacity: 1 }, {}] : [{ r: DOT * 3 }, { r: DOT }], 700);
+    this.sideList?.[slot]?.animate([{ background: "var(--accent)" }, {}], 900);
   }
 }
 
@@ -570,6 +649,11 @@ export class BoardHolder {
     if (state.reveal && (this.quiz.target || this.quiz.potato) && !this.board.revealed) {
       this.reset({ ...this.quiz, slots: state.reveal.map(() => ({})) });
       if (!state.reveal.length) this.holder.replaceChildren();
+    }
+    // When nobody can use anyone else's, there's a blank for everything they could name between them.
+    if (!state.reveal && this.quiz.target && !this.quiz.potato && state.options.firstToIt) {
+      const wanted = Math.max(this.quiz.target * state.players.length, Object.keys(state.found).length);
+      if (this.quiz.slots.length < wanted) this.reset({ ...this.quiz, slots: Array.from({ length: wanted }, () => ({})) });
     }
     this.board.colours = new Map(state.players.map((player) => [player.id, colourOf(player)]));
     if (state.reveal) return this.board.showReveal(state.reveal, viewerId);

@@ -124,20 +124,24 @@ class TaggedList(val rules: ListRules, text: String) {
     private fun fittingCount(prompt: Prompt) = prompt.asked().let { asked -> wellKnown.count { it.fits(asked) } }
 
     /** Whether there are plenty of well-known answers for naming [target], even in obscure mode if that's on, and few of those that nobody can be sure of. */
-    fun isFair(prompt: Prompt, target: Int, enough: Double = ENOUGH, obscure: Boolean = false): Boolean {
+    fun isFair(prompt: Prompt, target: Int, enough: Double = ENOUGH, obscure: Boolean = false, sharing: Int = 1): Boolean {
         val asked = prompt.asked()
         val fitting = wellKnown.filter { it.fits(asked) }
         val barred = if (obscure) fitting.count { it.isTooKnown } else 0
-        return fitting.size - barred >= target * enough && wellKnown.count { it.isUnsure(asked) } <= fitting.size * MOST_UNSURE
+        return fitting.size - barred >= target * (if (sharing == 1) enough else maxOf(enough, sharing * JUST_ENOUGH)) && wellKnown.count { it.isUnsure(asked) } <= fitting.size * MOST_UNSURE
     }
 
-    /** One tag, or two if [hard]. Each kind is as likely as any other, however many prompts it has. Rather than go back to one in [avoid], it settles for slightly fewer answers. */
-    fun deal(hard: Boolean, target: Int, avoid: Set<Prompt> = emptySet(), obscure: Boolean = false): Prompt {
+    /** One tag, or two if [hard]. Each kind is as likely as any other, however many prompts it has. Rather than go back to one in [avoid], it settles for slightly fewer answers. When [sharing] people can't use each other's answers, there have to be enough for all of them. */
+    fun deal(hard: Boolean, target: Int, avoid: Set<Prompt> = emptySet(), obscure: Boolean = false, sharing: Int = 1): Prompt {
         val kinds = (if (hard) this.hard else easy).shuffled()
         for (enough in listOf(ENOUGH, JUST_ENOUGH)) {
-            for (kind in kinds) return kind.shuffled().firstOrNull { it !in avoid && isFair(it, target, enough, obscure) } ?: continue
+            for (kind in kinds) return kind.shuffled().firstOrNull { it !in avoid && isFair(it, target, enough, obscure, sharing) } ?: continue
         }
-        return kinds.flatten().shuffled().let { all -> all.firstOrNull { isFair(it, target, obscure = obscure) } ?: all.maxBy(::fittingCount) }
+        val all = kinds.flatten().shuffled()
+        if (sharing == 1) return all.firstOrNull { isFair(it, target, obscure = obscure) } ?: all.maxBy(::fittingCount)
+        // With too many people for the rest, it's one of the biggest.
+        val biggest = all.map { it to fittingCount(it) }.sortedByDescending { it.second }.take(BIGGEST).map { it.first }.shuffled()
+        return biggest.firstOrNull { it !in avoid } ?: biggest.first()
     }
 
     fun quizFor(prompt: Prompt, targets: List<Int>, seconds: Int) = Dealt(prompt, targets, seconds)
@@ -231,6 +235,7 @@ class TaggedList(val rules: ListRules, text: String) {
         /** A prompt needs this many times as many well-known answers as are to be named. */
         private const val ENOUGH = 3.0
         private const val JUST_ENOUGH = 1.5
+        private const val BIGGEST = 20
         /** For each well-known answer that fits, how many there can be that nobody is sure of. */
         private const val MOST_UNSURE = 0.7
         /** Names this short are too close to other words for typos in anything obscure. */

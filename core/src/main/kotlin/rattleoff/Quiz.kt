@@ -108,6 +108,8 @@ data class Slot(
     val y: Double? = null,
     /** An area of the map to colour in, as an SVG path. Without one, a map slot is a dot. */
     val shape: String? = null,
+    /** Where to place a leader-line label beside a diagram shape instead of writing inside it. */
+    val callout: Callout? = null,
 ) {
     val hasClue get() = !hint.isNullOrBlank() || picture != null
 }
@@ -136,6 +138,10 @@ data class QuizMap(
     val ink: String? = null,
     val paths: List<MapPath> = emptyList(),
     val insets: List<Inset> = emptyList(),
+    /** Labelled reference cells (such as the periodic table) kept visible underneath drawn markers. */
+    val cells: List<MapCell> = emptyList(),
+    /** Shows drawn slots in a compact list beside the map instead of writing full names inside tiny shapes. */
+    val sideList: Boolean = false,
 )
 
 /** A zoomed-in copy of the [from] part of a map, drawn in a [box] somewhere empty. */
@@ -145,9 +151,25 @@ data class Inset(val box: Box, val from: Box, val land: String? = null)
 @Serializable
 data class Box(val x: Double, val y: Double, val width: Double, val height: Double)
 
-/** A solid piece of a picture, as an SVG path. */
+/** A reference grid cell with a centred [label] (and optional small [sub] in its top-left corner). */
 @Serializable
-data class Art(val color: String, val path: String)
+data class MapCell(
+    val x: Double,
+    val y: Double,
+    val width: Double,
+    val height: Double,
+    val label: String,
+    val sub: String? = null,
+    val dashed: Boolean = false,
+)
+
+/** A leader-line callout pointing from a slot's (x, y) anchor through [elbow] to a label at ([x], [y]). */
+@Serializable
+data class Callout(val x: Double, val y: Double, val elbow: Double, val side: String = "left")
+
+/** A solid (or stroked) piece of a picture, as an SVG path. */
+@Serializable
+data class Art(val color: String, val path: String, val stroke: String? = null, val width: Double? = null)
 
 @Serializable
 data class MapPath(val color: String, val width: Double, val points: List<List<Double>>)

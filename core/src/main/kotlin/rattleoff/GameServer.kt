@@ -298,7 +298,7 @@ class GameServer(
             when (request) {
                 is Request.Join -> join(request)
                 is Request.Guess -> guess(request)
-                Request.GiveUp -> player?.let(game::giveUp)
+                is Request.GiveUp -> player?.let { game.giveUp(it, request.on) }
                 is Request.NoRepeats -> player?.let { game.setNoRepeats(it, request.on) }
                 Request.ResetUsed -> player?.let(game::resetUsed)
                 Request.MyRecords -> player?.let { send(Update.MyRecords(scores.personal(it.name).mapNotNull(::summaryOf))) }

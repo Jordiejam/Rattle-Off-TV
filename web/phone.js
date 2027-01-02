@@ -20,6 +20,7 @@ const guessBox = new GuessBox(board, {
   send: (guess) => connection.send("guess", guess),
   // In an unlimited run the box stays open while waiting, or some phones would put the keyboard away.
   mayGuess: () => (state?.run ? state.phase === "playing" && !myself()?.done : !state?.potato || myTurn()),
+  mayType: () => !waitingTurn(),
 });
 const clock = new Countdown($("clock"));
 const potato = new PotatoTurn($("potato"), $("said"));
@@ -104,8 +105,6 @@ const updates = {
     state = update;
     guessBox.found = state.found;
     render(previous && viewOf(previous), previous?.tournament?.stage);
-    // Anything typed while waiting goes in now.
-    if (myTurn() && previous?.potato?.turn !== state.potato.turn) guessBox.guess("paused");
   },
   guess: (update) => guessBox.showReply(update),
 };
@@ -255,13 +254,15 @@ function renderRound(finished) {
   $("run-tools").hidden = finished || !state.run || !isHost;
   $("skip-prompt").textContent = between ? "Next" : "Skip";
   $("give-up").hidden = finished || mine.done || (state.run && (between || state.players.length === 1));
+  $("give-up").textContent = giveUpText(mine);
   $("guess").disabled = mine.done && !state.run;
-  $("guess").placeholder = between ? "Next one coming up" : passing && mine.done ? (me in state.potato.lives ? "Watch the TV" : "You’ll be in the next game") : passing && !myTurn() ? "Get one ready" : mine.hasWon ? "You’ve won! Waiting for the others" : mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
+  $("guess").placeholder = between ? "Next one coming up" : passing && mine.done ? (me in state.potato.lives ? "Watch the TV" : "You’ll be in the next game") : passing && !myTurn() ? "Wait for your turn" : mine.hasWon ? "You’ve won! Waiting for the others" : mine.done ? "All done. Waiting for the others" : `Type a${/^[aeiou]/i.test(quiz.answerLabel) ? "n" : ""} ${quiz.answerLabel.toLowerCase()}`;
   $("count").replaceChildren(...(passing ? [pointsText(mine.score), hearts(state.potato.lives[me] ?? 0)] : [`${mine.score} / ${total}`]));
   $("potato").hidden = $("said").hidden = !passing;
   $("board").hidden = passing;
   if (passing) potato.show(state, me);
-  if ((passing && mine.done) || mine.hasWon) guessBox.clear();
+  $("guess").classList.toggle("waiting", waitingTurn());
+  if (waitingTurn() || (passing && mine.done) || mine.hasWon) guessBox.clear();
   if (between) {
     guessBox.clear();
     $("feedback").textContent = betweenText(state, quiz);
@@ -291,6 +292,14 @@ function renderRound(finished) {
   // With one board between them, everyone sees who got what.
   if (!passing) board.show(state, state.options.firstToIt ? null : me);
   guessBox.showPicking(quiz.pickClue && !finished && !mine.done);
+}
+
+/** Everyone who has to agree before giving up ends the round. */
+const stillPlaying = () => state.players.filter((player) => !player.done);
+
+function giveUpText(mine) {
+  const votes = stillPlaying().filter((player) => player.givingUp).length;
+  return `${mine.givingUp ? "Keep playing" : "Give up"}${votes ? ` (${votes} of ${stillPlaying().length} want to give up)` : ""}`;
 }
 
 /** Adds how someone is doing in hot potato to their score. */
@@ -323,6 +332,8 @@ function leave() {
 document.querySelectorAll(".leave").forEach((button) => (button.onclick = leave));
 
 const myTurn = () => state?.phase === "playing" && state.potato?.holder === me;
+/** Someone else has the potato. Not while reconnecting, when `me` isn't known and what's been typed is kept. */
+const waitingTurn = () => me !== null && state?.phase === "playing" && Boolean(state.potato) && !myTurn();
 
 $("quiz").onchange = () => connection.send("select", { id: $("quiz").value });
 $("start").onclick = () => connection.send("start");
@@ -347,4 +358,10 @@ laptop.addEventListener("change", layOut);
 layOut();
 if (laptop.matches) $("name").focus();
 
-$("give-up").onclick = () => confirm(quiz.potato ? "Give up and drop out?" : "Give up and stop answering?") && connection.send("giveUp");
+$("give-up").onclick = () => {
+  const on = !myself().givingUp;
+  // A vote can be taken back, so it only asks when it's the one that ends the round.
+  const isLast = on && stillPlaying().every((player) => player.id === me || player.givingUp);
+  const question = quiz.potato ? "Give up and drop out?" : isLast ? "Give up and end the round?" : null;
+  if (!question || confirm(question)) connection.send("giveUp", { on });
+};

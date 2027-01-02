@@ -138,6 +138,7 @@ ol, ul { list-style: none; padding: 0; }
 .slot.missed .answer { color: var(--missed); }
 .slot.claimed > *, .slot.claimed > .answer { color: var(--on-colour); }
 
+.map { overflow: hidden; }
 .map polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .map circle { fill: var(--ground); stroke: var(--text); stroke-width: 3; }
 .map circle.found { fill: var(--found); }
@@ -174,6 +175,46 @@ ol, ul { list-style: none; padding: 0; }
 .map.inked circle.missed { fill: var(--missed); }
 .map.inked circle.claimed { fill: var(--claim); }
 .map.inked.race circle.missed { fill: #080a16; }
+
+/* Labelled reference cells (e.g. periodic table) and diagram callouts. */
+.map .cell { fill: var(--raised); stroke: var(--line); stroke-width: 1.4; }
+.map .cell.bridge { fill: var(--ground); stroke: var(--line); stroke-dasharray: 3 2; }
+.map .cell-labels { pointer-events: none; }
+.map .cell-sub { font-size: 9px; font-weight: 700; fill: var(--quiet); stroke: none; text-anchor: start; dominant-baseline: hanging; opacity: 0.78; }
+.map .cell-label { font-size: 16px; font-weight: 800; fill: var(--text); stroke: none; text-anchor: middle; dominant-baseline: central; opacity: 0.72; }
+.map .cell-label.bridge { font-size: 10px; font-weight: 700; fill: var(--quiet); opacity: 0.85; }
+.map .cell-text.lit .cell-label, .map .cell-text.lit .cell-sub { fill: var(--on-accent); opacity: 1; }
+.first-to-it .map .cell-text.lit:not(.found, .missed, .claimed) .cell-label,
+.first-to-it .map .cell-text.lit:not(.found, .missed, .claimed) .cell-sub { fill: var(--ground); }
+.map .cell-text.found .cell-label, .map .cell-text.found .cell-sub,
+.map .cell-text.claimed .cell-label, .map .cell-text.claimed .cell-sub { fill: var(--on-colour); opacity: 1; }
+.map .cell-text.missed .cell-label, .map .cell-text.missed .cell-sub { fill: var(--text); opacity: 1; }
+.map .cell-text.lit:not(.found, .missed, .claimed) .cell-sub { opacity: 0.72; }
+
+.map .callouts { pointer-events: none; }
+.map .leader-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 4; stroke-linecap: round; stroke-linejoin: round; }
+.map .callout .leader-ring { fill: var(--ground); stroke: var(--accent); stroke-width: 2; }
+.map .callout .leader-dot { fill: var(--accent); stroke: none; }
+.map .callout-label { font-size: 20px; font-weight: 700; fill: var(--accent); stroke: var(--ground); stroke-width: 0.2em; paint-order: stroke; dominant-baseline: central; }
+.map .callout.found .leader-line { stroke: var(--found); stroke-dasharray: none; }
+.map .callout.found .leader-ring { stroke: var(--found); }
+.map .callout.found .leader-dot { fill: var(--found); }
+.map .callout.found .callout-label { fill: var(--found); }
+.map .callout.missed .leader-line { stroke: var(--missed); stroke-dasharray: none; }
+.map .callout.missed .leader-ring { stroke: var(--missed); }
+.map .callout.missed .leader-dot { fill: var(--missed); }
+.map .callout.missed .callout-label { fill: var(--missed); }
+.map .callout.claimed:not(.found, .missed) .leader-line { stroke: var(--claim); stroke-dasharray: none; }
+.map .callout.claimed:not(.found, .missed) .leader-ring { stroke: var(--claim); }
+.map .callout.claimed:not(.found, .missed) .leader-dot { fill: var(--claim); }
+.map .callout.claimed:not(.found, .missed) .callout-label { fill: var(--claim); }
+.map.race .callout.found .callout-label { fill: var(--text); }
+
+.side-list .slot .hint { flex: none; min-width: 2.2em; background: none; padding: 0; color: var(--accent); font-weight: 800; }
+.side-list .slot.found .hint { color: var(--found); }
+.side-list .slot.missed .hint { color: var(--missed); }
+.side-list .slot.claimed .hint { color: var(--on-colour); }
+.side-list .slot .answer { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .table { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .table h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 0.4em; }

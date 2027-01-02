@@ -12,10 +12,11 @@ abstract class Dealer(val title: String, val id: String) {
         list
     }
 
-    fun deal(options: Options): TaggedList.Dealt {
+    /** [sharing] is how many people can't use each other's answers. */
+    fun deal(options: Options, sharing: Int = 1): TaggedList.Dealt {
         val target = options.target.takeUnless { options.potato } ?: LONG_ENOUGH
         val from = list
-        val prompt = from.deal(options.hard, target, recent.toSet(), options.obscure)
+        val prompt = from.deal(options.hard, target, recent.toSet(), options.obscure, sharing)
         recent.addLast(prompt)
         if (recent.size > REMEMBERED) recent.removeFirst()
         moveOn()

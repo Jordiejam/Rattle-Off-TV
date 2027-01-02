@@ -25,16 +25,16 @@ export class SettingsPicker {
       this.timer = new Switch("Timer", (timed) => this.change({ timed }));
       this.count = count;
       this.potato = this.targets.length ? new Switch("Hot potato", (potato) => this.change({ potato })) : null;
-      this.firstToIt = this.targets.length ? null : new Switch("First to it", (firstToIt) => this.change({ firstToIt }));
-      this.holder.replaceChildren(...[this.level?.node, this.potato?.node, this.firstToIt?.node, count, this.obscure?.node, this.clues?.node, this.unlimited?.node, this.timer.node].filter(Boolean));
+      this.firstToIt = new Switch("First to it", (firstToIt) => this.change({ firstToIt }));
+      this.holder.replaceChildren(...[this.level?.node, this.potato?.node, this.firstToIt.node, count, this.obscure?.node, this.clues?.node, this.unlimited?.node, this.timer.node].filter(Boolean));
     }
     this.targets.forEach((button, index) => button.setAttribute("aria-pressed", summary.targets[index] === options.target));
     this.level?.show(options.hard, "Hard", "Easy");
     this.obscure?.show(options.obscure);
     this.clues?.show(options.clues);
     this.potato?.show(options.potato);
-    this.firstToIt?.show(options.firstToIt);
-    if (this.firstToIt) this.firstToIt.node.hidden = !inCompany;
+    this.firstToIt.show(options.firstToIt);
+    this.firstToIt.node.hidden = !inCompany || options.potato;
     // Hot potato has its own clock, and goes on until people are out.
     this.timer.node.hidden = options.potato;
     if (this.count) this.count.hidden = options.potato;

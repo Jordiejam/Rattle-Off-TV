@@ -188,7 +188,7 @@ function render(previous, previousStage) {
       clearGuess();
     }
     $("countdown-title").textContent = quiz.title;
-    $("countdown-note").textContent = state.tournament ? pickNote(state.tournament, nextIn(state.tournament)) : quiz.potato ? "Name one nobody’s said before your time runs out. The most points wins" : state.options.firstToIt ? "Once someone gets an answer, it’s gone. The most answers wins" : players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
+    $("countdown-note").textContent = state.tournament ? pickNote(state.tournament, nextIn(state.tournament)) : quiz.potato ? "Name one nobody’s said before your time runs out. The most points wins" : state.options.firstToIt && quiz.target ? `Once someone names one, nobody else can use it. The first to ${quiz.target} wins` : state.options.firstToIt ? "Once someone gets an answer, it’s gone. The most answers wins" : players.length > 1 ? "The TV shows who’s got what, but the answers stay on your phone" : "Type your answers on your phone";
     countdown.set(state.remaining, countInText);
   }
   if (phase === "playing" && previous === "between") clearGuess();
@@ -258,7 +258,7 @@ function renderRound(finished) {
   $("round-clock").hidden = state.remaining === null || passing || between;
   if (passing) clock.set(state.remaining, secondsText, 3000);
   else clock.set(between ? null : state.remaining);
-  $("round-count").textContent = quiz.potato ? `${state.potato.saidCount} said` : wholeRun ? "" : solo ? `${players[0].score} / ${total}` : finished ? "" : state.options.firstToIt ? `${Object.keys(state.found).length} of ${total} gone` : `out of ${total}`;
+  $("round-count").textContent = quiz.potato ? `${state.potato.saidCount} said` : wholeRun ? "" : solo ? `${players[0].score} / ${total}` : finished ? "" : state.options.firstToIt && !quiz.target ? `${Object.keys(state.found).length} of ${total} gone` : `out of ${total}`;
   $("side").hidden = !finished;
   $("strip").hidden = solo || finished || passing || between;
   $("guess").hidden = !solo || finished || passing || between;

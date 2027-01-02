@@ -22,6 +22,7 @@ const QUIZZES = {
     { title: "Plain", category: "Tests", subcategory: "One", seconds: 60, slots: names("Alpha", "Bravo") },
     { title: "Clues", category: "Tests", subcategory: "Two", pickClue: true, slots: [{ answer: "Alpha", hint: "First" }, { answer: "Bravo", hint: "Second" }] },
     { title: "Long", category: "Tests", subcategory: "Two", targets: [2, 3], slots: names("Alpha", "Bravo", "Charlie", "Delta") },
+    { title: "Trio", category: "Tests", subcategory: "Two", slots: names("Alpha", "Bravo", "Charlie") },
     { title: "Paged", category: "Tests", subcategory: "Two", slots: names(...Array.from({ length: 70 }, (_, index) => `Answer ${index + 1}`)) },
     { title: "Lit map", category: "Tests", subcategory: "Two", draw: 2, map: { width: 100, height: 100, land: "M0,0H90V90H0Z" }, slots: ["Alpha", "Bravo", "Charlie"].map((answer, index) => ({ answer, x: 20 + index * 25, y: 50, ...(index && { shape: `M${10 + index * 25},40h20v20h-20Z` }) })) },
     { title: "Close-ups", category: "Tests", subcategory: "Two", slots: [closeUp("Alpha", CREDIT), closeUp("Bravo", "Long name ".repeat(9)), ...Array.from({ length: 18 }, (_, index) => closeUp(`Plain ${index + 1}`))] },
@@ -222,6 +223,8 @@ test("in a race the TV keeps answers back, and the end says who won", async () =
   const ann = await phone("Ann");
   const bob = await phone("Bob", "2");
   await pickOnTv("One", "Plain");
+  await tv.locator("#settings .option", { hasText: "First to it" }).click();
+  await tv.locator('#settings [aria-checked="false"]', { hasText: "First to it" }).waitFor();
   await start(ann, bob);
   await answer(bob, "alpha");
   await tv.locator(".slot.claimed").waitFor();
@@ -232,20 +235,17 @@ test("in a race the TV keeps answers back, and the end says who won", async () =
   await says(bob, "#verdict", "You won with 2");
   await says(ann, "#verdict", "You came 2nd with 0");
   await finish();
-});
-
-/** Turns First to it on for the quiz that's picked. */
-async function turnOnFirstToIt() {
+  // The same quiz keeps the setting, so put it back.
   await tv.locator("#settings .option", { hasText: "First to it" }).click();
   await tv.locator('#settings [aria-checked="true"]', { hasText: "First to it" }).waitFor();
-}
+});
 
 test("in first to it answers go for everyone, and the TV shows them", async () => {
   const ann = await phone("Ann");
   await pickOnTv("One", "Plain");
   assert.equal(await tv.locator("#settings .option", { hasText: "First to it" }).isVisible(), false);
   const bob = await phone("Bob", "2");
-  await turnOnFirstToIt();
+  await tv.locator('#settings [aria-checked="true"]', { hasText: "First to it" }).waitFor();
   await start(ann, bob);
   await answer(ann, "alpha");
   for (const page of [tv, ann, bob]) await says(page, ".slot.claimed.found", "Alpha");
@@ -253,9 +253,6 @@ test("in first to it answers go for everyone, and the TV shows them", async () =
   await bob.locator("#guess").pressSequentially("alpha");
   await says(bob, "#feedback", "Ann got that first");
   assert.equal(await bob.inputValue("#guess"), "");
-  // With one left, Bob can't pass her.
-  await ann.locator('#guess[placeholder^="You’ve won"]:disabled').waitFor();
-  await says(tv, "#strip", "★");
   await answer(bob, "bravo");
   await says(tv, "#verdict", "Ann wins");
   await says(bob, "#verdict", "You came 2nd with 1");
@@ -263,11 +260,72 @@ test("in first to it answers go for everyone, and the TV shows them", async () =
   await finish();
 });
 
+test("in first to it whoever can't be caught has won, and the round ends when one other is left", async () => {
+  const ann = await phone("Ann");
+  const bob = await phone("Bob", "2");
+  const cat = await phone("Cat", "3");
+  await pickOnTv("Two", "Trio");
+  await start(ann, bob, cat);
+  await answer(ann, "alpha");
+  await answer(ann, "bravo");
+  await ann.locator('#guess[placeholder^="You’ve won"]:disabled').waitFor();
+  await says(tv, "#strip", "★");
+  // Two can still play, so one vote doesn't end it.
+  await cat.click("#give-up");
+  await says(bob, "#give-up", "Give up (1 of 2 want to give up)");
+  await bob.click("#give-up");
+  await says(tv, "#verdict", "Ann wins");
+  await finish();
+});
+
+test("giving up in company is a vote, and you can play on until everyone agrees", async () => {
+  const ann = await phone("Ann");
+  const bob = await phone("Bob", "2");
+  await pickOnTv("Two", "Trio");
+  await start(ann, bob);
+  await ann.click("#give-up");
+  await says(ann, "#give-up", "Keep playing (1 of 2 want to give up)");
+  await says(bob, "#give-up", "Give up (1 of 2 want to give up)");
+  await tv.locator("#strip, #racers").getByText("⚑").first().waitFor();
+  if (process.env.SHOT) {
+    await tv.screenshot({ path: `${process.env.SHOT}-tv.png` });
+    await bob.screenshot({ path: `${process.env.SHOT}-phone.png` });
+  }
+  await answer(ann, "alpha");
+  await says(ann, "#count", "1 / 3");
+  await ann.click("#give-up");
+  await ann.locator('#give-up:text-is("Give up")').waitFor();
+  await bob.click("#give-up");
+  await says(ann, "#give-up", "1 of 2");
+  await ann.click("#give-up");
+  await says(tv, "#verdict", "Ann wins");
+  await finish();
+});
+
+test("in first to it with a target, everything named goes up but everyone names their own", async () => {
+  const ann = await phone("Ann");
+  const bob = await phone("Bob", "2");
+  await pickOnTv("Two", "Long");
+  await tv.locator('#settings [aria-checked="true"]', { hasText: "First to it" }).waitFor();
+  await start(ann, bob);
+  await answer(ann, "charlie");
+  for (const page of [tv, ann, bob]) await says(page, ".slot.claimed.found", "Charlie");
+  assert.deepEqual([await tv.locator("#board .slot").count(), await bob.locator("#board .slot").count()], [4, 4]);
+  await bob.locator("#guess").pressSequentially("charlie");
+  await says(bob, "#feedback", "Ann got that first");
+  await says(bob, "#count", "0 / 2");
+  await answer(bob, "alpha");
+  await answer(bob, "bravo");
+  await says(tv, "#strip", "Bob");
+  await answer(ann, "delta");
+  await says(tv, "#verdict", "Bob wins");
+  await finish();
+});
+
 test("in first to it a clue someone else answers moves you on", async () => {
   const ann = await phone("Ann");
   const bob = await phone("Bob", "2");
   await pickOnTv("Two", "Clues");
-  await turnOnFirstToIt();
   await start(ann, bob);
   await says(bob, "#picked-clue", "First");
   await answer(ann, "alpha");
@@ -305,7 +363,7 @@ test("with clues to pick, an answer counts for the one picked", async () => {
   await finish();
 });
 
-test("in hot potato an answer waits for its turn", async () => {
+test("in hot potato you can only type on your turn", async () => {
   const ann = await phone("Ann");
   const bob = await phone("Bob", "2");
   await pickOnTv("Two", "Long");
@@ -313,10 +371,15 @@ test("in hot potato an answer waits for its turn", async () => {
   await tv.locator('#settings [aria-checked="true"]', { hasText: "Hot potato" }).waitFor();
   await start(ann, bob);
   const [first, second] = (await ann.locator("#potato h2").textContent()) === "Your turn!" ? [ann, bob] : [bob, ann];
-  await answer(second, "bravo");
+  await second.locator('#guess[placeholder="Wait for your turn"]').waitFor();
+  await second.locator("#guess").pressSequentially("bravo");
+  assert.equal(await second.inputValue("#guess"), "");
   await answer(first, "alpha");
   await says(tv, "#potato .said", "Alpha");
-  // It went in as soon as the potato arrived.
+  await says(second, "#potato h2", "Your turn!");
+  assert.equal(await tv.locator("#potato .said li").count(), 1);
+  // The box kept its focus, so the keyboard is still there to type with.
+  await second.keyboard.type("bravo");
   await says(tv, "#potato .said", "Bravo");
   await says(first, "#potato h2", "Your turn!");
   await second.click("#give-up");
